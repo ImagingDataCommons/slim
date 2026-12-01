@@ -2,7 +2,7 @@
  * Utility functions for handling segment colors
  */
 
-import dcmjs from 'dcmjs'
+import { dicomLabToRgb8 } from './cielab'
 
 /**
  * Type guard to check if a value is defined and not null
@@ -76,21 +76,16 @@ export const extractSegmentColorFromMetadata = (
         isDefined(segment.RecommendedDisplayCIELabValue) &&
         Array.isArray(segment.RecommendedDisplayCIELabValue)
       ) {
-        /** Convert CIELab to RGB using dcmjs */
+        /**
+         * DICOM CIELab is relative to D50; convert it the way the viewer
+         * does, so the shown color matches the drawn color
+         */
         const labValues = segment.RecommendedDisplayCIELabValue as number[]
         if (labValues.length >= 3) {
           try {
-            /** Use dcmjs's dicomlab2RGB function for accurate DICOM CIELAB to RGB conversion */
-            const rgb = dcmjs.data.Colors.dicomlab2RGB(labValues)
-            /** Convert from 0-1 range to 0-255 range and round to integers */
-            return [
-              Math.max(0, Math.min(255, Math.round(rgb[0] * 255))),
-              Math.max(0, Math.min(255, Math.round(rgb[1] * 255))),
-              Math.max(0, Math.min(255, Math.round(rgb[2] * 255))),
-            ]
+            return dicomLabToRgb8(labValues)
           } catch (error) {
-            /** Failed to convert CIELab to RGB using dcmjs */
-            console.warn('Failed to convert CIELab to RGB using dcmjs:', error)
+            console.warn('Failed to convert CIELab to RGB:', error)
             return null
           }
         }
