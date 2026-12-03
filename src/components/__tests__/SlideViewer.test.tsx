@@ -12,6 +12,7 @@ import {
   createTestSlide as createSlide,
   TEST_STUDY_UID as STUDY_UID,
 } from '../../features/viewer/testing/fixtures'
+import { TOOLBAR_TOOLS } from '../../features/viewer/utils/toolbarTools'
 import type { AnnotationSettings } from '../../types/annotations'
 import SlideViewer from '../SlideViewer'
 
@@ -51,7 +52,7 @@ function viewerElement(
             uid: '1.2',
           }}
           annotations={ANNOTATIONS}
-          enableAnnotationTools
+          toolbarTools={TOOLBAR_TOOLS}
           enableMemoryMonitoring={false}
           preload={false}
           {...overrides}

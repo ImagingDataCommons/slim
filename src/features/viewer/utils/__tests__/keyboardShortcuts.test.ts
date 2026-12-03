@@ -4,6 +4,7 @@ import {
   isShortcutEnabled,
   shortcutForKeyEvent,
 } from '../keyboardShortcuts'
+import { TOOLBAR_TOOLS } from '../toolbarTools'
 
 const keyEvent = (
   overrides: Partial<Parameters<typeof shortcutForKeyEvent>[0]>,
@@ -71,14 +72,14 @@ describe('shortcutForKeyEvent', () => {
 })
 
 describe('isShortcutEnabled', () => {
-  it('allows every shortcut while annotation tools are enabled', () => {
-    expect(isShortcutEnabled('draw', true)).toBe(true)
-    expect(isShortcutEnabled('save', true)).toBe(true)
+  it('allows every shortcut while every tool is shown', () => {
+    expect(isShortcutEnabled('draw', TOOLBAR_TOOLS)).toBe(true)
+    expect(isShortcutEnabled('save', TOOLBAR_TOOLS)).toBe(true)
   })
 
-  it('keeps only Escape and Go to when annotation tools are disabled', () => {
-    expect(isShortcutEnabled('cancel', false)).toBe(true)
-    expect(isShortcutEnabled('goTo', false)).toBe(true)
+  it('keeps only Escape and Go to with the Go to button alone', () => {
+    expect(isShortcutEnabled('cancel', ['goTo'])).toBe(true)
+    expect(isShortcutEnabled('goTo', ['goTo'])).toBe(true)
     for (const action of [
       'draw',
       'modify',
@@ -87,7 +88,16 @@ describe('isShortcutEnabled', () => {
       'toggleRoiVisibility',
       'save',
     ] as const) {
-      expect(isShortcutEnabled(action, false)).toBe(false)
+      expect(isShortcutEnabled(action, ['goTo'])).toBe(false)
     }
+  })
+
+  it('follows the tools shown, Hide included', () => {
+    const tools = ['select', 'hide'] as const
+    expect(isShortcutEnabled('toggleRoiVisibility', tools)).toBe(true)
+    expect(isShortcutEnabled('select', tools)).toBe(true)
+    expect(isShortcutEnabled('goTo', tools)).toBe(false)
+    expect(isShortcutEnabled('draw', tools)).toBe(false)
+    expect(isShortcutEnabled('cancel', [])).toBe(true)
   })
 })

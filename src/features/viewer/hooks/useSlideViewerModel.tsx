@@ -39,6 +39,7 @@ import {
 import { isShortcutEnabled } from '../utils/keyboardShortcuts'
 import { canonicalSeriesPathname } from '../utils/routeSlide'
 import { slideAffineFromImages } from '../utils/slideCoordinates'
+import { canCreateRois } from '../utils/toolbarTools'
 import {
   INITIAL_VIEWER_INTERACTION,
   viewerInteractionReducer,
@@ -80,7 +81,7 @@ export function useSlideViewerModel({
   seriesInstanceUID,
   app,
   annotations,
-  enableAnnotationTools,
+  toolbarTools,
   preload,
   user,
   selectedPresentationStateUID,
@@ -227,7 +228,7 @@ export function useSlideViewerModel({
     confirmRoiRemoval: preferences.confirmRoiRemoval,
     goToRanges: snapshot.goToRanges,
     onSave: report.onGenerate,
-    canWriteRois: enableAnnotationTools,
+    canWriteRois: canCreateRois(toolbarTools),
   })
 
   /**
@@ -308,7 +309,7 @@ export function useSlideViewerModel({
     sessionRef,
   ])
   useKeyboardShortcuts((action) => {
-    if (isShortcutEnabled(action, enableAnnotationTools)) {
+    if (isShortcutEnabled(action, toolbarTools)) {
       tools.onShortcut(action)
     }
   })
@@ -536,7 +537,7 @@ export function useSlideViewerModel({
       onToggleLeftPanel,
       isRightPanelOpen,
       onToggleRightPanel: panelChrome.toggleRightPanel,
-      enableAnnotationTools,
+      toolbarTools,
       activeTool: deriveActiveRoiTool(interaction),
       areRoisHidden: interaction.areRoisHidden,
       onSelect: tools.onSelect,
@@ -664,7 +665,7 @@ export function useSlideViewerModel({
         onReset: presentationStates.onReset,
       },
       annotations: {
-        enableAnnotationTools,
+        canCreateRois: canCreateRois(toolbarTools),
         rois: snapshot.rois,
         selectedRoiUIDs: rois.selectedRoiUIDs,
         visibleRoiUIDs: rois.visibleRoiUIDs,

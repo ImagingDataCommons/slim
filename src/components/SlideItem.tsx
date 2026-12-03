@@ -11,13 +11,18 @@ import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from '../services/NotificationMiddleware'
 import type { CustomError } from '../utils/CustomError'
-import { computeOverviewPreviewResizeFactor } from '../utils/computeOverviewPreviewResizeFactor'
+import {
+  computeOverviewPreviewResizeFactor,
+  SLIDE_PREVIEW_HEIGHT_PX,
+} from '../utils/computeOverviewPreviewResizeFactor'
 import { logger } from '../utils/logger'
 import {
-  getIlluminationType,
   getMagnification,
+  getMagnificationSource,
   getSlideDisplayId,
+  getSlideDisplayIdSource,
   getSlideStainInfo,
+  getSlideStainInfoSource,
 } from '../utils/slideDisplay'
 import ValidationWarning from './ValidationWarning'
 
@@ -41,6 +46,30 @@ function runOrRecover(
 }
 
 /**
+ * Smallest side, in CSS pixels, the overview is drawn at. DMV's overview
+ * view cannot zoom out past the image's longest side over 256 pixels, so in
+ * a smaller box OpenLayers clamps the fit and crops the slide.
+ */
+const MIN_OVERVIEW_RENDER_SIDE_PX = 256
+
+/**
+ * Sizes `stage` to cover `container` at a scale where both sides are at
+ * least {@link MIN_OVERVIEW_RENDER_SIDE_PX}, then shrinks it back with a
+ * transform, so the whole slide fits the visible box
+ */
+function sizeOverviewStage(stage: HTMLElement, container: HTMLElement): void {
+  const width = container.clientWidth
+  const height = container.clientHeight
+  const scale = Math.max(
+    1,
+    MIN_OVERVIEW_RENDER_SIDE_PX / Math.max(1, Math.min(width, height)),
+  )
+  stage.style.width = `${Math.ceil(width * scale)}px`
+  stage.style.height = `${Math.ceil(height * scale)}px`
+  stage.style.transform = `scale(${1 / scale})`
+}
+
+/**
  * Renders a DMV overview of `metadata` into the returned ref once the
  * container has a size. The thumbnail lives in a panel that may be
  * `display: none` at mount, so mounting waits for the ResizeObserver.
@@ -58,6 +87,7 @@ function useOverviewViewer(
     }
 
     let viewer: dmv.viewer.OverviewImageViewer | undefined
+    let stage: HTMLDivElement | undefined
     let resizeFrame: number | undefined
     let observer: ResizeObserver | undefined
 
@@ -84,14 +114,21 @@ function useOverviewViewer(
 
     const mount = (): void => {
       container.innerHTML = ''
+      stage = document.createElement('div')
+      stage.style.position = 'absolute'
+      stage.style.top = '0'
+      stage.style.left = '0'
+      stage.style.transformOrigin = '0 0'
+      sizeOverviewStage(stage, container)
+      container.appendChild(stage)
       viewer = new dmv.viewer.OverviewImageViewer({
         client,
         disableInteractions: true,
         metadata,
         resizeFactor: computeOverviewPreviewResizeFactor(
           metadata,
-          container.clientWidth,
-          container.clientHeight,
+          stage.clientWidth,
+          stage.clientHeight,
         ),
         errorInterceptor: (error: CustomError) => {
           NotificationMiddleware.onError(
@@ -100,7 +137,7 @@ function useOverviewViewer(
           )
         },
       })
-      viewer.render({ container })
+      viewer.render({ container: stage })
       resizeFrame = requestAnimationFrame(() => {
         runOrRecover(() => viewer?.resize(), giveUp)
       })
@@ -108,8 +145,11 @@ function useOverviewViewer(
 
     observer = new ResizeObserver(() => {
       runOrRecover(() => {
-        if (viewer !== undefined) {
+        if (viewer !== undefined && stage !== undefined) {
+          /** Render again so the slide is refitted to the new size */
+          sizeOverviewStage(stage, container)
           viewer.resize()
+          viewer.render({ container: stage })
         } else if (container.clientWidth > 0 && container.clientHeight > 0) {
           mount()
         }
@@ -143,9 +183,10 @@ function SlideItem({
     previewImages[0],
   )
   const stainInfo = getSlideStainInfo(slide)
-  const illuminationType = getIlluminationType(slide)
   const magnification = getMagnification(slide)
   const slideId = getSlideDisplayId(slide)
+  const slideIdSource = getSlideDisplayIdSource(slide)
+  const stainInfoSource = getSlideStainInfoSource(slide)
   const hasPreview = previewImages.length > 0
 
   return (
@@ -156,17 +197,24 @@ function SlideItem({
       }
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-stretch gap-3 rounded-card border p-2 text-left transition-colors hover:border-line-hover',
+        'flex w-full flex-col gap-2 rounded-card border p-2 text-left transition-colors hover:border-line-hover',
         isSelected
           ? 'border-primary bg-selected shadow-selected-ring'
           : 'border-line bg-panel',
       )}
     >
-      <span className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-viewport">
+      {/**
+       * The preview spans the card so wide slides fit whole instead of
+       * being cropped to a square; the details sit underneath
+       */}
+      <span
+        className="flex w-full flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-viewport"
+        style={{ height: SLIDE_PREVIEW_HEIGHT_PX }}
+      >
         {hasPreview ? (
           <span
             ref={thumbnailRef}
-            className="pointer-events-none block h-full w-full"
+            className="pointer-events-none relative block h-full w-full overflow-hidden"
           />
         ) : (
           <span className="font-mono text-[10.5px] font-medium text-ink-faint">
@@ -175,28 +223,44 @@ function SlideItem({
         )}
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-[3px] pt-0.5">
+      <span className="flex min-w-0 flex-col gap-[3px] px-0.5">
         <span className="flex items-center gap-1.5 text-13 font-semibold text-ink">
-          <span className="truncate" title={slideId}>
+          <span
+            className="truncate"
+            title={
+              slideIdSource === undefined
+                ? slideId
+                : `${slideIdSource}: ${slideId}`
+            }
+          >
             {slideId}
           </span>
           <ValidationWarning slide={slide} size={15} interactive={false} />
         </span>
-        {stainInfo !== '' && (
-          <span className="truncate text-12 text-ink-secondary">
-            {stainInfo}
+        {(stainInfo !== '' || magnification !== '') && (
+          <span className="flex min-w-0 items-center gap-1.5">
+            {stainInfo !== '' && (
+              <span
+                className="min-w-0 truncate text-12 text-ink-secondary"
+                title={
+                  stainInfoSource === undefined
+                    ? stainInfo
+                    : `${stainInfoSource}: ${stainInfo}`
+                }
+              >
+                {stainInfo}
+              </span>
+            )}
+            {magnification !== '' && (
+              <span
+                className="flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
+                title={getMagnificationSource(slide)}
+              >
+                {magnification}
+              </span>
+            )}
           </span>
         )}
-        <span className="mt-auto flex gap-1.5">
-          <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-            {illuminationType}
-          </span>
-          {magnification !== '' && (
-            <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-              {magnification}
-            </span>
-          )}
-        </span>
       </span>
     </button>
   )

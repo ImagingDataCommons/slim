@@ -23,8 +23,6 @@ export interface SlideDisplaySource {
   volumeImages: SlideImageGeometry[]
 }
 
-export type IlluminationType = 'Brightfield' | 'Fluorescence'
-
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null
     ? (value as Record<string, unknown>)
@@ -128,6 +126,23 @@ export function getMagnification(
   return spacing === undefined ? '' : formatNominalMagnification(spacing * 1000)
 }
 
+/**
+ * Where the magnification comes from, for its hover text: the Objective Lens
+ * Power, or the finest Pixel Spacing it was estimated from.
+ */
+export function getMagnificationSource(
+  slide: Pick<SlideDisplaySource, 'volumeImages'>,
+): string | undefined {
+  const lensPower = readObjectiveLensPower(slide.volumeImages)
+  if (lensPower !== undefined) {
+    return `Objective Lens Power (0048,0112): ${lensPower}`
+  }
+  const spacing = minimumPixelSpacing(slide.volumeImages)
+  if (spacing === undefined) return undefined
+  const micronsPerPixel = Number((spacing * 1000).toFixed(4))
+  return `Estimated from Pixel Spacing (0028,0030): ${micronsPerPixel} µm/px`
+}
+
 /** Slide description, falling back to the series description. */
 export function getSlideStainInfo(
   slide: Pick<SlideDisplaySource, 'description' | 'seriesDescription'>,
@@ -137,10 +152,29 @@ export function getSlideStainInfo(
   return slide.seriesDescription?.trim() ?? ''
 }
 
-export function getIlluminationType(
-  slide: Pick<SlideDisplaySource, 'areVolumeImagesMonochrome'>,
-): IlluminationType {
-  return slide.areVolumeImagesMonochrome ? 'Fluorescence' : 'Brightfield'
+/**
+ * DICOM attribute the stain line comes from, for its hover text. A slide
+ * description is not read from a DICOM attribute, so it has none.
+ */
+export function getSlideStainInfoSource(
+  slide: Pick<SlideDisplaySource, 'description' | 'seriesDescription'>,
+): string | undefined {
+  if ((slide.description?.trim() ?? '') !== '') return undefined
+  return (slide.seriesDescription?.trim() ?? '') !== ''
+    ? 'Series Description (0008,103E)'
+    : undefined
+}
+
+/**
+ * DICOM attribute the slide ID comes from, for its hover text. The
+ * "Slide N" fallback has none.
+ */
+export function getSlideDisplayIdSource(
+  slide: Pick<SlideDisplaySource, 'containerIdentifier'>,
+): string | undefined {
+  return (slide.containerIdentifier?.trim() ?? '') !== ''
+    ? 'Container Identifier (0040,0512)'
+    : undefined
 }
 
 /**

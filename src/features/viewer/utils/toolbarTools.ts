@@ -1,0 +1,77 @@
+import type { ShortcutAction } from '../../../utils/keyboardShortcuts'
+import { logger } from '../../../utils/logger'
+
+/**
+ * Viewer toolbar buttons, in toolbar order. The `toolbarTools` config key
+ * picks from these.
+ */
+export const TOOLBAR_TOOLS = [
+  'select',
+  'draw',
+  'modify',
+  'translate',
+  'remove',
+  'hide',
+  'save',
+  'goTo',
+] as const
+
+export type ToolbarTool = (typeof TOOLBAR_TOOLS)[number]
+
+export interface ToolbarToolsConfig {
+  toolbarTools?: readonly string[]
+  disableAnnotationTools?: boolean
+}
+
+function isToolbarTool(value: unknown): value is ToolbarTool {
+  return (TOOLBAR_TOOLS as readonly unknown[]).includes(value)
+}
+
+/**
+ * Toolbar buttons a deployment shows, in toolbar order.
+ *
+ * - `toolbarTools` lists them; unknown names are ignored with a warning.
+ * - Without it, `disableAnnotationTools: true` keeps Go to only.
+ * - Otherwise every tool is shown.
+ */
+export function resolveToolbarTools(
+  config: ToolbarToolsConfig,
+): readonly ToolbarTool[] {
+  const { toolbarTools, disableAnnotationTools } = config
+  if (Array.isArray(toolbarTools)) {
+    const unknownTools = toolbarTools.filter((tool) => !isToolbarTool(tool))
+    if (unknownTools.length > 0) {
+      logger.warn(
+        `toolbarTools: ignoring unknown tool(s) ${unknownTools.join(', ')}. ` +
+          `Known tools: ${TOOLBAR_TOOLS.join(', ')}`,
+      )
+    }
+    return TOOLBAR_TOOLS.filter((tool) => toolbarTools.includes(tool))
+  }
+  if (disableAnnotationTools === true) return ['goTo']
+  return TOOLBAR_TOOLS
+}
+
+/** The toolbar button a keyboard shortcut stands for */
+const SHORTCUT_TOOLS: Readonly<Record<ShortcutAction, ToolbarTool>> = {
+  select: 'select',
+  draw: 'draw',
+  modify: 'modify',
+  translate: 'translate',
+  remove: 'remove',
+  toggleRoiVisibility: 'hide',
+  save: 'save',
+  goTo: 'goTo',
+}
+
+export function toolForShortcut(action: ShortcutAction): ToolbarTool {
+  return SHORTCUT_TOOLS[action]
+}
+
+/**
+ * Whether the user can create ROIs. That takes Draw: without it Go to only
+ * navigates, and the Annotations section is not shown empty.
+ */
+export function canCreateRois(tools: readonly ToolbarTool[]): boolean {
+  return tools.includes('draw')
+}
