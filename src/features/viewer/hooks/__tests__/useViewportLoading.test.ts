@@ -3,6 +3,7 @@ import { act, renderHook } from '@testing-library/react'
 import { StorageClasses } from '../../../../data/uids'
 import { resetFakeDmv } from '../../testing/fakeDmv'
 import { createTestSession } from '../../testing/fixtures'
+import type { OverlayKind } from '../../utils/overlayLoading'
 import { useViewportLoading } from '../useViewportLoading'
 
 vi.mock('dicom-microscopy-viewer', async () => {
@@ -319,6 +320,51 @@ describe('useViewportLoading', () => {
     })
     /** Only the failed load was left, so it is settled too */
     expect(result.current.isLoadingOverlays).toBe(false)
+  })
+
+  it('counts the errors DMV sends for one failed group as one', () => {
+    const { access } = createTestSession()
+    const { result } = renderHook(() => useViewportLoading(access.sessionRef))
+    const groupA = { target: { group: 'A' } }
+    const groupB = { target: { group: 'B' } }
+
+    act(() => {
+      const handlers = result.current.dmvHandlers
+      handlers.dicommicroscopyviewer_loading_started(groupA)
+      handlers.dicommicroscopyviewer_loading_started(groupB)
+      /** B's coordinates and index list both fail, in the same task */
+      handlers.dicommicroscopyviewer_loading_error(null)
+      handlers.dicommicroscopyviewer_loading_error(null)
+    })
+    /** A is still loading */
+    expect(result.current.overlayStatus?.label).toBe('Loading annotations')
+
+    act(() => {
+      result.current.dmvHandlers.dicommicroscopyviewer_loading_ended(groupA)
+    })
+    expect(result.current.isLoadingOverlays).toBe(false)
+  })
+
+  it('does not wait for overlays that are hidden', () => {
+    const { access } = createTestSession()
+    const { result, rerender } = renderHook(
+      ({ shown }: { shown: ReadonlySet<OverlayKind> }) =>
+        useViewportLoading(access.sessionRef, shown),
+      { initialProps: { shown: new Set<OverlayKind>(['segments']) } },
+    )
+
+    act(() => {
+      result.current.dmvHandlers.dicommicroscopyviewer_frame_loading_started({
+        ...frame(1, 'seg-instance'),
+        sopClassUID: StorageClasses.LABELMAP_SEGMENTATION,
+      })
+    })
+    expect(result.current.isLoadingOverlays).toBe(true)
+
+    /** Hide all: the frame keeps loading, but the pill goes */
+    rerender({ shown: new Set<OverlayKind>() })
+    expect(result.current.isLoadingOverlays).toBe(false)
+    expect(result.current.overlayStatus).toBeUndefined()
   })
 
   it('settles the only bulk annotation load when it fails', () => {

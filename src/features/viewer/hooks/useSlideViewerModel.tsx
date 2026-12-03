@@ -37,6 +37,7 @@ import {
   shownSeries,
 } from '../utils/groupBySeries'
 import { isShortcutEnabled } from '../utils/keyboardShortcuts'
+import type { OverlayKind } from '../utils/overlayLoading'
 import { canonicalSeriesPathname } from '../utils/routeSlide'
 import { slideAffineFromImages } from '../utils/slideCoordinates'
 import { canCreateRois } from '../utils/toolbarTools'
@@ -152,7 +153,6 @@ export function useSlideViewerModel({
   const viewer = useViewerSnapshot()
   const { sessionRef, snapshot, refreshSnapshot } = viewer
 
-  const viewportLoading = useViewportLoading(sessionRef)
   const opticalPaths = useOpticalPaths(
     viewer,
     snapshot.isPaletteDisplayGammaCorrectionEnabled,
@@ -319,6 +319,14 @@ export function useSlideViewerModel({
     isGammaCorrectionEnabled: opticalPaths.displaySettings.gammaEnabled,
   })
   const parametricMaps = useParametricMaps(viewer)
+  /** Hidden overlays keep loading, but the status pill no longer waits */
+  const shownOverlayKinds = new Set<OverlayKind>()
+  if (segmentations.visibleUIDs.size > 0) shownOverlayKinds.add('segments')
+  if (parametricMaps.visibleUIDs.size > 0) shownOverlayKinds.add('maps')
+  if (annotationGroups.visibleUIDs.size > 0) {
+    shownOverlayKinds.add('annotations')
+  }
+  const viewportLoading = useViewportLoading(sessionRef, shownOverlayKinds)
   const hoveredRoiTooltipApi = useHoveredRoiTooltip({
     sessionRef,
     visibleRoiUIDs: rois.visibleRoiUIDs,

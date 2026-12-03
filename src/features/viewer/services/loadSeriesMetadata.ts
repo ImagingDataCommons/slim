@@ -41,8 +41,9 @@ export function compareSeries(
  * added, so the stacking is the same on every load. A series is passed on
  * as soon as every series before it has been, and a failed one does not
  * hold back the rest. One still loading after `SERIES_ORDER_WAIT_MS` stops
- * holding back the ones behind it and is added when it arrives. Settles
- * once every series was handled.
+ * holding back the ones behind it and is added when it arrives, so it
+ * stacks above them: the viewer cannot insert a layer below others. Settles
+ * once every series was handled, or once the viewer is gone.
  */
 export async function loadSeriesMetadata({
   client,
@@ -120,6 +121,13 @@ export async function loadSeriesMetadata({
          * `SERIES_ORDER_WAIT_MS` before moving past it.
          */
         const release = (): void => {
+          /** A viewer that is gone takes no more series and waits for none */
+          if (!isCurrent()) {
+            clearTimeout(waitTimer)
+            waitTimer = undefined
+            resolve()
+            return
+          }
           while (settled.has(next)) {
             const metadata = settled.get(next) ?? null
             settled.delete(next)
@@ -148,6 +156,10 @@ export async function loadSeriesMetadata({
           index: number,
           metadata: dwc.api.Metadata[] | null,
         ): void => {
+          if (!isCurrent()) {
+            release()
+            return
+          }
           if (late.has(index)) {
             late.delete(index)
             pass(metadata)

@@ -16,19 +16,44 @@ export interface PendingLoad {
   count: number
 }
 
+export const OVERLAY_KINDS: readonly OverlayKind[] = [
+  'segments',
+  'maps',
+  'annotations',
+]
+
+/** Overlay kinds whose loads are frames */
+type FrameKind = Exclude<OverlayKind, 'annotations'>
+
+interface FrameProgress {
+  /** Frames started since this kind was last idle */
+  total: number
+  /** Of those, frames that finished (or failed) */
+  settled: number
+}
+
 export interface OverlayLoading {
   /** Loads in flight, by key, with what they load */
   pending: ReadonlyMap<string, PendingLoad>
-  /** Frames started since overlays were last idle */
-  frameTotal: number
-  /** Of those, frames that finished (or failed) */
-  frameSettled: number
+  /** Frame progress of each kind, counted from when it was last idle */
+  frames: Readonly<Record<FrameKind, FrameProgress>>
 }
+
+const NO_FRAMES: FrameProgress = { total: 0, settled: 0 }
 
 export const INITIAL_OVERLAY_LOADING: OverlayLoading = {
   pending: new Map(),
-  frameTotal: 0,
-  frameSettled: 0,
+  frames: { segments: NO_FRAMES, maps: NO_FRAMES },
+}
+
+function hasPendingOf(
+  pending: ReadonlyMap<string, PendingLoad>,
+  kind: OverlayKind,
+): boolean {
+  for (const load of pending.values()) {
+    if (load.kind === kind) return true
+  }
+  return false
 }
 
 export type OverlayLoadingAction =
@@ -47,10 +72,15 @@ export function overlayLoadingReducer(
       const pending = new Map(state.pending)
       const count = state.pending.get(action.key)?.count ?? 0
       pending.set(action.key, { kind: action.kind, count: count + 1 })
+      const { kind } = action
+      if (kind === 'annotations') return { pending, frames: state.frames }
+      const progress = state.frames[kind]
       return {
         pending,
-        frameTotal: state.frameTotal + (action.kind === 'annotations' ? 0 : 1),
-        frameSettled: state.frameSettled,
+        frames: {
+          ...state.frames,
+          [kind]: { total: progress.total + 1, settled: progress.settled },
+        },
       }
     }
     case 'settled': {
@@ -66,16 +96,21 @@ export function overlayLoadingReducer(
       } else {
         pending.delete(action.key)
       }
+      if (kind === 'annotations') return { pending, frames: state.frames }
+      const progress = state.frames[kind]
       return {
         pending,
-        frameTotal: state.frameTotal,
-        frameSettled: state.frameSettled + (kind === 'annotations' ? 0 : 1),
+        frames: {
+          ...state.frames,
+          /** A kind that went idle counts its next burst from zero */
+          [kind]: hasPendingOf(pending, kind)
+            ? { total: progress.total, settled: progress.settled + 1 }
+            : NO_FRAMES,
+        },
       }
     }
     case 'reset':
-      return state.pending.size === 0 && state.frameTotal === 0
-        ? state
-        : INITIAL_OVERLAY_LOADING
+      return INITIAL_OVERLAY_LOADING
     default:
       return state
   }
@@ -94,18 +129,32 @@ export interface OverlayStatus {
   progress: string | undefined
 }
 
-/** What the overlay status pill says, if anything */
+/**
+ * What the overlay status pill says, if anything. Only kinds in `shown`
+ * count: loads of overlays the user hid keep running, but are no longer
+ * theirs to wait for.
+ */
 export function overlayStatus(
   state: OverlayLoading,
+  shown: ReadonlySet<OverlayKind> = new Set(OVERLAY_KINDS),
 ): OverlayStatus | undefined {
-  if (state.pending.size === 0) return undefined
-  const kinds = new Set([...state.pending.values()].map((load) => load.kind))
+  const kinds = new Set(
+    [...state.pending.values()]
+      .map((load) => load.kind)
+      .filter((kind) => shown.has(kind)),
+  )
+  if (kinds.size === 0) return undefined
   const what = kinds.size === 1 ? KIND_LABELS[[...kinds][0]] : 'overlays'
+  let total = 0
+  let settled = 0
+  for (const kind of kinds) {
+    if (kind === 'annotations') continue
+    total += state.frames[kind].total
+    settled += state.frames[kind].settled
+  }
   return {
     label: `Loading ${what}`,
     progress:
-      state.frameTotal > 1
-        ? `${String(state.frameSettled)} of ${String(state.frameTotal)} frames`
-        : undefined,
+      total > 1 ? `${String(settled)} of ${String(total)} frames` : undefined,
   }
 }

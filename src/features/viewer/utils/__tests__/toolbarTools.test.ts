@@ -55,6 +55,15 @@ describe('resolveToolbarTools', () => {
     expect(warn).toHaveBeenCalled()
   })
 
+  it('takes null as unset', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    expect(resolveToolbarTools({ toolbarTools: null })).toEqual(TOOLBAR_TOOLS)
+    expect(
+      resolveToolbarTools({ toolbarTools: null, disableAnnotationTools: true }),
+    ).toEqual(['goTo'])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
   it('shows no tools for an empty list', () => {
     expect(resolveToolbarTools({ toolbarTools: [] })).toEqual([])
   })

@@ -167,6 +167,56 @@ describe('loadSeriesMetadata', () => {
     }
   })
 
+  it('stops waiting and adds nothing once the viewer is gone', async () => {
+    vi.useFakeTimers()
+    try {
+      const finish = new Map<string, () => void>()
+      const client = {
+        searchForSeries: vi.fn(() =>
+          Promise.resolve([
+            { SeriesInstanceUID: '1.1', SeriesNumber: 1 },
+            { SeriesInstanceUID: '1.2', SeriesNumber: 2 },
+          ]),
+        ),
+        retrieveSeriesMetadata: vi.fn(
+          async ({ seriesInstanceUID }: { seriesInstanceUID: string }) => {
+            await new Promise<void>((resolve) => {
+              finish.set(seriesInstanceUID, resolve)
+            })
+            return [{ uid: seriesInstanceUID }]
+          },
+        ),
+      } as unknown as DicomWebManager
+      let isCurrent = true
+      const onMetadata = vi.fn()
+      let isDone = false
+      void loadSeriesMetadata({
+        client,
+        studyInstanceUID: '1',
+        modality: 'SEG',
+        label: 'Segmentation',
+        onMetadata,
+        isCurrent: () => isCurrent,
+      }).then(() => {
+        isDone = true
+      })
+      await vi.waitFor(() => expect(finish.size).toBe(2))
+      finish.get('1.2')?.()
+      await vi.advanceTimersByTimeAsync(0)
+      /** 1.2 waits for 1.1; the viewer goes */
+      isCurrent = false
+      await vi.advanceTimersByTimeAsync(SERIES_ORDER_WAIT_MS)
+      expect(onMetadata).not.toHaveBeenCalled()
+      expect(isDone).toBe(true)
+      expect(vi.getTimerCount()).toBe(0)
+      finish.get('1.1')?.()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(onMetadata).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not show the error of a viewer that is gone', async () => {
     await expect(
       loadSeriesMetadata({

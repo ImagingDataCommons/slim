@@ -8,6 +8,7 @@ import type { ViewerSession, ViewerSessionRef } from '../services/viewerSession'
 import { hasIccProfile } from '../utils/iccProfile'
 import {
   INITIAL_OVERLAY_LOADING,
+  OVERLAY_KINDS,
   type OverlayKind,
   type OverlayStatus,
   overlayLoadingReducer,
@@ -101,6 +102,8 @@ function overlayKindOf(
   }
 }
 
+const ALL_OVERLAY_KINDS: ReadonlySet<OverlayKind> = new Set(OVERLAY_KINDS)
+
 /** SOP Instance UIDs of each session's volume images, built once per session */
 const volumeInstanceUIDs = new WeakMap<ViewerSession, ReadonlySet<string>>()
 
@@ -130,6 +133,8 @@ function isVolumeFrame(
  */
 export function useViewportLoading(
   sessionRef: ViewerSessionRef,
+  /** Overlay kinds with something visible; the pill waits only for these */
+  shownOverlayKinds: ReadonlySet<OverlayKind> = ALL_OVERLAY_KINDS,
 ): ViewportLoadingApi {
   /**
    * Bumped by each ICC toggle and each reset, so a swap that settles after a
@@ -157,6 +162,13 @@ export function useViewportLoading(
    * every other load has ended.
    */
   const unmatchedErrorsRef = useRef(0)
+  /**
+   * DMV reports each failed retrieval of a group (its coordinates and its
+   * index list) as an error of its own, one after the other in the same
+   * task. Errors before the next microtask count as one failed load: a
+   * load counted twice would settle another group still loading.
+   */
+  const isErrorBurstRef = useRef(false)
   const settleKey = (load: AnnotationLoad): void => {
     dispatchOverlays({ type: 'settled', key: load.key })
   }
@@ -177,6 +189,11 @@ export function useViewportLoading(
   }
   const failAnnotationLoad = (): void => {
     if (annotationLoadsRef.current.length === 0) return
+    if (isErrorBurstRef.current) return
+    isErrorBurstRef.current = true
+    queueMicrotask(() => {
+      isErrorBurstRef.current = false
+    })
     unmatchedErrorsRef.current += 1
     settleFailedAnnotationLoads()
   }
@@ -317,13 +334,14 @@ export function useViewportLoading(
     }
   }, [colorProfile])
 
+  const shownOverlayStatus = overlayStatus(overlays, shownOverlayKinds)
   return {
     isLoading: loading.isLoading,
     isWaitingForFirstImage: isViewportLoading(loading.phase),
     statusLabel: viewportStatusLabel(loading),
     isUpdatingColors: isColorProfileToggle,
-    isLoadingOverlays: overlays.pending.size > 0,
-    overlayStatus: overlayStatus(overlays),
+    isLoadingOverlays: shownOverlayStatus !== undefined,
+    overlayStatus: shownOverlayStatus,
     colorProfileToggled: (swap) => {
       colorProfileToggleRef.current += 1
       const toggle = colorProfileToggleRef.current

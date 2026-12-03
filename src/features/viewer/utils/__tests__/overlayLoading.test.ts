@@ -66,4 +66,36 @@ describe('overlayLoadingReducer', () => {
       ),
     ).toEqual({ label: 'Loading annotations', progress: undefined })
   })
+
+  it('waits only for the kinds shown, with their own frame counts', () => {
+    const state = run([
+      { type: 'started', key: 's1', kind: 'segments' },
+      { type: 'started', key: 's2', kind: 'segments' },
+      { type: 'started', key: 'm1', kind: 'maps' },
+      { type: 'started', key: 'm2', kind: 'maps' },
+      { type: 'started', key: 'm3', kind: 'maps' },
+      { type: 'settled', key: 'm1' },
+    ])
+    expect(overlayStatus(state, new Set(['maps']))).toEqual({
+      label: 'Loading parametric maps',
+      progress: '1 of 3 frames',
+    })
+    /** Hidden segments still loading no longer hold the pill up */
+    expect(overlayStatus(state, new Set(['annotations']))).toBeUndefined()
+    expect(overlayStatus(state, new Set())).toBeUndefined()
+  })
+
+  it('counts a kind again from zero once it went idle', () => {
+    const state = run([
+      { type: 'started', key: 'm1', kind: 'maps' },
+      { type: 'started', key: 's1', kind: 'segments' },
+      { type: 'settled', key: 's1' },
+      { type: 'started', key: 's2', kind: 'segments' },
+      { type: 'started', key: 's3', kind: 'segments' },
+    ])
+    expect(overlayStatus(state, new Set(['segments']))).toEqual({
+      label: 'Loading segments',
+      progress: '0 of 2 frames',
+    })
+  })
 })
