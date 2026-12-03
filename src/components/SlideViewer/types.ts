@@ -4,6 +4,7 @@ import type * as dcmjs from 'dcmjs'
 import type * as dmv from 'dicom-microscopy-viewer'
 import type DicomWebManager from '../../DicomWebManager'
 import type { Slide } from '../../data/slides'
+import type { ToolbarTool } from '../../features/viewer/utils/toolbarTools'
 import type { AnnotationSettings } from '../../types/annotations'
 import type { AppInfo } from '../../utils/appInfo'
 import type { RouteComponentProps } from '../../utils/router'
@@ -34,7 +35,8 @@ export interface SlideViewerProps extends RouteComponentProps {
   seriesInstanceUID: string
   app: AppInfo
   annotations: AnnotationSettings[]
-  enableAnnotationTools: boolean
+  /** Toolbar buttons shown, from `toolbarTools` in the config */
+  toolbarTools: readonly ToolbarTool[]
   preload: boolean
   user?: {
     name: string | undefined

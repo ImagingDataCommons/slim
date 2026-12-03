@@ -5,6 +5,7 @@ import type AppConfig from '../AppConfig'
 import type { User } from '../auth'
 import CaseViewer from '../components/CaseViewer'
 import { ValidationProvider } from '../contexts/ValidationContext'
+import { resolveToolbarTools } from '../features/viewer/utils/toolbarTools'
 import type { AppInfo } from '../utils/appInfo'
 import type { ClientMapping } from './clientMapping'
 
@@ -27,7 +28,7 @@ export function ParametrizedCaseViewer({
     return <Navigate to="/" replace />
   }
 
-  const enableAnnotationTools = !(config.disableAnnotationTools ?? false)
+  const toolbarTools = resolveToolbarTools(config)
   /**
    * On by default: DMV used to turn preloading on for any given value, so
    * Slim always preloaded one level
@@ -41,7 +42,7 @@ export function ParametrizedCaseViewer({
         annotations={config.annotations}
         preload={preload}
         app={app}
-        enableAnnotationTools={enableAnnotationTools}
+        toolbarTools={toolbarTools}
         enableMemoryMonitoring={config.enableMemoryMonitoring ?? true}
         studyInstanceUID={studyInstanceUID}
       />

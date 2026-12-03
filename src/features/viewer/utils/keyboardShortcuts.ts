@@ -2,6 +2,7 @@ import {
   KEYBOARD_SHORTCUTS,
   type ShortcutAction,
 } from '../../../utils/keyboardShortcuts'
+import { type ToolbarTool, toolForShortcut } from './toolbarTools'
 
 export type ViewerShortcutAction = ShortcutAction | 'cancel'
 
@@ -27,12 +28,12 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
   return TEXT_ENTRY_TAGS.has(target.tagName) || target.isContentEditable
 }
 
-/** With `disableAnnotationTools`, only the shortcuts of the remaining toolbar buttons work */
+/** Only the shortcuts of the toolbar buttons shown work; Escape always does */
 export function isShortcutEnabled(
   action: ViewerShortcutAction,
-  enableAnnotationTools: boolean,
+  toolbarTools: readonly ToolbarTool[],
 ): boolean {
-  return enableAnnotationTools || action === 'cancel' || action === 'goTo'
+  return action === 'cancel' || toolbarTools.includes(toolForShortcut(action))
 }
 
 /**

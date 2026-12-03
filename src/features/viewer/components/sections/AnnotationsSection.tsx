@@ -6,16 +6,16 @@ import { SlimCollapsibleSection } from '../../../../components/slim/SlimCollapsi
 export type AnnotationsSectionProps = React.ComponentProps<
   typeof AnnotationList
 > & {
-  enableAnnotationTools: boolean
+  canCreateRois: boolean
 }
 
 /** ROIs of the slide; shown empty only when the user can draw. */
 export function AnnotationsSection({
-  enableAnnotationTools,
+  canCreateRois,
   ...listProps
 }: AnnotationsSectionProps): React.ReactElement | null {
   const { rois } = listProps
-  if (rois.length === 0 && !enableAnnotationTools) return null
+  if (rois.length === 0 && !canCreateRois) return null
   return (
     <SlimCollapsibleSection
       title="Annotations"
