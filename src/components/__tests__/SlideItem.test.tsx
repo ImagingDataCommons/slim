@@ -34,6 +34,7 @@ vi.mock('../../utils/slideDisplay', () => ({
 vi.mock('../ValidationWarning', () => ({ default: () => null }))
 vi.mock('../../utils/computeOverviewPreviewResizeFactor', () => ({
   computeOverviewPreviewResizeFactor: () => 1,
+  SLIDE_PREVIEW_HEIGHT_PX: 100,
 }))
 
 let resizeCallbacks: ResizeObserverCallback[] = []
