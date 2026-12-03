@@ -1,9 +1,11 @@
 import {
   formatNominalMagnification,
-  getIlluminationType,
   getMagnification,
+  getMagnificationSource,
   getSlideDisplayId,
+  getSlideDisplayIdSource,
   getSlideStainInfo,
+  getSlideStainInfoSource,
   minimumPixelSpacing,
   readObjectiveLensPower,
   readPixelSpacing,
@@ -177,14 +179,54 @@ describe('getSlideStainInfo', () => {
   })
 })
 
-describe('getIlluminationType', () => {
-  it('maps monochrome volumes to fluorescence', () => {
-    expect(getIlluminationType({ areVolumeImagesMonochrome: true })).toBe(
-      'Fluorescence',
+describe('getMagnificationSource', () => {
+  it('names the objective lens power when the metadata has one', () => {
+    expect(
+      getMagnificationSource({
+        volumeImages: [
+          { ...level([0.0002527, 0.0002527]), ...opticalPaths(40) },
+        ],
+      }),
+    ).toBe('Objective Lens Power (0048,0112): 40')
+  })
+
+  it('names the pixel spacing the magnification was estimated from', () => {
+    expect(
+      getMagnificationSource({
+        volumeImages: [level([0.004, 0.004]), level([0.0002527, 0.0002527])],
+      }),
+    ).toBe('Estimated from Pixel Spacing (0028,0030): 0.2527 µm/px')
+  })
+
+  it('has no source without lens power or spacing', () => {
+    expect(getMagnificationSource({ volumeImages: [] })).toBeUndefined()
+  })
+})
+
+describe('getSlideStainInfoSource', () => {
+  it('names the series description it falls back to', () => {
+    expect(getSlideStainInfoSource({ seriesDescription: 'FF PE HE' })).toBe(
+      'Series Description (0008,103E)',
     )
-    expect(getIlluminationType({ areVolumeImagesMonochrome: false })).toBe(
-      'Brightfield',
-    )
+  })
+
+  it('has no source for a slide description or no text', () => {
+    expect(
+      getSlideStainInfoSource({ description: 'H&E', seriesDescription: 'S' }),
+    ).toBeUndefined()
+    expect(getSlideStainInfoSource({ seriesDescription: ' ' })).toBeUndefined()
+  })
+})
+
+describe('getSlideDisplayIdSource', () => {
+  it('names the container identifier', () => {
+    expect(
+      getSlideDisplayIdSource({ containerIdentifier: 'MSB-05251-02-02' }),
+    ).toBe('Container Identifier (0040,0512)')
+  })
+
+  it('has no source for the Slide N fallback', () => {
+    expect(getSlideDisplayIdSource({ containerIdentifier: '' })).toBeUndefined()
   })
 })
 

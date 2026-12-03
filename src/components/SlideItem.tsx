@@ -17,10 +17,12 @@ import {
 } from '../utils/computeOverviewPreviewResizeFactor'
 import { logger } from '../utils/logger'
 import {
-  getIlluminationType,
   getMagnification,
+  getMagnificationSource,
   getSlideDisplayId,
+  getSlideDisplayIdSource,
   getSlideStainInfo,
+  getSlideStainInfoSource,
 } from '../utils/slideDisplay'
 import ValidationWarning from './ValidationWarning'
 
@@ -181,9 +183,10 @@ function SlideItem({
     previewImages[0],
   )
   const stainInfo = getSlideStainInfo(slide)
-  const illuminationType = getIlluminationType(slide)
   const magnification = getMagnification(slide)
   const slideId = getSlideDisplayId(slide)
+  const slideIdSource = getSlideDisplayIdSource(slide)
+  const stainInfoSource = getSlideStainInfoSource(slide)
   const hasPreview = previewImages.length > 0
 
   return (
@@ -222,26 +225,42 @@ function SlideItem({
 
       <span className="flex min-w-0 flex-col gap-[3px] px-0.5">
         <span className="flex items-center gap-1.5 text-13 font-semibold text-ink">
-          <span className="truncate" title={slideId}>
+          <span
+            className="truncate"
+            title={
+              slideIdSource === undefined
+                ? slideId
+                : `${slideIdSource}: ${slideId}`
+            }
+          >
             {slideId}
           </span>
           <ValidationWarning slide={slide} size={15} interactive={false} />
         </span>
-        {stainInfo !== '' && (
-          <span className="truncate text-12 text-ink-secondary">
-            {stainInfo}
+        {(stainInfo !== '' || magnification !== '') && (
+          <span className="flex min-w-0 items-center gap-1.5">
+            {stainInfo !== '' && (
+              <span
+                className="min-w-0 truncate text-12 text-ink-secondary"
+                title={
+                  stainInfoSource === undefined
+                    ? stainInfo
+                    : `${stainInfoSource}: ${stainInfo}`
+                }
+              >
+                {stainInfo}
+              </span>
+            )}
+            {magnification !== '' && (
+              <span
+                className="flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
+                title={getMagnificationSource(slide)}
+              >
+                {magnification}
+              </span>
+            )}
           </span>
         )}
-        <span className="mt-0.5 flex gap-1.5">
-          <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-            {illuminationType}
-          </span>
-          {magnification !== '' && (
-            <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-              {magnification}
-            </span>
-          )}
-        </span>
       </span>
     </button>
   )

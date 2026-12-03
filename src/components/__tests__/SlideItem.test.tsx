@@ -26,7 +26,9 @@ vi.mock('dicom-microscopy-viewer', () => ({
   },
 }))
 vi.mock('../../utils/slideDisplay', () => ({
-  getIlluminationType: () => undefined,
+  getMagnificationSource: () => undefined,
+  getSlideDisplayIdSource: () => undefined,
+  getSlideStainInfoSource: () => undefined,
   getMagnification: () => undefined,
   getSlideDisplayId: () => 'S-1',
   getSlideStainInfo: () => undefined,
