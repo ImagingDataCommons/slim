@@ -6,9 +6,19 @@
  */
 export type OverlayKind = 'segments' | 'maps' | 'annotations'
 
+/**
+ * Loads in flight under one key. LABELMAP segments drawn from tiles each
+ * load the same frame (same instance and frame number), so a key can have
+ * several loads at once and settles when the last one does.
+ */
+export interface PendingLoad {
+  kind: OverlayKind
+  count: number
+}
+
 export interface OverlayLoading {
   /** Loads in flight, by key, with what they load */
-  pending: ReadonlyMap<string, OverlayKind>
+  pending: ReadonlyMap<string, PendingLoad>
   /** Frames started since overlays were last idle */
   frameTotal: number
   /** Of those, frames that finished (or failed) */
@@ -34,9 +44,9 @@ export function overlayLoadingReducer(
 ): OverlayLoading {
   switch (action.type) {
     case 'started': {
-      if (state.pending.has(action.key)) return state
       const pending = new Map(state.pending)
-      pending.set(action.key, action.kind)
+      const count = state.pending.get(action.key)?.count ?? 0
+      pending.set(action.key, { kind: action.kind, count: count + 1 })
       return {
         pending,
         frameTotal: state.frameTotal + (action.kind === 'annotations' ? 0 : 1),
@@ -44,11 +54,18 @@ export function overlayLoadingReducer(
       }
     }
     case 'settled': {
-      const kind = state.pending.get(action.key)
-      if (kind === undefined) return state
-      if (state.pending.size === 1) return INITIAL_OVERLAY_LOADING
+      const load = state.pending.get(action.key)
+      if (load === undefined) return state
+      const { kind } = load
+      if (state.pending.size === 1 && load.count === 1) {
+        return INITIAL_OVERLAY_LOADING
+      }
       const pending = new Map(state.pending)
-      pending.delete(action.key)
+      if (load.count > 1) {
+        pending.set(action.key, { kind, count: load.count - 1 })
+      } else {
+        pending.delete(action.key)
+      }
       return {
         pending,
         frameTotal: state.frameTotal,
@@ -82,7 +99,7 @@ export function overlayStatus(
   state: OverlayLoading,
 ): OverlayStatus | undefined {
   if (state.pending.size === 0) return undefined
-  const kinds = new Set(state.pending.values())
+  const kinds = new Set([...state.pending.values()].map((load) => load.kind))
   const what = kinds.size === 1 ? KIND_LABELS[[...kinds][0]] : 'overlays'
   return {
     label: `Loading ${what}`,

@@ -52,6 +52,11 @@ function runOrRecover(
  */
 const MIN_OVERVIEW_RENDER_SIDE_PX = 256
 
+/** Device pixels per CSS pixel, at least 1 */
+function pixelRatio(): number {
+  return Math.max(1, window.devicePixelRatio || 1)
+}
+
 /**
  * Sizes `stage` to cover `container` at a scale where both sides are at
  * least {@link MIN_OVERVIEW_RENDER_SIDE_PX}, then shrinks it back with a
@@ -125,10 +130,14 @@ function useOverviewViewer(
         client,
         disableInteractions: true,
         metadata,
+        /**
+         * Sized for the visible box at the screen's pixel density, not the
+         * enlarged stage: the fit depends only on the image's aspect ratio
+         */
         resizeFactor: computeOverviewPreviewResizeFactor(
           metadata,
-          stage.clientWidth,
-          stage.clientHeight,
+          Math.round(container.clientWidth * pixelRatio()),
+          Math.round(container.clientHeight * pixelRatio()),
         ),
         errorInterceptor: (error: CustomError) => {
           NotificationMiddleware.onError(

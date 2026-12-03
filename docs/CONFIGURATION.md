@@ -458,7 +458,7 @@ A read-only deployment can keep only the buttons that do not change ROIs:
 
 ```js
 window.config = {
-  // ...
+  /* ... */
   toolbarTools: ['select', 'hide', 'goTo'],
 }
 ```
@@ -469,6 +469,8 @@ window.config = {
   and the Annotations section is hidden when the slide has no ROIs.
 - `toolbarTools: []` leaves only the panel toggles.
 - Unknown names are ignored, with a warning in the browser console.
+- A single name such as `toolbarTools: 'goTo'` is read as `['goTo']`, with a
+  warning. Any other value that is not a list shows no tools.
 - Panning and zooming the slide do not need any tool.
 
 ### Disable annotation tools (`disableAnnotationTools`)

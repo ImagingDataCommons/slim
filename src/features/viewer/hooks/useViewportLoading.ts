@@ -147,20 +147,42 @@ export function useViewportLoading(
   /**
    * Bulk annotation loads in flight, oldest first, with the OpenLayers source
    * DMV's start and end events carry. An end settles its source's oldest
-   * load, so one group's end never closes another's; DMV's error event names
-   * no source, so it settles the oldest load
+   * load, so one group's end never closes another's.
    */
   const annotationLoadsRef = useRef<AnnotationLoad[]>([])
   const annotationLoadCountRef = useRef(0)
-  const settleAnnotationLoad = (source?: unknown): void => {
-    const loads = annotationLoadsRef.current
-    const index =
-      source === undefined
-        ? 0
-        : loads.findIndex((load) => load.source === source)
-    if (index < 0 || index >= loads.length) return
-    const [load] = loads.splice(index, 1)
+  /**
+   * Errors not yet matched to a load. DMV's error event names no source, and
+   * a load that fails sends no end, so the failed ones are those left once
+   * every other load has ended.
+   */
+  const unmatchedErrorsRef = useRef(0)
+  const settleKey = (load: AnnotationLoad): void => {
     dispatchOverlays({ type: 'settled', key: load.key })
+  }
+  /** Settle the remaining loads once they can only be the failed ones */
+  const settleFailedAnnotationLoads = (): void => {
+    const loads = annotationLoadsRef.current
+    if (unmatchedErrorsRef.current === 0) return
+    if (loads.length > unmatchedErrorsRef.current) return
+    annotationLoadsRef.current = []
+    unmatchedErrorsRef.current = 0
+    loads.forEach(settleKey)
+  }
+  const settleAnnotationLoad = (source: unknown): void => {
+    const loads = annotationLoadsRef.current
+    const index = loads.findIndex((load) => load.source === source)
+    if (index >= 0) settleKey(loads.splice(index, 1)[0])
+    settleFailedAnnotationLoads()
+  }
+  const failAnnotationLoad = (): void => {
+    if (annotationLoadsRef.current.length === 0) return
+    unmatchedErrorsRef.current += 1
+    settleFailedAnnotationLoads()
+  }
+  const forgetAnnotationLoads = (): void => {
+    annotationLoadsRef.current = []
+    unmatchedErrorsRef.current = 0
   }
 
   const dmvHandlers: LoadingEventHandlers = {
@@ -177,7 +199,7 @@ export function useViewportLoading(
       settleAnnotationLoad(eventSource(event))
     },
     dicommicroscopyviewer_loading_error: (error) => {
-      settleAnnotationLoad()
+      failAnnotationLoad()
       const message = error?.message ?? 'Failed to load data'
       logger.error(message)
       dispatch({ type: 'loadingFailed' })
@@ -244,6 +266,7 @@ export function useViewportLoading(
     if (overlays.pending.size === 0) return undefined
     const timer = setTimeout(() => {
       annotationLoadsRef.current = []
+      unmatchedErrorsRef.current = 0
       dispatchOverlays({ type: 'reset' })
     }, OVERLAY_STALE_MS)
     return () => {
@@ -317,7 +340,7 @@ export function useViewportLoading(
     },
     reset: (session) => {
       colorProfileToggleRef.current += 1
-      annotationLoadsRef.current = []
+      forgetAnnotationLoads()
       dispatchOverlays({ type: 'reset' })
       const image = session.slide.volumeImages[0]
       dispatch({

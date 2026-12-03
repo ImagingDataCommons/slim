@@ -298,6 +298,41 @@ describe('useViewportLoading', () => {
     expect(result.current.isLoadingOverlays).toBe(false)
   })
 
+  it('settles a failed bulk annotation load, not one still loading', () => {
+    const { access } = createTestSession()
+    const { result } = renderHook(() => useViewportLoading(access.sessionRef))
+    const groupA = { target: { group: 'A' } }
+    const groupB = { target: { group: 'B' } }
+
+    act(() => {
+      const handlers = result.current.dmvHandlers
+      handlers.dicommicroscopyviewer_loading_started(groupA)
+      handlers.dicommicroscopyviewer_loading_started(groupB)
+      /** B fails; the error does not say which group it was */
+      handlers.dicommicroscopyviewer_loading_error(null)
+    })
+    /** A is still loading */
+    expect(result.current.overlayStatus?.label).toBe('Loading annotations')
+
+    act(() => {
+      result.current.dmvHandlers.dicommicroscopyviewer_loading_ended(groupA)
+    })
+    /** Only the failed load was left, so it is settled too */
+    expect(result.current.isLoadingOverlays).toBe(false)
+  })
+
+  it('settles the only bulk annotation load when it fails', () => {
+    const { access } = createTestSession()
+    const { result } = renderHook(() => useViewportLoading(access.sessionRef))
+
+    act(() => {
+      const handlers = result.current.dmvHandlers
+      handlers.dicommicroscopyviewer_loading_started({ target: {} })
+      handlers.dicommicroscopyviewer_loading_error(null)
+    })
+    expect(result.current.isLoadingOverlays).toBe(false)
+  })
+
   it('stops announcing overlay loads that never report their end', () => {
     vi.useFakeTimers()
     const { access } = createTestSession()

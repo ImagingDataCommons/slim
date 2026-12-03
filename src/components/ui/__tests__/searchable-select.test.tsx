@@ -38,7 +38,7 @@ describe('SearchableSelect', () => {
     expect(trigger).toHaveTextContent('All Series (197 segments)')
 
     fireEvent.click(trigger)
-    const filter = screen.getByRole('combobox', {
+    const filter = screen.getByRole('searchbox', {
       name: 'Filter series options',
     })
     expect(filter).toHaveFocus()
@@ -54,7 +54,7 @@ describe('SearchableSelect', () => {
   it('chooses an option with the keyboard', () => {
     const onValueChange = renderSelect()
     fireEvent.click(screen.getByRole('combobox', { name: 'Series' }))
-    const filter = screen.getByRole('combobox', {
+    const filter = screen.getByRole('searchbox', {
       name: 'Filter series options',
     })
     /** Matches the nuclei SEG, then PanopTILs */
@@ -73,15 +73,17 @@ describe('SearchableSelect', () => {
     expect(trigger).toHaveAttribute('aria-controls', listbox.id)
     expect(within(listbox).getAllByRole('option')).toHaveLength(4)
     fireEvent.keyDown(
-      screen.getByRole('combobox', { name: 'Filter series options' }),
+      screen.getByRole('searchbox', { name: 'Filter series options' }),
       { key: 'Escape' },
     )
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    /** No reference to a list that is not there */
+    expect(trigger).not.toHaveAttribute('aria-controls')
 
     /** A typed character opens the list filtered by it */
     fireEvent.keyDown(trigger, { key: 'v' })
     expect(
-      screen.getByRole('combobox', { name: 'Filter series options' }),
+      screen.getByRole('searchbox', { name: 'Filter series options' }),
     ).toHaveValue('v')
     /** Only "Inception-V4" has a "v" */
     expect(

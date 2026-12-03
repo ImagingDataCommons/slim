@@ -153,7 +153,8 @@ export function SearchableSelect({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-controls={listId}
+        /** The list exists only while open */
+        aria-controls={isOpen ? listId : undefined}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
           'flex h-control w-full items-center justify-between gap-2 rounded-lg border border-line-input bg-panel pl-2.5 pr-2 text-left text-13 text-ink focus:outline-hidden focus:border-primary focus:ring-[3px] focus:ring-primary/15',
@@ -200,9 +201,10 @@ export function SearchableSelect({
               setActiveIndex(0)
             }}
             onKeyDown={handleKeyDown}
-            role="combobox"
-            aria-expanded
-            aria-autocomplete="list"
+            /**
+             * The trigger is the combobox; this field only filters its list
+             * and points at the active option
+             */
             aria-controls={listId}
             aria-activedescendant={activeId}
             status={`${String(matches.length)} of ${String(options.length)}`}

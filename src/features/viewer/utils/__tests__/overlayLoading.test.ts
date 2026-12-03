@@ -28,15 +28,23 @@ describe('overlayLoadingReducer', () => {
     expect(overlayStatus(done)).toBeUndefined()
   })
 
-  it('keeps its state for repeated or unknown events', () => {
+  it('counts each load of a frame that several segments load', () => {
+    const twice = run([
+      { type: 'started', key: 'f1', kind: 'segments' },
+      { type: 'started', key: 'f1', kind: 'segments' },
+      { type: 'settled', key: 'f1' },
+    ])
+    expect(overlayStatus(twice)).toEqual({
+      label: 'Loading segments',
+      progress: '1 of 2 frames',
+    })
+    expect(overlayLoadingReducer(twice, { type: 'settled', key: 'f1' })).toBe(
+      INITIAL_OVERLAY_LOADING,
+    )
+  })
+
+  it('keeps its state for unknown events', () => {
     const state = run([{ type: 'started', key: 'a', kind: 'maps' }])
-    expect(
-      overlayLoadingReducer(state, {
-        type: 'started',
-        key: 'a',
-        kind: 'maps',
-      }),
-    ).toBe(state)
     expect(overlayLoadingReducer(state, { type: 'settled', key: 'z' })).toBe(
       state,
     )

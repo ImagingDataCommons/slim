@@ -19,7 +19,8 @@ export const TOOLBAR_TOOLS = [
 export type ToolbarTool = (typeof TOOLBAR_TOOLS)[number]
 
 export interface ToolbarToolsConfig {
-  toolbarTools?: readonly string[]
+  /** A list; a single name is taken as a list of one, with a warning */
+  toolbarTools?: readonly string[] | string
   disableAnnotationTools?: boolean
 }
 
@@ -31,13 +32,29 @@ function isToolbarTool(value: unknown): value is ToolbarTool {
  * Toolbar buttons a deployment shows, in toolbar order.
  *
  * - `toolbarTools` lists them; unknown names are ignored with a warning.
+ * - A single name instead of a list is taken as a list of one, with a
+ *   warning, rather than silently showing every tool.
  * - Without it, `disableAnnotationTools: true` keeps Go to only.
  * - Otherwise every tool is shown.
  */
 export function resolveToolbarTools(
   config: ToolbarToolsConfig,
 ): readonly ToolbarTool[] {
-  const { toolbarTools, disableAnnotationTools } = config
+  const { disableAnnotationTools } = config
+  let { toolbarTools } = config
+  if (typeof toolbarTools === 'string') {
+    logger.warn(
+      `toolbarTools should be a list, e.g. ['${toolbarTools}']; ` +
+        'taking it as a list of one tool',
+    )
+    toolbarTools = [toolbarTools]
+  } else if (toolbarTools !== undefined && !Array.isArray(toolbarTools)) {
+    logger.warn(
+      'toolbarTools should be a list of tool names; showing no tools. ' +
+        `Known tools: ${TOOLBAR_TOOLS.join(', ')}`,
+    )
+    return []
+  }
   if (Array.isArray(toolbarTools)) {
     const unknownTools = toolbarTools.filter((tool) => !isToolbarTool(tool))
     if (unknownTools.length > 0) {

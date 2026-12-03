@@ -198,6 +198,14 @@ describe('getMagnificationSource', () => {
     ).toBe('Estimated from Pixel Spacing (0028,0030): 0.2527 µm/px')
   })
 
+  it('rounds the lens power as the badge does', () => {
+    const slide = { volumeImages: [opticalPaths(19.999)] }
+    expect(getMagnification(slide)).toBe('20×')
+    expect(getMagnificationSource(slide)).toBe(
+      'Objective Lens Power (0048,0112): 20',
+    )
+  })
+
   it('has no source without lens power or spacing', () => {
     expect(getMagnificationSource({ volumeImages: [] })).toBeUndefined()
   })

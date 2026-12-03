@@ -1,6 +1,10 @@
 import type DicomWebManager from '../../../../DicomWebManager'
 import { notifyVisualizationError } from '../derivedDataContext'
-import { compareSeries, loadSeriesMetadata } from '../loadSeriesMetadata'
+import {
+  compareSeries,
+  loadSeriesMetadata,
+  SERIES_ORDER_WAIT_MS,
+} from '../loadSeriesMetadata'
 
 vi.mock('dicom-microscopy-viewer', () => ({
   metadata: { formatMetadata: (raw: unknown) => ({ dataset: raw }) },
@@ -109,6 +113,60 @@ describe('loadSeriesMetadata', () => {
     )
   })
 
+  it('stops holding series back behind one that is still loading', async () => {
+    vi.useFakeTimers()
+    try {
+      const finish = new Map<string, () => void>()
+      const client = {
+        searchForSeries: vi.fn(() =>
+          Promise.resolve([
+            { SeriesInstanceUID: '1.1', SeriesNumber: 1 },
+            { SeriesInstanceUID: '1.2', SeriesNumber: 2 },
+            { SeriesInstanceUID: '1.3', SeriesNumber: 3 },
+          ]),
+        ),
+        retrieveSeriesMetadata: vi.fn(
+          async ({ seriesInstanceUID }: { seriesInstanceUID: string }) => {
+            await new Promise<void>((resolve) => {
+              finish.set(seriesInstanceUID, resolve)
+            })
+            return [{ uid: seriesInstanceUID }]
+          },
+        ),
+      } as unknown as DicomWebManager
+      const received: string[] = []
+      let isDone = false
+      const loading = loadSeriesMetadata({
+        client,
+        studyInstanceUID: '1',
+        modality: 'SEG',
+        label: 'Segmentation',
+        onMetadata: (metadata) => {
+          received.push((metadata[0] as unknown as { uid: string }).uid)
+        },
+      }).then(() => {
+        isDone = true
+      })
+      await vi.waitFor(() => expect(finish.size).toBe(3))
+      finish.get('1.2')?.()
+      await vi.advanceTimersByTimeAsync(SERIES_ORDER_WAIT_MS / 2)
+      /** A later arrival does not renew the wait for 1.1 */
+      finish.get('1.3')?.()
+      await vi.advanceTimersByTimeAsync(SERIES_ORDER_WAIT_MS / 2 - 1)
+      expect(received).toEqual([])
+      await vi.advanceTimersByTimeAsync(1)
+      expect(received).toEqual(['1.2', '1.3'])
+      expect(isDone).toBe(false)
+      /** The slow one is added when it arrives, and loading settles */
+      finish.get('1.1')?.()
+      await loading
+      expect(received).toEqual(['1.2', '1.3', '1.1'])
+      expect(isDone).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('does not show the error of a viewer that is gone', async () => {
     await expect(
       loadSeriesMetadata({
@@ -128,6 +186,7 @@ describe('compareSeries', () => {
   it('orders by Series Number, unnumbered series last, then by UID', () => {
     const series = [
       { SeriesInstanceUID: '1.9' },
+      { SeriesInstanceUID: '1.8', SeriesNumber: ' ' as unknown as number },
       { SeriesInstanceUID: '1.5', SeriesNumber: 10 },
       { SeriesInstanceUID: '1.4', SeriesNumber: 2 },
       { SeriesInstanceUID: '1.2' },
@@ -142,6 +201,6 @@ describe('compareSeries', () => {
           ) => number,
         )
         .map((s) => s.SeriesInstanceUID),
-    ).toEqual(['1.3', '1.4', '1.5', '1.2', '1.9'])
+    ).toEqual(['1.3', '1.4', '1.5', '1.2', '1.8', '1.9'])
   })
 })

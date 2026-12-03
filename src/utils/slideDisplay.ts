@@ -113,6 +113,11 @@ export function formatNominalMagnification(micronsPerPixel: number): string {
   return NOMINAL_OBJECTIVES[NOMINAL_OBJECTIVES.length - 1].label
 }
 
+/** Lens power as the badge and its hover text show it, e.g. 19.999 as 20 */
+function formatLensPower(lensPower: number): string {
+  return String(Number(lensPower.toFixed(1)))
+}
+
 /**
  * Maximum magnification of the slide: the Objective Lens Power when the
  * metadata provides one, else estimated from the finest pyramid level.
@@ -121,7 +126,7 @@ export function getMagnification(
   slide: Pick<SlideDisplaySource, 'volumeImages'>,
 ): string {
   const lensPower = readObjectiveLensPower(slide.volumeImages)
-  if (lensPower !== undefined) return `${Number(lensPower.toFixed(1))}×`
+  if (lensPower !== undefined) return `${formatLensPower(lensPower)}×`
   const spacing = minimumPixelSpacing(slide.volumeImages)
   return spacing === undefined ? '' : formatNominalMagnification(spacing * 1000)
 }
@@ -135,7 +140,7 @@ export function getMagnificationSource(
 ): string | undefined {
   const lensPower = readObjectiveLensPower(slide.volumeImages)
   if (lensPower !== undefined) {
-    return `Objective Lens Power (0048,0112): ${lensPower}`
+    return `Objective Lens Power (0048,0112): ${formatLensPower(lensPower)}`
   }
   const spacing = minimumPixelSpacing(slide.volumeImages)
   if (spacing === undefined) return undefined

@@ -39,6 +39,22 @@ describe('resolveToolbarTools', () => {
     ).toEqual(['select', 'goTo'])
   })
 
+  it('takes a single name as a list of one, with a warning', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    expect(resolveToolbarTools({ toolbarTools: 'goTo' })).toEqual(['goTo'])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("['goTo']"))
+  })
+
+  it('shows no tools, with a warning, for a value that is not a list', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    expect(
+      resolveToolbarTools({
+        toolbarTools: { goTo: true } as unknown as string[],
+      }),
+    ).toEqual([])
+    expect(warn).toHaveBeenCalled()
+  })
+
   it('shows no tools for an empty list', () => {
     expect(resolveToolbarTools({ toolbarTools: [] })).toEqual([])
   })
