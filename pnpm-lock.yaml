@@ -55,8 +55,8 @@ importers:
         specifier: ^5.2.1
         version: 5.3.0
       dicom-microscopy-viewer:
-        specifier: ^0.49.0
-        version: 0.49.0
+        specifier: ^0.52.0
+        version: 0.52.0
       dicomweb-client:
         specifier: 0.12.0
         version: 0.12.0
@@ -1134,6 +1134,31 @@ packages:
   '@ctrl/tinycolor@3.6.1':
     resolution: {integrity: sha512-SITSV6aIXsuVNV3f3O0f2n/cgyEDWoSqtZMYiAmcsYHydcKrOz3gUxB/iXd/Qf08+IZX4KpgNbvUdMBmWz+kcA==}
     engines: {node: '>=10'}
+
+  '@dcmjs-org/core@1.1.0':
+    resolution: {integrity: sha512-bn0i7F32Taj3Hd0fvTybtkDoeDRs0ChBr0iP21aL6+BgM76BQ5IxH6z9yCHOj+r1xhx7DRuZj+bPaKdSt2um6A==}
+
+  '@dcmjs-org/dcmjs@1.1.0':
+    resolution: {integrity: sha512-Zk7Wgd/oZ/dBozB1mT7bkZ6JoUx4DpOuxLrBV3nMg2/sDey7N1Lb3NCqGT1eJgiSw62xUihj0tTdi2FjotN0Hg==}
+    engines: {node: '>=22.13'}
+
+  '@dcmjs-org/dicomdir@1.1.0':
+    resolution: {integrity: sha512-7mkI8stUdMfg1BvEcAxVF/YiHZWn+52FwZhUC8n725n0Z6KLEaARCJlVmL5l9Mh5T73ODf7YEL3aHUQT8+F4Wg==}
+
+  '@dcmjs-org/encapsulated@1.1.0':
+    resolution: {integrity: sha512-T6BHDLVQosZbQb8BwogNTMXqO457OIlAAXFYaIZcRMkH6Y1jDrTibUjNuaAwkp7MM2Rqe+K/2r7Q3nacGoWnrQ==}
+
+  '@dcmjs-org/imaging@1.1.0':
+    resolution: {integrity: sha512-m9qQs/5B7bEwIjIqEMLMRhmYPm+9tPW1jGEl46j3/JIyibiMqBfk7AGFGc30T/3gA3o3cERGKo3rZMoqiQGGaw==}
+
+  '@dcmjs-org/media@1.1.0':
+    resolution: {integrity: sha512-91N4qb2SdBCDD1EuJgku1ubiWyBVbUV4YNac/CI4wcc86BKPJn9donxfGysb0YMaFVPHMecMkVdpDmxN8OJx/Q==}
+
+  '@dcmjs-org/parser@1.1.0':
+    resolution: {integrity: sha512-gagKY9MOdHhYH+9VwhEogB43spRt+rKCE8v6VbIHCzy8rNFHLCZQHCX6D/q3hNXyXRkCTWm+b6wg2YdV0Adapg==}
+
+  '@dcmjs-org/video@1.1.0':
+    resolution: {integrity: sha512-eCL+W3fHQoSGCq0gYn88UPSKpDNUNbnOjJ5TmYHD3fmwcmRFYk3zYUzOVB+y1HGvklQEcGT5QZfSpGEdeMGAoQ==}
 
   '@eslint-community/eslint-utils@4.9.1':
     resolution: {integrity: sha512-phrYmNiYppR7znFEdqgfWHXR6NCkZEK7hwWDHZUjit/2/U0r6XvkDl0SYnoM51Hq7FhCGdLDT6zxCCOY1hexsQ==}
@@ -2772,6 +2797,9 @@ packages:
     resolution: {integrity: sha512-0/mT9NACKnwnOnkUx7JAqmWxRcUr7HiCoptw1KhN2StNYE0Hy6+tmpI7CU+lJuBc4rFpcMCalvI8QO6JkJ+7Fg==}
     engines: {node: '>=22.13'}
 
+  dcmjs@1.1.0:
+    resolution: {integrity: sha512-4Fj9L1HUsoHHKDU9ZE2lyGjD6VhBEm9tFMfNiQIVM/KlF5o8ze27/m1TwDpVv50ntieLXISoXDSvLK8fNmRTOw==}
+
   debug@2.6.9:
     resolution: {integrity: sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA==}
     peerDependencies:
@@ -2861,8 +2889,8 @@ packages:
     engines: {node: '>= 4.2.1'}
     hasBin: true
 
-  dicom-microscopy-viewer@0.49.0:
-    resolution: {integrity: sha512-a3hIdA3VtKf2/9TaOo29E/KVC2sjOUbLnO/4d6CT7xi8CmPVI5kd0qx5YHDWmJikV3NPZ7wd3/OMfg9RJp3Jcg==}
+  dicom-microscopy-viewer@0.52.0:
+    resolution: {integrity: sha512-yvCY02vgN8adpYvQqPv9WeFk3ux9SGVRtukjY1nhgElhprGAdWkygaeO+etaP31pCbkyloJnIshGvjosqWksMw==}
 
   dicomweb-client@0.11.3:
     resolution: {integrity: sha512-7t1Rc/01fyFnKlQeNPW9Pvxvmsx8R/BgB2n7BxTuWirRFwlTC5upEeLeS3vO72P+n6/SQZ3+5ij0bgaWDHQG/A==}
@@ -7879,6 +7907,56 @@ snapshots:
 
   '@ctrl/tinycolor@3.6.1': {}
 
+  '@dcmjs-org/core@1.1.0':
+    dependencies:
+      loglevel: 1.9.2
+      pako: 2.1.0
+
+  '@dcmjs-org/dcmjs@1.1.0':
+    dependencies:
+      '@babel/runtime-corejs3': 7.29.2
+      '@dcmjs-org/core': 1.1.0
+      '@dcmjs-org/encapsulated': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/media': 1.1.0
+      '@dcmjs-org/parser': 1.1.0
+      '@dcmjs-org/video': 1.1.0
+      gl-matrix: 3.4.4
+      lodash.clonedeep: 4.5.0
+      loglevel: 1.9.2
+      ndarray: 1.0.19
+      pako: 2.1.0
+
+  '@dcmjs-org/dicomdir@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/encapsulated@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/imaging@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/media@1.1.0':
+    dependencies:
+      '@dcmjs-org/dicomdir': 1.1.0
+      '@dcmjs-org/encapsulated': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/video': 1.1.0
+
+  '@dcmjs-org/parser@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+      pako: 2.1.0
+
+  '@dcmjs-org/video@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/parser': 1.1.0
+
   '@eslint-community/eslint-utils@4.9.1(eslint@8.57.1)':
     dependencies:
       eslint: 8.57.1
@@ -8397,7 +8475,7 @@ snapshots:
 
   '@rc-component/portal@1.1.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.10
       classnames: 2.5.1
       rc-util: 5.44.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       react: 18.3.1
@@ -9291,7 +9369,7 @@ snapshots:
 
   babel-plugin-macros@3.1.0:
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.10
       cosmiconfig: 7.1.0
       resolve: 1.22.12
 
@@ -9882,7 +9960,7 @@ snapshots:
 
   date-fns@2.30.0:
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.10
 
   dayjs@1.11.21: {}
 
@@ -9895,6 +9973,10 @@ snapshots:
       loglevel: 1.9.2
       ndarray: 1.0.19
       pako: 2.1.0
+
+  dcmjs@1.1.0:
+    dependencies:
+      '@dcmjs-org/dcmjs': 1.1.0
 
   debug@2.6.9:
     dependencies:
@@ -9976,7 +10058,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  dicom-microscopy-viewer@0.49.0:
+  dicom-microscopy-viewer@0.52.0:
     dependencies:
       '@cornerstonejs/codec-charls': 1.2.7
       '@cornerstonejs/codec-libjpeg-turbo-8bit': 1.2.8
@@ -9985,7 +10067,7 @@ snapshots:
       '@cornerstonejs/codec-openjph': 2.4.11
       '@imagingdatacommons/dicomicc': 0.2.3
       colormap: 2.3.2
-      dcmjs: 0.52.0
+      dcmjs: 1.1.0
       dicomweb-client: 0.11.3
       image-type: 4.1.0
       mathjs: 11.12.0
@@ -11959,7 +12041,7 @@ snapshots:
 
   mathjs@11.12.0:
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.10
       complex.js: 2.4.3
       decimal.js: 10.6.0
       escape-latex: 1.2.0
@@ -13182,7 +13264,7 @@ snapshots:
 
   rc-virtual-list@3.19.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
-      '@babel/runtime': 7.29.7
+      '@babel/runtime': 7.29.10
       classnames: 2.5.1
       rc-resize-observer: 1.4.3(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       rc-util: 5.44.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
