@@ -328,7 +328,7 @@ The following topics are documented in [docs/CONFIGURATION.md](docs/CONFIGURATIO
 | Secondary GCP annotation store | `?gcp=<dicomWeb-url>` query parameter |
 | Annotation / finding colors | `annotations[].style` (color/fill; stroke width from User preferences) |
 | Theme (dark default) | `mode` (`'light'` or `'dark'`) |
-| Toolbar buttons shown | `toolbarTools` |
+| Toolbar buttons shown | `toolbarTools` (users can turn listed ones off in Preferences) |
 | Read-only annotation UI | `disableAnnotationTools` |
 | Hide study worklist | `disableWorklist` |
 | Local Orthanc / CORS troubleshooting | see [Local deployment tips](docs/CONFIGURATION.md#local-deployment-tips) |

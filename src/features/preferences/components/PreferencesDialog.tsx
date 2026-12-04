@@ -11,6 +11,11 @@ import {
 import { useLayoutMode } from '../../../contexts/LayoutModeContext'
 import { cn } from '../../../lib/utils'
 import {
+  resolveToolbarTools,
+  type ToolbarToolsConfig,
+  withoutHiddenTools,
+} from '../../viewer/utils/toolbarTools'
+import {
   type PreferencesTab,
   usePreferencesDraft,
 } from '../hooks/usePreferencesDraft'
@@ -47,6 +52,18 @@ export interface PreferencesDialogProps {
   runtimeInfo?: RuntimeInfo
 }
 
+/** Stands in for a missing or malformed config: every tool, as the viewer */
+const NO_CONFIG: DeploymentLimits = {}
+
+/** The config keys that bound what preferences can change */
+type DeploymentLimits = ToolbarToolsConfig & { disableWorklist?: boolean }
+
+function deploymentLimitsOf(config: unknown): DeploymentLimits {
+  return config !== null && typeof config === 'object'
+    ? (config as DeploymentLimits)
+    : NO_CONFIG
+}
+
 export function PreferencesDialog({
   open,
   onOpenChange,
@@ -66,6 +83,9 @@ export function PreferencesDialog({
     save,
   } = usePreferencesDraft(open, initialTab)
   const runtime = useRuntimeInfo(runtimeInfo)
+  /** Preferences work within the deployment's tools, never beyond them */
+  const limits = deploymentLimitsOf(runtime.config)
+  const deploymentTools = resolveToolbarTools(limits)
   const baseId = useId()
   const tabRefs = useRef(new Map<PreferencesTab, HTMLButtonElement>())
 
@@ -181,6 +201,8 @@ export function PreferencesDialog({
                     onThemeChange={setDraftTheme}
                     draft={draft}
                     onChange={update}
+                    deploymentTools={deploymentTools}
+                    hasWorklist={limits.disableWorklist !== true}
                   />
                 )}
                 {activeTab === 'annotations' && (
@@ -188,9 +210,17 @@ export function PreferencesDialog({
                     draft={draft}
                     onChange={update}
                     onResetDefaults={resetAnnotationDefaults}
+                    deploymentTools={deploymentTools}
                   />
                 )}
-                {activeTab === 'keys' && <KeysTab />}
+                {activeTab === 'keys' && (
+                  <KeysTab
+                    tools={withoutHiddenTools(
+                      deploymentTools,
+                      draft.hiddenToolbarTools,
+                    )}
+                  />
+                )}
               </div>
             )}
             {activeTab === 'config' && (

@@ -1,6 +1,10 @@
 /** User preferences persisted in localStorage by the Preferences dialog. */
 
 import { readStorage, writeStorage } from '../../../utils/safeStorage'
+import {
+  sanitizeToolbarTools,
+  type ToolbarTool,
+} from '../../viewer/utils/toolbarTools'
 import { sanitizeHiddenColumnIds } from '../../worklist/utils/worklistColumns'
 
 export type MeasurementUnit = 'µm' | 'mm'
@@ -44,6 +48,11 @@ export interface UserPreferences {
    * decides the maximum set; these only hide extras within that set.
    */
   worklistHiddenColumnIds: string[]
+  /**
+   * Toolbar buttons the user turned off. They can only narrow the tools the
+   * deployment's `toolbarTools` offers, never add one it leaves out.
+   */
+  hiddenToolbarTools: ToolbarTool[]
 }
 
 type BooleanPreference = {
@@ -148,6 +157,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   showSlideLabel: true,
   showZoomControls: true,
   worklistHiddenColumnIds: [],
+  hiddenToolbarTools: [],
 }
 
 /**
@@ -200,6 +210,7 @@ function cloneDefaults(): UserPreferences {
   return {
     ...DEFAULT_PREFERENCES,
     worklistHiddenColumnIds: [...DEFAULT_PREFERENCES.worklistHiddenColumnIds],
+    hiddenToolbarTools: [...DEFAULT_PREFERENCES.hiddenToolbarTools],
   }
 }
 
@@ -256,6 +267,11 @@ export function parsePreferences(stored: string | null): UserPreferences {
     if (Array.isArray(parsed.worklistHiddenColumnIds)) {
       result.worklistHiddenColumnIds = sanitizeHiddenColumnIds(
         parsed.worklistHiddenColumnIds,
+      )
+    }
+    if (Array.isArray(parsed.hiddenToolbarTools)) {
+      result.hiddenToolbarTools = sanitizeToolbarTools(
+        parsed.hiddenToolbarTools,
       )
     }
     return result

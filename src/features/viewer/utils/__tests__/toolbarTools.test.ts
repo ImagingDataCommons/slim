@@ -2,8 +2,10 @@ import { logger } from '../../../../utils/logger'
 import {
   canCreateRois,
   resolveToolbarTools,
+  shortcutForTool,
   TOOLBAR_TOOLS,
   toolForShortcut,
+  withoutHiddenTools,
 } from '../toolbarTools'
 
 describe('resolveToolbarTools', () => {
@@ -88,5 +90,47 @@ describe('canCreateRois', () => {
   it('needs the Draw tool', () => {
     expect(canCreateRois(TOOLBAR_TOOLS)).toBe(true)
     expect(canCreateRois(['select', 'translate', 'goTo'])).toBe(false)
+  })
+})
+
+describe('resolveToolbarTools warnings', () => {
+  it('warns once per config, however often it is read', () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
+    const config = { toolbarTools: 'goTo' }
+    expect(resolveToolbarTools(config)).toBe(resolveToolbarTools(config))
+    expect(warn).toHaveBeenCalledTimes(1)
+    vi.restoreAllMocks()
+  })
+})
+
+describe('withoutHiddenTools', () => {
+  it('takes away the tools the user hid, in toolbar order', () => {
+    expect(withoutHiddenTools(TOOLBAR_TOOLS, ['save', 'draw'])).toEqual([
+      'select',
+      'modify',
+      'translate',
+      'remove',
+      'hide',
+      'goTo',
+    ])
+  })
+
+  it('never adds a tool the deployment leaves out', () => {
+    expect(withoutHiddenTools(['goTo'], ['draw'])).toEqual(['goTo'])
+    expect(withoutHiddenTools([], [])).toEqual([])
+  })
+
+  it('keeps the same list when nothing is hidden', () => {
+    const tools = resolveToolbarTools({})
+    expect(withoutHiddenTools(tools, [])).toBe(tools)
+  })
+})
+
+describe('shortcutForTool', () => {
+  it('is the inverse of toolForShortcut for every tool', () => {
+    for (const tool of TOOLBAR_TOOLS) {
+      expect(toolForShortcut(shortcutForTool(tool))).toBe(tool)
+    }
+    expect(shortcutForTool('hide')).toBe('toggleRoiVisibility')
   })
 })

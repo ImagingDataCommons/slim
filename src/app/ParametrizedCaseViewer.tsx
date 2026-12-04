@@ -1,11 +1,11 @@
-import { type JSX, useMemo } from 'react'
+import type { JSX } from 'react'
 import { Navigate, useParams } from 'react-router'
 
 import type AppConfig from '../AppConfig'
 import type { User } from '../auth'
 import CaseViewer from '../components/CaseViewer'
 import { ValidationProvider } from '../contexts/ValidationContext'
-import { resolveToolbarTools } from '../features/viewer/utils/toolbarTools'
+import { useToolbarTools } from '../features/viewer/hooks/useToolbarTools'
 import type { AppInfo } from '../utils/appInfo'
 import type { ClientMapping } from './clientMapping'
 
@@ -23,8 +23,7 @@ export function ParametrizedCaseViewer({
   config,
 }: ParametrizedCaseViewerProps): JSX.Element {
   const { studyInstanceUID } = useParams()
-  /** Once per config, so a misconfigured list warns once, not every render */
-  const toolbarTools = useMemo(() => resolveToolbarTools(config), [config])
+  const toolbarTools = useToolbarTools(config)
 
   if (studyInstanceUID === undefined) {
     return <Navigate to="/" replace />

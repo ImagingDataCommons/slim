@@ -28,6 +28,7 @@ function renderDialog(
   initialTab: PreferencesTab = 'general',
   onOpenChange: (open: boolean) => void = vi.fn(),
   compact = false,
+  runtime: RuntimeInfo = RUNTIME,
 ): void {
   render(
     <ThemeProvider>
@@ -43,7 +44,7 @@ function renderDialog(
           onOpenChange={onOpenChange}
           app={APP}
           initialTab={initialTab}
-          runtimeInfo={RUNTIME}
+          runtimeInfo={runtime}
         />
       </LayoutModeProvider>
     </ThemeProvider>,
@@ -121,6 +122,61 @@ describe('PreferencesDialog', () => {
     renderDialog('keys')
     expect(screen.getByText('Draw ROI')).toBeInTheDocument()
     expect(screen.getByText('Go to position')).toBeInTheDocument()
+  })
+
+  /** The dialog opened on `tab` for a deployment with `config` */
+  const renderForDeployment = (
+    tab: PreferencesTab,
+    config: Record<string, unknown>,
+  ): void => {
+    renderDialog(tab, vi.fn(), false, {
+      ...RUNTIME,
+      config: { ...RUNTIME.config, ...config },
+    })
+  }
+
+  it("lists only the deployment's toolbar tools, and saves those turned off", () => {
+    renderForDeployment('general', { toolbarTools: ['draw', 'save', 'goTo'] })
+    expect(
+      screen.queryByRole('switch', { name: 'Select ROI' }),
+    ).not.toBeInTheDocument()
+    const save = screen.getByRole('switch', { name: 'Save ROIs' })
+    expect(save).toBeChecked()
+    fireEvent.click(save)
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }))
+    expect(loadPreferences().hiddenToolbarTools).toEqual(['save'])
+  })
+
+  it('says so when the deployment shows no toolbar tools', () => {
+    renderForDeployment('general', { toolbarTools: [] })
+    expect(
+      screen.getByText('This deployment shows no toolbar tools.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lists the shortcuts of the tools in use only', () => {
+    renderForDeployment('general', { toolbarTools: ['draw', 'goTo'] })
+    fireEvent.click(screen.getByRole('switch', { name: 'Draw ROI' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Keyboard shortcuts' }))
+    expect(screen.queryByText('Draw ROI')).not.toBeInTheDocument()
+    expect(screen.queryByText('Select ROI')).not.toBeInTheDocument()
+    expect(screen.getByText('Go to position')).toBeInTheDocument()
+  })
+
+  it('leaves out drawing and removal settings the deployment does not allow', () => {
+    renderForDeployment('annotations', { toolbarTools: ['goTo'] })
+    expect(screen.queryByText('Drawing style')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: 'Confirm before removing' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('Measurements')).toBeInTheDocument()
+  })
+
+  it('leaves out worklist settings where the deployment has no worklist', () => {
+    renderForDeployment('general', { disableWorklist: true })
+    expect(
+      screen.queryByRole('switch', { name: 'Compact rows' }),
+    ).not.toBeInTheDocument()
   })
 
   it('stacks the Application section in the compact tablist', () => {

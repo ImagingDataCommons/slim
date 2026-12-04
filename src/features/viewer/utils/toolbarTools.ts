@@ -27,9 +27,22 @@ export interface ToolbarToolsConfig {
   disableAnnotationTools?: boolean
 }
 
-function isToolbarTool(value: unknown): value is ToolbarTool {
+export function isToolbarTool(value: unknown): value is ToolbarTool {
   return (TOOLBAR_TOOLS as readonly unknown[]).includes(value)
 }
+
+/** Known tool names of a stored list, each once */
+export function sanitizeToolbarTools(
+  values: readonly unknown[],
+): ToolbarTool[] {
+  return TOOLBAR_TOOLS.filter((tool) => values.includes(tool))
+}
+
+/**
+ * Resolved tools by config, so a misconfigured list warns once however many
+ * places read it (the viewer and the Preferences dialog)
+ */
+const resolvedTools = new WeakMap<ToolbarToolsConfig, readonly ToolbarTool[]>()
 
 /**
  * Toolbar buttons a deployment shows, in toolbar order.
@@ -44,6 +57,15 @@ function isToolbarTool(value: unknown): value is ToolbarTool {
 export function resolveToolbarTools(
   config: ToolbarToolsConfig,
 ): readonly ToolbarTool[] {
+  let tools = resolvedTools.get(config)
+  if (tools === undefined) {
+    tools = readToolbarTools(config)
+    resolvedTools.set(config, tools)
+  }
+  return tools
+}
+
+function readToolbarTools(config: ToolbarToolsConfig): readonly ToolbarTool[] {
   const { disableAnnotationTools } = config
   /** Config files write null for "use the default" */
   let toolbarTools = config.toolbarTools ?? undefined
@@ -88,6 +110,28 @@ const SHORTCUT_TOOLS: Readonly<Record<ShortcutAction, ToolbarTool>> = {
 
 export function toolForShortcut(action: ShortcutAction): ToolbarTool {
   return SHORTCUT_TOOLS[action]
+}
+
+/** The keyboard shortcut of a toolbar button; each button has one */
+export function shortcutForTool(tool: ToolbarTool): ShortcutAction {
+  const entry = Object.entries(SHORTCUT_TOOLS).find(
+    ([, shortcutTool]) => shortcutTool === tool,
+  )
+  if (entry === undefined) throw new Error(`No shortcut for tool "${tool}"`)
+  return entry[0] as ShortcutAction
+}
+
+/**
+ * The deployment's tools less the ones the user hid in Preferences. A
+ * preference only takes tools away: a tool the deployment leaves out stays
+ * out whatever is stored.
+ */
+export function withoutHiddenTools(
+  deploymentTools: readonly ToolbarTool[],
+  hiddenTools: readonly ToolbarTool[],
+): readonly ToolbarTool[] {
+  if (hiddenTools.length === 0) return deploymentTools
+  return deploymentTools.filter((tool) => !hiddenTools.includes(tool))
 }
 
 /**

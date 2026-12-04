@@ -36,6 +36,7 @@ describe('parsePreferences', () => {
       showViewportInfo: false,
       showSlideLabel: false,
       showZoomControls: false,
+      hiddenToolbarTools: ['save'],
     })
     expect(parsePreferences(stored)).toEqual({
       units: 'mm',
@@ -53,7 +54,22 @@ describe('parsePreferences', () => {
       showSlideLabel: false,
       showZoomControls: false,
       worklistHiddenColumnIds: [],
+      hiddenToolbarTools: ['save'],
     })
+  })
+
+  it('keeps known hidden toolbar tools, once each, in toolbar order', () => {
+    const stored = JSON.stringify({
+      hiddenToolbarTools: ['goTo', 'pan', 'draw', 'goTo', 7],
+    })
+    expect(parsePreferences(stored).hiddenToolbarTools).toEqual([
+      'draw',
+      'goTo',
+    ])
+    expect(
+      parsePreferences(JSON.stringify({ hiddenToolbarTools: 'draw' }))
+        .hiddenToolbarTools,
+    ).toEqual([])
   })
 
   it('keeps known worklist hidden column ids', () => {

@@ -88,6 +88,8 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **H14** e2e. Copy for support ticket copies the Slim version, commit and user agent.
 - [ ] **H15** e2e. The tag browser expands and collapses sequences, steps through instances and switches series.
 - [ ] **H16** e2e. A new ROI of a finding with a configured style uses that color; with Preferences → Use finding colors off, new ROIs use the Preferences stroke color and earlier ones keep theirs.
+- [ ] **H17** manual. Preferences → General → Toolbar lists only the deployment's `toolbarTools`. Turning one off removes its button and its keyboard shortcut, and Keyboard shortcuts no longer lists it. Without `draw` the Annotations tab has no Drawing style; with `disableWorklist` General has no Worklist section.
+- [ ] **H18** manual. In the Patient, Study, Specimens, Equipment and Clinical trial sections, hovering a label (not its value) names the DICOM attributes the value is read from, e.g. "Study Date (0008,0020)" and "Study Time (0008,0030)" for Date. A specimen preparation step names the step sequence and its concept.
 
 ## Slide viewer
 
@@ -109,7 +111,7 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **V14** e2e. The [lossless JPEG 2000 slide](http://localhost:3000/studies/2.25.266314239954879564284639768519696615904/series/1.3.6.1.4.1.5962.99.1.3501356587.1328342165.1687128569387.4.0) renders.
 - [ ] **V15** e2e. Switching slides drops the previous slide's ROIs and segmentations, and Draw is no longer active.
 - [ ] **V16** e2e. Open a study from the worklist and switch slides. Back returns to the worklist, and Forward restores the last slide.
-- [ ] **V17** manual. Each slide card shows the whole slide across the card's width, wide slides included (not cropped to a square), with the slide ID, stain and magnification below it. Hovering a value names the DICOM attribute it came from, e.g. "Container Identifier (0040,0512): …".
+- [ ] **V17** manual. Each slide card shows the whole slide across the card's width, wide slides included (not cropped to a square), with the slide ID, stain and magnification below it. Hovering a value names the DICOM attribute it came from, with the full value under it, e.g. "Container Identifier (0040,0512)" over the slide ID. The tooltip opens after about 150 ms and takes the theme's panel colors; a long stain ends in an ellipsis and the magnification keeps the right edge.
 
 ## Channels and display options
 

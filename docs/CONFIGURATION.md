@@ -482,6 +482,14 @@ window.config = {
   not a list shows no tools.
 - Panning and zooming the slide do not need any tool.
 
+Users can turn buttons off for themselves in **Preferences → General →
+Toolbar**, which lists only the buttons the deployment shows. A user cannot
+turn on a button the deployment leaves out, and a turned-off button's
+keyboard shortcut stops working too. The same holds for every preference:
+it works within the deployment's settings and never past them. For example,
+the drawing settings are hidden without `draw`, and the worklist settings
+with `disableWorklist`.
+
 ### Disable annotation tools (`disableAnnotationTools`)
 
 Set `disableAnnotationTools: true` to hide Select, Draw, Modify, Translate,
