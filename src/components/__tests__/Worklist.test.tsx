@@ -1,6 +1,6 @@
 import React from 'react'
 import { BrowserRouter } from 'react-router-dom'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 // skipcq: JS-C1003
 import * as dwc from 'dicomweb-client'
 
@@ -136,5 +136,113 @@ describe('Worklist', () => {
     await waitFor(() => {
       expect(getByText('OT, SR')).toBeTruthy()
     })
+  })
+})
+
+describe('Worklist Modalities in Study backfill', () => {
+  /** Studies without (0008,0061), more than one page of 20 */
+  const studies = Array.from({ length: 30 }, (_, i) => ({
+    '0020000D': { vr: 'UI', Value: [`1.2.5.${i + 1}`] },
+    '00200010': { vr: 'SH', Value: [`study${i + 1}`] },
+    '00100020': { vr: 'LO', Value: [`patient${i + 1}`] }
+  }))
+
+  const createManager = (): {
+    clients: { [key: string]: DicomWebManager }
+    calls: Array<{ uid: string, signal?: AbortSignal }>
+    maxInFlight: () => number
+    resolveAll: () => void
+  } => {
+    const manager = new DicomWebManager({
+      baseUri: 'http://mockserver.org',
+      settings: [{ id: 'mock', path: '/dicomweb', write: false }]
+    })
+    const calls: Array<{ uid: string, signal?: AbortSignal }> = []
+    const pending: Array<() => void> = []
+    let inFlight = 0
+    let maxInFlight = 0
+    manager.searchForStudies = async (): Promise<dwc.api.Study[]> =>
+      await Promise.resolve(studies as unknown as dwc.api.Study[])
+    manager.searchForSeries = async (
+      options: dwc.api.SearchForSeriesOptions
+    ): Promise<dwc.api.Series[]> => {
+      const uid = options.studyInstanceUID ?? ''
+      calls.push({ uid, signal: options.request?.signal })
+      inFlight += 1
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      return await new Promise((resolve) => {
+        pending.push(() => {
+          inFlight -= 1
+          resolve([
+            {
+              '0020000D': { vr: 'UI', Value: [uid] },
+              '0020000E': { vr: 'UI', Value: [`${uid}.1`] },
+              '00080060': { vr: 'CS', Value: ['SM'] }
+            }
+          ] as unknown as dwc.api.Series[])
+        })
+      })
+    }
+    return {
+      clients: { '1.2.840.10008.5.1.4.1.1.77.1.6': manager },
+      calls,
+      maxInFlight: () => maxInFlight,
+      resolveAll: () => {
+        while (pending.length > 0) {
+          pending.shift()?.()
+        }
+      }
+    }
+  }
+
+  it('queries only the studies shown, a few at a time', async () => {
+    const mock = createManager()
+    const { getAllByText } = render(
+      <BrowserRouter>
+        <Worklist clients={mock.clients} />
+      </BrowserRouter>
+    )
+
+    await waitFor(() => {
+      expect(mock.calls.length).toBe(4)
+    })
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        mock.resolveAll()
+        await Promise.resolve()
+      })
+    }
+
+    await waitFor(() => {
+      expect(getAllByText('SM').length).toBe(20)
+    })
+    expect(mock.calls.length).toBe(20)
+    expect(mock.maxInFlight()).toBe(4)
+    expect(new Set(mock.calls.map((c) => c.uid))).toEqual(
+      new Set(studies.slice(0, 20).map((s) => s['0020000D'].Value[0]))
+    )
+  })
+
+  it('aborts the queries in flight on unmount', async () => {
+    const mock = createManager()
+    const { unmount } = render(
+      <BrowserRouter>
+        <Worklist clients={mock.clients} />
+      </BrowserRouter>
+    )
+
+    await waitFor(() => {
+      expect(mock.calls.length).toBe(4)
+    })
+    expect(mock.calls.every((c) => c.signal?.aborted === false)).toBe(true)
+
+    unmount()
+
+    expect(mock.calls.every((c) => c.signal?.aborted === true)).toBe(true)
+    await act(async () => {
+      mock.resolveAll()
+      await Promise.resolve()
+    })
+    expect(mock.calls.length).toBe(4)
   })
 })
