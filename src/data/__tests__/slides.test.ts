@@ -1,0 +1,77 @@
+import type * as dmv from 'dicom-microscopy-viewer'
+
+import { createSlides } from '../slides'
+
+/** A VOLUME image of its own slide: one series, one container */
+function volumeImage(
+  seriesInstanceUID: string,
+  containerIdentifier?: string,
+): dmv.metadata.VLWholeSlideMicroscopyImage {
+  return {
+    SeriesInstanceUID: seriesInstanceUID,
+    ContainerIdentifier: containerIdentifier,
+    FrameOfReferenceUID: `2.25.${seriesInstanceUID}`,
+    ImageType: ['ORIGINAL', 'PRIMARY', 'VOLUME', 'NONE'],
+    OpticalPathSequence: [{ OpticalPathIdentifier: '1' }],
+    SamplesPerPixel: 3,
+    PhotometricInterpretation: 'RGB',
+  } as unknown as dmv.metadata.VLWholeSlideMicroscopyImage
+}
+
+function containersOf(
+  images: dmv.metadata.VLWholeSlideMicroscopyImage[][],
+): Array<string | undefined> {
+  return createSlides(images).map((slide) => slide.containerIdentifier)
+}
+
+describe('createSlides', () => {
+  it('orders numeric Container Identifiers by value', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1', '10')],
+        [volumeImage('1.2', '9')],
+        [volumeImage('1.3', '100')],
+      ]),
+    ).toEqual(['9', '10', '100'])
+  })
+
+  it('orders TCGA-style Container Identifiers as text', () => {
+    const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1')]
+    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01Z-00-TS1')]
+    const expected = ['TCGA-55-8207-01Z-00-DX1', 'TCGA-55-8207-01Z-00-TS1']
+    expect(containersOf([ts1, dx1])).toEqual(expected)
+    expect(containersOf([dx1, ts1])).toEqual(expected)
+  })
+
+  it('compares digit runs inside Container Identifiers as numbers', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1', 'S10')],
+        [volumeImage('1.2', 'S2')],
+        [volumeImage('1.3', '3')],
+      ]),
+    ).toEqual(['3', 'S2', 'S10'])
+  })
+
+  it('puts slides without a Container Identifier last', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1')],
+        [volumeImage('1.2', 'B')],
+        [volumeImage('1.3', '')],
+        [volumeImage('1.4', 'A')],
+      ]),
+    ).toEqual(['A', 'B', undefined, ''])
+  })
+
+  it('breaks ties by Series Instance UID, whatever the input order', () => {
+    const first = [volumeImage('1.2.1', 'SAME')]
+    const second = [volumeImage('1.2.2', 'SAME')]
+    const uidsOf = (
+      images: dmv.metadata.VLWholeSlideMicroscopyImage[][],
+    ): string[] =>
+      createSlides(images).map((slide) => slide.seriesInstanceUIDs[0])
+    expect(uidsOf([second, first])).toEqual(['1.2.1', '1.2.2'])
+    expect(uidsOf([first, second])).toEqual(['1.2.1', '1.2.2'])
+  })
+})

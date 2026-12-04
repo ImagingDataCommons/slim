@@ -23,7 +23,6 @@ export const fetchImageMetadata = async ({
   onError,
 }: FetchImageMetadataParams): Promise<void> => {
   try {
-    const images: dmv.metadata.VLWholeSlideMicroscopyImage[][] = []
     console.info(`search for series of study "${studyInstanceUID}"...`)
 
     const client = clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
@@ -34,7 +33,12 @@ export const fetchImageMetadata = async ({
       },
     })
 
-    await Promise.all(
+    /**
+     * Retrievals finish in network order, so keep each series' images at the
+     * position of its search match: the slides, and the default slide, are
+     * then the same on every load.
+     */
+    const imagesPerSeries = await Promise.all(
       matchedSeries.map(async (s) => {
         const { dataset } = dmv.metadata.formatMetadata(s)
         const loadingSeries = dataset as dmv.metadata.Series
@@ -58,11 +62,11 @@ export const fetchImageMetadata = async ({
             seriesImages.push(image)
           }
         })
-
-        if (seriesImages.length > 0) {
-          images.push(seriesImages)
-        }
+        return seriesImages
       }),
+    )
+    const images = imagesPerSeries.filter(
+      (seriesImages) => seriesImages.length > 0,
     )
     const newSlides = createSlides(images)
     onSuccess(newSlides)

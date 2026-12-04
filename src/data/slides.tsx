@@ -350,16 +350,41 @@ const createSlides = (
       seriesDescription: item.seriesDescription,
     })
   })
-  slides = slides.sort((a, b) => {
-    const imgA = a.volumeImages[0]
-    const imgB = b.volumeImages[0]
-    if (imgA.ContainerIdentifier != null && imgB.ContainerIdentifier != null) {
-      return Number(imgA.ContainerIdentifier) - Number(imgB.ContainerIdentifier)
-    }
-    return 0
-  })
+  slides = slides.sort(compareSlides)
 
   return slides
+}
+
+/**
+ * Order slides by Container Identifier: numerically when both identifiers
+ * are numbers, else as text with digit runs compared as numbers (so
+ * "TCGA-55-8207-01Z-00-DX1" comes before "TCGA-55-8207-01Z-00-TS1" and
+ * "S2" before "S10"). Slides without an identifier come last. Ties are
+ * broken by the lowest Series Instance UID of each slide, so the order does
+ * not depend on the order the series were retrieved in.
+ */
+function compareSlides(a: Slide, b: Slide): number {
+  const identifierOf = (slide: Slide): string =>
+    String(slide.containerIdentifier ?? '').trim()
+  const idA = identifierOf(a)
+  const idB = identifierOf(b)
+  if (idA === '' && idB !== '') return 1
+  if (idA !== '' && idB === '') return -1
+  if (idA !== '' && idB !== '') {
+    const numberA = Number(idA)
+    const numberB = Number(idB)
+    const byIdentifier =
+      !Number.isNaN(numberA) && !Number.isNaN(numberB)
+        ? numberA - numberB
+        : idA.localeCompare(idB, 'en', { numeric: true })
+    if (byIdentifier !== 0) return byIdentifier
+  }
+  const seriesUIDOf = (slide: Slide): string =>
+    [...slide.seriesInstanceUIDs].sort()[0] ?? ''
+  const uidA = seriesUIDOf(a)
+  const uidB = seriesUIDOf(b)
+  if (uidA === uidB) return 0
+  return uidA < uidB ? -1 : 1
 }
 
 /**
@@ -384,4 +409,4 @@ function _doesImageBelongToSlide(
   return false
 }
 
-export { createSlides, Slide }
+export { compareSlides, createSlides, Slide }
