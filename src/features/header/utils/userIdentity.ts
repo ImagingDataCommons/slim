@@ -11,6 +11,11 @@ export interface UserIdentity {
   picture?: string
   /** Menu header line: organization and sign-in state, else the email */
   subline?: string
+  /**
+   * No sign-in on this deployment, so there is no one to name: the header
+   * shows the avatar alone, and `name` only labels it for assistive tech
+   */
+  isAnonymous?: boolean
 }
 
 /** Two-letter initials from a display name, e.g. "Elena Kovač" → "EK". */
@@ -25,10 +30,22 @@ function nonEmpty(value: string | undefined): string | undefined {
   return value === undefined || value.trim() === '' ? undefined : value
 }
 
+/**
+ * What the header shows for the user.
+ *
+ * - Signed in: their name or email, initials and photo.
+ * - Sign-in configured but no user yet: "Guest", "Not signed in".
+ * - No sign-in configured (a public server): the avatar alone, as there is
+ *   nothing to sign in to; "Guest" only names it for assistive tech.
+ */
 export function getUserIdentity(
   user: User | undefined,
   organization?: string,
+  { hasSignIn = true }: { hasSignIn?: boolean } = {},
 ): UserIdentity {
+  if (user === undefined && !hasSignIn) {
+    return { name: 'Guest', initials: '', isAnonymous: true }
+  }
   const userName = nonEmpty(user?.name)
   const userEmail = nonEmpty(user?.email)
   const name = userName ?? userEmail ?? 'Guest'
