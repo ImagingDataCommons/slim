@@ -40,6 +40,21 @@ const CONTENT_PADDING = {
   none: '',
 }
 
+/**
+ * Content slides open and shut: Radix measures it into
+ * `--radix-collapsible-content-height` and keeps it mounted until the
+ * closing animation ends.
+ */
+const CONTENT_MOTION =
+  'overflow-hidden data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up motion-reduce:animate-none'
+
+/**
+ * Content that stays mounted (the slide label viewer) has no unmount to
+ * wait for, so it eases its grid row between nothing and its full height.
+ */
+const KEPT_CONTENT_MOTION =
+  'transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr]'
+
 /** Collapsible side-panel section with the v2 uppercase header. */
 export function SlimCollapsibleSection({
   title,
@@ -69,23 +84,37 @@ export function SlimCollapsibleSection({
       >
         <CollapsibleTrigger className="flex w-full items-center gap-1.5 px-3.5 pb-2 pt-3 text-left text-11 font-semibold uppercase leading-none tracking-[0.06em] text-ink-secondary">
           <Icon
-            name={isOpen ? 'expand_more' : 'chevron_right'}
+            name="chevron_right"
             size={18}
-            className="text-ink-faint"
+            className={cn(
+              'text-ink-faint transition-transform duration-200 motion-reduce:transition-none',
+              isOpen && 'rotate-90',
+            )}
           />
           <span className="min-w-0 truncate">{title}</span>
           {count !== undefined && (
             <CountBadge count={count} tone={countTone} className="ml-auto" />
           )}
         </CollapsibleTrigger>
-        <CollapsibleContent
-          forceMount={keepMounted ? true : undefined}
-          className={keepMounted ? 'data-[state=closed]:hidden' : undefined}
-        >
-          <div className={cn(CONTENT_PADDING[padding], contentClassName)}>
-            {children}
-          </div>
-        </CollapsibleContent>
+        {keepMounted ? (
+          <CollapsibleContent
+            forceMount
+            inert={!isOpen}
+            className={cn('grid', KEPT_CONTENT_MOTION)}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className={cn(CONTENT_PADDING[padding], contentClassName)}>
+                {children}
+              </div>
+            </div>
+          </CollapsibleContent>
+        ) : (
+          <CollapsibleContent className={CONTENT_MOTION}>
+            <div className={cn(CONTENT_PADDING[padding], contentClassName)}>
+              {children}
+            </div>
+          </CollapsibleContent>
+        )}
       </Collapsible>
       {divider && <PanelDivider />}
     </>

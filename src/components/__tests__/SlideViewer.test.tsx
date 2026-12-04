@@ -319,9 +319,18 @@ describe('SlideViewer', () => {
     await renderViewer()
     const panel = screen.getByRole('complementary', { name: 'Slide panel' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle slide panel' }))
+    const rail = panel.parentElement
+    const toggle = screen.getByRole('button', { name: 'Toggle slide panel' })
 
-    expect(panel).toHaveClass('hidden')
+    fireEvent.click(toggle)
+    expect(rail).toHaveAttribute('data-state', 'closed')
+    expect(rail).toHaveAttribute('inert')
+
+    /** Kept mounted, so it comes back as it was */
+    fireEvent.click(toggle)
+    expect(rail).toHaveAttribute('data-state', 'open')
+    expect(rail).not.toHaveAttribute('inert')
+    expect(rail).toContainElement(panel)
   })
 
   it('toggles the modify tool from the toolbar', async () => {
