@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
 
+import { Icon } from '../../../../components/ui/icon'
+
 import { TOOLBAR_TOOLS, type ToolbarTool } from '../../utils/toolbarTools'
 import { ViewerToolbar } from '../ViewerToolbar'
 
@@ -80,6 +82,15 @@ describe('ViewerToolbar', () => {
       screen.queryByRole('button', { name: 'Annotation tools' }),
     ).toBeNull()
     expect(screen.queryByRole('button', { name: 'Go to' })).toBeNull()
+  })
+
+  it('shows a configured tool on the overlay menu, not Draw', () => {
+    renderToolbar(['select', 'hide'], 'overlay')
+    const trigger = screen.getByRole('button', { name: 'Annotation tools' })
+    const { container } = render(<Icon name="arrow_selector_tool" />)
+    expect(trigger.querySelector('svg')?.getAttribute('class')).toBe(
+      container.querySelector('svg')?.getAttribute('class'),
+    )
   })
 
   it('marks the active tool as pressed', () => {

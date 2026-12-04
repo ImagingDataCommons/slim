@@ -16,6 +16,7 @@ import {
   SLIDE_PREVIEW_HEIGHT_PX,
 } from '../utils/computeOverviewPreviewResizeFactor'
 import { logger } from '../utils/logger'
+import { sizeOverviewStage } from '../utils/overviewStage'
 import {
   getMagnification,
   getMagnificationSource,
@@ -45,33 +46,9 @@ function runOrRecover(
   }
 }
 
-/**
- * Smallest side, in CSS pixels, the overview is drawn at. DMV's overview
- * view cannot zoom out past the image's longest side over 256 pixels, so in
- * a smaller box OpenLayers clamps the fit and crops the slide.
- */
-const MIN_OVERVIEW_RENDER_SIDE_PX = 256
-
 /** Device pixels per CSS pixel, at least 1 */
 function pixelRatio(): number {
   return Math.max(1, window.devicePixelRatio || 1)
-}
-
-/**
- * Sizes `stage` to cover `container` at a scale where both sides are at
- * least {@link MIN_OVERVIEW_RENDER_SIDE_PX}, then shrinks it back with a
- * transform, so the whole slide fits the visible box
- */
-function sizeOverviewStage(stage: HTMLElement, container: HTMLElement): void {
-  const width = container.clientWidth
-  const height = container.clientHeight
-  const scale = Math.max(
-    1,
-    MIN_OVERVIEW_RENDER_SIDE_PX / Math.max(1, Math.min(width, height)),
-  )
-  stage.style.width = `${Math.ceil(width * scale)}px`
-  stage.style.height = `${Math.ceil(height * scale)}px`
-  stage.style.transform = `scale(${1 / scale})`
 }
 
 /**
@@ -156,7 +133,7 @@ function useOverviewViewer(
       runOrRecover(() => {
         if (viewer !== undefined && stage !== undefined) {
           /** Render again so the slide is refitted to the new size */
-          sizeOverviewStage(stage, container)
+          if (!sizeOverviewStage(stage, container)) return
           viewer.resize()
           viewer.render({ container: stage })
         } else if (container.clientWidth > 0 && container.clientHeight > 0) {
@@ -176,7 +153,7 @@ function useOverviewViewer(
   return containerRef
 }
 
-/** Slide card with an overview thumbnail, stain and acquisition details. */
+/** Slide card with an overview thumbnail, stain and magnification. */
 function SlideItem({
   clients,
   slide,

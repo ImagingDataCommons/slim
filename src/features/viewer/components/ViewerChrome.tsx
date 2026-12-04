@@ -42,11 +42,6 @@ export function ViewerChromeOverlays({
   derivedLegend,
   ...overlayProps
 }: ViewerChromeOverlaysProps): JSX.Element {
-  /**
-   * The legend appears once an overlay it lists is shown, then stays for
-   * this viewer while rows exist, so its eye toggles can turn hidden
-   * overlays back on. Slides whose overlays were never shown get no legend.
-   */
   /** The pill fades out with the text it last showed */
   const [lastStatusLabel, setLastStatusLabel] = useState('Loading slide')
   if (statusLabel !== undefined && statusLabel !== lastStatusLabel) {
@@ -66,6 +61,11 @@ export function ViewerChromeOverlays({
   /** One pill at a time: the slide's own status comes first */
   const showsOverlayStatus =
     overlayStatus !== undefined && statusLabel === undefined
+  /**
+   * The legend appears once an overlay it lists is shown, then stays for
+   * this viewer while rows exist, so its eye toggles can turn hidden
+   * overlays back on. Slides whose overlays were never shown get no legend.
+   */
   const [legendShownFor, setLegendShownFor] = useState<string | undefined>()
   const hasVisibleRow = derivedLegend.rows.some((row) => row.isVisible)
   if (hasVisibleRow && legendShownFor !== viewerKey) {

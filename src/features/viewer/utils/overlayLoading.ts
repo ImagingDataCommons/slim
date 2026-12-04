@@ -61,6 +61,8 @@ export type OverlayLoadingAction =
   | { type: 'settled'; key: string }
   /** New slide, or loads that never reported their end */
   | { type: 'reset' }
+  /** Events gathered over one animation frame, applied in order */
+  | { type: 'batch'; actions: readonly OverlayLoadingAction[] }
 
 /** Unchanged states keep their identity so no re-render follows */
 export function overlayLoadingReducer(
@@ -111,6 +113,8 @@ export function overlayLoadingReducer(
     }
     case 'reset':
       return INITIAL_OVERLAY_LOADING
+    case 'batch':
+      return action.actions.reduce(overlayLoadingReducer, state)
     default:
       return state
   }
@@ -136,7 +140,7 @@ export interface OverlayStatus {
  */
 export function overlayStatus(
   state: OverlayLoading,
-  shown: ReadonlySet<OverlayKind> = new Set(OVERLAY_KINDS),
+  shown: ReadonlySet<OverlayKind>,
 ): OverlayStatus | undefined {
   const kinds = new Set(
     [...state.pending.values()]

@@ -1,6 +1,7 @@
 /** skipcq: JS-C1003 */
 import * as React from 'react'
 
+import { useListboxNavigation } from '../../hooks/useListboxNavigation'
 import { cn } from '../../lib/utils'
 import { Icon } from './icon'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
@@ -52,15 +53,19 @@ export function SearchableSelect({
 }: SearchableSelectProps): React.ReactElement {
   const [isOpen, setIsOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
-  const [activeIndex, setActiveIndex] = React.useState(0)
   const listId = React.useId()
   const optionIdPrefix = React.useId()
 
   const selected = options.find((option) => option.value === value)
   const matches = matchOptions(options, query)
-  const active = matches[Math.min(activeIndex, matches.length - 1)] as
-    | SearchableSelectOption
-    | undefined
+  const choose = (option: SearchableSelectOption): void => {
+    setIsOpen(false)
+    if (option.value !== value) onValueChange(option.value)
+  }
+  const { active, setActiveIndex, handleKeyDown } = useListboxNavigation(
+    matches,
+    choose,
+  )
   const optionId = (index: number): string => `${optionIdPrefix}-${index}`
   const activeId =
     active === undefined ? undefined : optionId(matches.indexOf(active))
@@ -111,34 +116,6 @@ export function SearchableSelect({
     ) {
       event.preventDefault()
       open(event.key)
-    }
-  }
-
-  const choose = (option: SearchableSelectOption): void => {
-    setIsOpen(false)
-    if (option.value !== value) onValueChange(option.value)
-  }
-
-  const handleKeyDown = (
-    event: React.KeyboardEvent<HTMLInputElement>,
-  ): void => {
-    if (matches.length === 0) return
-    const current = Math.min(activeIndex, matches.length - 1)
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setActiveIndex((current + 1) % matches.length)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActiveIndex((current - 1 + matches.length) % matches.length)
-    } else if (event.key === 'Home') {
-      event.preventDefault()
-      setActiveIndex(0)
-    } else if (event.key === 'End') {
-      event.preventDefault()
-      setActiveIndex(matches.length - 1)
-    } else if (event.key === 'Enter' && active !== undefined) {
-      event.preventDefault()
-      choose(active)
     }
   }
 

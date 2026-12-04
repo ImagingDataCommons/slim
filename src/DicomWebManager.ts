@@ -290,7 +290,8 @@ const serverAnswers = async (
  * per configured server and kind of failure. Searches only fail on a wrong
  * URL or an unreachable server (no matches is a 200), so without this a
  * mistyped `gcp=` store would silently show nothing. Authorization failures
- * are left to the sign-in handling.
+ * are left to the sign-in handling, and HTTP 500 to the server error notice
+ * the app's DICOMweb error handler gives.
  *
  * Some servers answer a search scoped to a study they do not hold with 404,
  * so with `probe` a 404 is reported only when the store fails a plain study
@@ -305,6 +306,8 @@ const reportFailedSearch = async (
 ): Promise<void> => {
   const status = (error as { status?: unknown } | null)?.status
   if (status === 401 || status === 403) return
+  /** The app's DICOMweb error handler already gives a notice for a 500 */
+  if (status === 500) return
   if (
     status === 404 &&
     probe !== undefined &&
@@ -352,25 +355,27 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
   stores: Store[],
   dedupTags: readonly string[],
   call: (store: Store) => Promise<T[]>,
-  /** Called with each store's rows, in configured store order */
-  onStoreRows?: (store: Store, rows: T[]) => void,
-  /** For searches scoped to a study: checks a store whose search got 404 */
-  probe?: SearchProbe,
+  {
+    onStoreRows,
+    probe,
+  }: {
+    /** Called with each store's rows, in configured store order */
+    onStoreRows?: (store: Store, rows: T[]) => void
+    /** For searches scoped to a study: checks a store whose search got 404 */
+    probe?: SearchProbe
+  } = {},
 ): Promise<T[]> => {
   const readable = readableStores(stores)
   if (readable.length === 0) {
     return []
   }
-  let lastError: unknown
-  let failureCount = 0
+  /** Errors of the stores that failed, in the order they failed */
   const failures = new Map<Store, unknown>()
   const results = await Promise.all(
     readable.map(async (store) => {
       try {
         return await call(store)
       } catch (error: unknown) {
-        lastError = error
-        failureCount += 1
         failures.set(store, error)
         if (import.meta.env.MODE === 'development') {
           console.warn(
@@ -383,8 +388,8 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
       }
     }),
   )
-  if (failureCount === readable.length) {
-    throw lastError
+  if (failures.size === readable.length) {
+    throw [...failures.values()].at(-1)
   }
   for (const [store, error] of failures) {
     reportFailedSearch(store, error, probe).catch((reportError: unknown) => {
@@ -940,35 +945,44 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
               options,
             )) as unknown as DicomJsonObject[],
         ),
-      /**
-       * Remember the first configured store that has each series, so a later
-       * retrieve goes there first instead of failing on the other stores. A
-       * store already remembered (also by a retrieve that worked) is kept.
-       */
-      (store, rows) => {
-        for (const row of rows) {
-          const studyInstanceUID = getDicomTagValue(row, STUDY_INSTANCE_UID_TAG)
-          const seriesInstanceUID = getDicomTagValue(
-            row,
-            SERIES_INSTANCE_UID_TAG,
-          )
-          if (studyInstanceUID === undefined || seriesInstanceUID === undefined)
-            continue
-          const cacheKey = buildSeriesCacheKey(
-            studyInstanceUID,
-            seriesInstanceUID,
-          )
-          /**
-           * Keep a server this manager has (the first configured, or one a
-           * retrieve confirmed); replace one it does not, e.g. from before a
-           * server switch.
-           */
-          if (rememberedStore(readable, cacheKey) === undefined) {
-            rememberSeriesServer(cacheKey, store.settings)
+      {
+        /**
+         * Remember the first configured store that has each series, so a
+         * later retrieve goes there first instead of failing on the other
+         * stores. A store already remembered (also by a retrieve that
+         * worked) is kept.
+         */
+        onStoreRows: (store, rows) => {
+          for (const row of rows) {
+            const studyInstanceUID = getDicomTagValue(
+              row,
+              STUDY_INSTANCE_UID_TAG,
+            )
+            const seriesInstanceUID = getDicomTagValue(
+              row,
+              SERIES_INSTANCE_UID_TAG,
+            )
+            if (
+              studyInstanceUID === undefined ||
+              seriesInstanceUID === undefined
+            )
+              continue
+            const cacheKey = buildSeriesCacheKey(
+              studyInstanceUID,
+              seriesInstanceUID,
+            )
+            /**
+             * Keep a server this manager has (the first configured, or one a
+             * retrieve confirmed); replace one it does not, e.g. from before a
+             * server switch.
+             */
+            if (rememberedStore(readable, cacheKey) === undefined) {
+              rememberSeriesServer(cacheKey, store.settings)
+            }
           }
-        }
+        },
+        probe: options.studyInstanceUID != null ? probeStudySearch : undefined,
       },
-      options.studyInstanceUID != null ? probeStudySearch : undefined,
     )
     return merged as unknown as dwc.api.Series[]
   }
@@ -987,8 +1001,9 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
               options,
             )) as unknown as DicomJsonObject[],
         ),
-      undefined,
-      options.studyInstanceUID != null ? probeStudySearch : undefined,
+      {
+        probe: options.studyInstanceUID != null ? probeStudySearch : undefined,
+      },
     )
     return merged as unknown as dwc.api.Instance[]
   }

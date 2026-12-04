@@ -8,8 +8,8 @@ import type { ViewerSession, ViewerSessionRef } from '../services/viewerSession'
 import { hasIccProfile } from '../utils/iccProfile'
 import {
   INITIAL_OVERLAY_LOADING,
-  OVERLAY_KINDS,
   type OverlayKind,
+  type OverlayLoadingAction,
   type OverlayStatus,
   overlayLoadingReducer,
   overlayStatus,
@@ -102,8 +102,6 @@ function overlayKindOf(
   }
 }
 
-const ALL_OVERLAY_KINDS: ReadonlySet<OverlayKind> = new Set(OVERLAY_KINDS)
-
 /** SOP Instance UIDs of each session's volume images, built once per session */
 const volumeInstanceUIDs = new WeakMap<ViewerSession, ReadonlySet<string>>()
 
@@ -134,7 +132,7 @@ function isVolumeFrame(
 export function useViewportLoading(
   sessionRef: ViewerSessionRef,
   /** Overlay kinds with something visible; the pill waits only for these */
-  shownOverlayKinds: ReadonlySet<OverlayKind> = ALL_OVERLAY_KINDS,
+  shownOverlayKinds: ReadonlySet<OverlayKind>,
 ): ViewportLoadingApi {
   /**
    * Bumped by each ICC toggle and each reset, so a swap that settles after a
@@ -145,9 +143,45 @@ export function useViewportLoading(
     viewportLoadingReducer,
     INITIAL_VIEWPORT_LOADING,
   )
-  const [overlays, dispatchOverlays] = useReducer(
+  const [overlays, applyOverlays] = useReducer(
     overlayLoadingReducer,
     INITIAL_OVERLAY_LOADING,
+  )
+  /**
+   * Overlay events waiting for the next animation frame. A LABELMAP loads
+   * each frame once per segment, so events come by the hundred; applied one
+   * by one, each would render the whole viewer.
+   */
+  const overlayQueueRef = useRef<OverlayLoadingAction[]>([])
+  const overlayFrameRef = useRef<number | undefined>(undefined)
+  const flushOverlays = (): void => {
+    overlayFrameRef.current = undefined
+    const actions = overlayQueueRef.current
+    overlayQueueRef.current = []
+    if (actions.length > 0) applyOverlays({ type: 'batch', actions })
+  }
+  const dispatchOverlays = (action: OverlayLoadingAction): void => {
+    overlayQueueRef.current.push(action)
+    if (overlayFrameRef.current === undefined) {
+      overlayFrameRef.current = requestAnimationFrame(flushOverlays)
+    }
+  }
+  /** Drop queued events too, so none from before lands after the reset */
+  const resetOverlays = (): void => {
+    if (overlayFrameRef.current !== undefined) {
+      cancelAnimationFrame(overlayFrameRef.current)
+      overlayFrameRef.current = undefined
+    }
+    overlayQueueRef.current = []
+    applyOverlays({ type: 'reset' })
+  }
+  useEffect(
+    () => () => {
+      if (overlayFrameRef.current !== undefined) {
+        cancelAnimationFrame(overlayFrameRef.current)
+      }
+    },
+    [],
   )
   /**
    * Bulk annotation loads in flight, oldest first, with the OpenLayers source
@@ -284,7 +318,13 @@ export function useViewportLoading(
     const timer = setTimeout(() => {
       annotationLoadsRef.current = []
       unmatchedErrorsRef.current = 0
-      dispatchOverlays({ type: 'reset' })
+      /** A hidden tab runs no animation frames, so events may be queued */
+      if (overlayFrameRef.current !== undefined) {
+        cancelAnimationFrame(overlayFrameRef.current)
+        overlayFrameRef.current = undefined
+      }
+      overlayQueueRef.current = []
+      applyOverlays({ type: 'reset' })
     }, OVERLAY_STALE_MS)
     return () => {
       clearTimeout(timer)
@@ -359,7 +399,7 @@ export function useViewportLoading(
     reset: (session) => {
       colorProfileToggleRef.current += 1
       forgetAnnotationLoads()
-      dispatchOverlays({ type: 'reset' })
+      resetOverlays()
       const image = session.slide.volumeImages[0]
       dispatch({
         type: 'reset',

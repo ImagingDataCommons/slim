@@ -1,6 +1,7 @@
 import {
   ALL_SERIES,
   buildSeriesOptions,
+  formatCount,
   groupBySeries,
   itemsForSeries,
   shownSeries,
@@ -50,7 +51,7 @@ describe('buildSeriesOptions', () => {
       buildSeriesOptions({
         groups,
         allLabel: 'All Series (3 segments)',
-        unit: 'segments',
+        unit: { one: 'segment', other: 'segments' },
         describeSeries: (uid) => `Series ${uid}`,
       }),
     ).toEqual([
@@ -58,6 +59,20 @@ describe('buildSeriesOptions', () => {
       { value: 's2', label: 'Series s2 (2 segments)' },
       { value: 's1', label: 'Series s1 (1 segment)' },
     ])
+  })
+
+  it('counts only the items `isCounted` keeps, in the right number', () => {
+    const groups = groupBySeries(items, (item) => item.series)
+    expect(
+      buildSeriesOptions({
+        groups,
+        allLabel: 'All',
+        unit: { one: 'series', other: 'series' },
+        isCounted: (item) => item.uid !== 'a',
+        describeSeries: (uid) => uid,
+      }).map((option) => option.label),
+    ).toEqual(['All', 's2 (1 series)', 's1 (1 series)'])
+    expect(formatCount(0, { one: 'group', other: 'groups' })).toBe('0 groups')
   })
 })
 

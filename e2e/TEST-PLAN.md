@@ -141,6 +141,7 @@ Open the [IMC slide](http://localhost:3000/studies/2.25.289188443974026654725116
 - [ ] **S6** e2e. The [binary TIL SEG](http://localhost:3000/studies/2.25.62992225306345560076014492175754966026/series/1.2.826.0.1.3680043.10.511.3.83696154008696806253659241324786415) (gallery P11) opens the slide with that binary segment visible.
 - [ ] **L1** e2e. A LABELMAP SEG link lists its segments without the Background segment (Segment Number equal to Pixel Padding Value, or coded (DCM, 125040)); "Show all" gives "4 of 4". Synthetic data, see below.
 - [ ] **L2** e2e. Each LABELMAP segment is drawn in the color of its swatch, and the swatches differ.
+- [ ] **L3** e2e. A LABELMAP segment is drawn at the opacity its panel shows (75% by default), not opaque.
 - [ ] **L4** e2e. Segments turned on while their frames load are announced at the bottom of the viewport ("Loading segments · n of m frames"), with the busy cursor, until the last frame arrives. Manual: the same for parametric maps and bulk annotations.
 - [ ] **P1** e2e. On the [parametric map](http://localhost:3000/studies/2.25.169142599340531625361659178384453215494/series/1.2.826.0.1.3680043.10.511.3.75366725734262349592517155782982171), the map shows and hides.
 - [ ] **P2** e2e. Parametric map opacity changes the overlay and interpolation toggles.
@@ -204,6 +205,7 @@ Playwright fakes these failures by answering requests with 404.
 - [ ] **E4** e2e. A render error shows "Something went wrong" with Reload, not a blank screen.
 - [ ] **E5** e2e. High memory use shows in the footer, and Debug lists a critical memory warning.
 - [ ] **E6** e2e. When the viewer bundle fails to load, the page shows "Something went wrong" with Reload, not a blank screen.
+- [ ] **E7** e2e. A `gcp=` store with a wrong URL (searches answer 404, and so does a plain study search) is reported in Debug: "… could not be searched (HTTP 404)".
 
 ## Visual smoke
 
@@ -240,7 +242,7 @@ IDC v25 slide studies hold no examples of these, so neither this plan nor Playwr
 
 - **Slides in HTJ2K, JPEG-LS or JPEG XL.** IDC slides use uncompressed, JPEG baseline and JPEG 2000 (lossy and lossless) tiles only. The RMS fractional SEG is JPEG-LS lossless (S2, S3), which exercises that decoder.
 - **ANN measurements** (see A4).
-- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1, L2 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
+- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1–L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
 - **Comprehensive SR (not 3D).** Every IDC slide SR is Comprehensive 3D SR.
 - **Grayscale, Color and Pseudocolor Softcopy presentation states.** Every IDC slide PR is an Advanced Blending presentation state, which is the only kind Slim applies, and only on monochrome slides. Opening a link to any other presentation state series, or to a Comprehensive SR, shows the referenced slide and nothing else.
 

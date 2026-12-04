@@ -282,6 +282,14 @@ Behavior:
 - Saving a verified Comprehensive 3D SR annotation report uses the client
   mapped to Comprehensive 3D SR — i.e. the secondary store when `?gcp=` is
   present.
+- A secondary store whose searches fail while the other stores answer
+  (a wrong URL, or a server that cannot be reached) is reported in the
+  notifications and the Debug dialog, once per server and kind of failure:
+  *"The DICOMweb server … could not be searched (HTTP 404), so its data is
+  not shown. Check its URL."* Some stores answer 404 to a search scoped to a
+  study they do not hold, so a 404 is reported only when a plain
+  `/studies?limit=1` search of that store fails too. HTTP 500 is left to the
+  general server error notice, and 401/403 to the sign-in handling.
 
 Caveat (dicom-microscopy-viewer): Slim searches/loads ANN **metadata** via the
 secondary client, but dmv’s `addAnnotationGroups` currently fetches ANN

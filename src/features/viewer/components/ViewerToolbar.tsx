@@ -259,7 +259,7 @@ export function ViewerToolbar({
                   pressedTool !== undefined && 'text-primary',
                 )}
               >
-                <Icon name={pressedTool?.icon ?? 'polyline'} size={19} />
+                <Icon name={pressedTool?.icon ?? tools[0].icon} size={19} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" side="top" className="w-52">

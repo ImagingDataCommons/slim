@@ -32,6 +32,7 @@ import {
 } from '../utils/derivedLegend'
 import {
   buildSeriesOptions,
+  formatCount,
   groupBySeries,
   itemsForSeries,
   shownSeries,
@@ -70,6 +71,15 @@ export type SlideViewerModelProps = Omit<
 >
 
 export type SlideViewerModel = SlideViewerViewProps
+
+const SEGMENT_UNIT = { one: 'segment', other: 'segments' }
+
+/**
+ * Absent segments (listed, but in no frame) can never be shown, so counts
+ * leave them out, as the panel's "n of m visible" does
+ */
+const isShowableSegment = (segment: dmv.segment.Segment): boolean =>
+  segment.isAbsent !== true
 
 /**
  * Owns SlideViewer hook orchestration and returns data props for
@@ -689,7 +699,7 @@ export function useSlideViewerModel({
               seriesOptions: buildSeriesOptions({
                 groups: groupsBySeries,
                 allLabel: 'All',
-                unit: 'groups',
+                unit: { one: 'group', other: 'groups' },
                 describeSeries,
               }),
               selectedSeriesUID: groupSeriesUID,
@@ -730,8 +740,12 @@ export function useSlideViewerModel({
           ? {
               seriesOptions: buildSeriesOptions({
                 groups: segmentsBySeries,
-                allLabel: `All Series (${snapshot.segments.length} segments)`,
-                unit: 'segments',
+                allLabel: `All Series (${formatCount(
+                  snapshot.segments.filter(isShowableSegment).length,
+                  SEGMENT_UNIT,
+                )})`,
+                unit: SEGMENT_UNIT,
+                isCounted: isShowableSegment,
                 describeSeries,
               }),
               selectedSeriesUID: segmentSeriesUID,

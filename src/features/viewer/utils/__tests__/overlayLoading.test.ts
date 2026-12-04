@@ -1,5 +1,6 @@
 import {
   INITIAL_OVERLAY_LOADING,
+  OVERLAY_KINDS,
   type OverlayLoadingAction,
   overlayLoadingReducer,
   overlayStatus,
@@ -7,6 +8,8 @@ import {
 
 const run = (actions: OverlayLoadingAction[]) =>
   actions.reduce(overlayLoadingReducer, INITIAL_OVERLAY_LOADING)
+
+const shownAll = new Set(OVERLAY_KINDS)
 
 describe('overlayLoadingReducer', () => {
   it('counts the frames of a burst until all have settled', () => {
@@ -16,7 +19,7 @@ describe('overlayLoadingReducer', () => {
       { type: 'started', key: 'c', kind: 'segments' },
       { type: 'settled', key: 'a' },
     ])
-    expect(overlayStatus(state)).toEqual({
+    expect(overlayStatus(state, shownAll)).toEqual({
       label: 'Loading segments',
       progress: '1 of 3 frames',
     })
@@ -25,7 +28,7 @@ describe('overlayLoadingReducer', () => {
       { type: 'settled', key: 'a' },
     ])
     expect(done).toBe(INITIAL_OVERLAY_LOADING)
-    expect(overlayStatus(done)).toBeUndefined()
+    expect(overlayStatus(done, shownAll)).toBeUndefined()
   })
 
   it('counts each load of a frame that several segments load', () => {
@@ -34,7 +37,7 @@ describe('overlayLoadingReducer', () => {
       { type: 'started', key: 'f1', kind: 'segments' },
       { type: 'settled', key: 'f1' },
     ])
-    expect(overlayStatus(twice)).toEqual({
+    expect(overlayStatus(twice, shownAll)).toEqual({
       label: 'Loading segments',
       progress: '1 of 2 frames',
     })
@@ -55,7 +58,10 @@ describe('overlayLoadingReducer', () => {
 
   it('shows no frame count for a single frame or for annotations', () => {
     expect(
-      overlayStatus(run([{ type: 'started', key: 'a', kind: 'maps' }])),
+      overlayStatus(
+        run([{ type: 'started', key: 'a', kind: 'maps' }]),
+        shownAll,
+      ),
     ).toEqual({ label: 'Loading parametric maps', progress: undefined })
     expect(
       overlayStatus(
@@ -63,6 +69,7 @@ describe('overlayLoadingReducer', () => {
           { type: 'started', key: 'x', kind: 'annotations' },
           { type: 'started', key: 'y', kind: 'annotations' },
         ]),
+        shownAll,
       ),
     ).toEqual({ label: 'Loading annotations', progress: undefined })
   })
@@ -97,5 +104,26 @@ describe('overlayLoadingReducer', () => {
       label: 'Loading segments',
       progress: '0 of 2 frames',
     })
+  })
+
+  it('applies a batch in order, and keeps the state when nothing changes', () => {
+    const batched = overlayLoadingReducer(INITIAL_OVERLAY_LOADING, {
+      type: 'batch',
+      actions: [
+        { type: 'started', key: 'a', kind: 'segments' },
+        { type: 'started', key: 'b', kind: 'segments' },
+        { type: 'settled', key: 'a' },
+      ],
+    })
+    expect(overlayStatus(batched, shownAll)).toEqual({
+      label: 'Loading segments',
+      progress: '1 of 2 frames',
+    })
+    expect(
+      overlayLoadingReducer(batched, {
+        type: 'batch',
+        actions: [{ type: 'settled', key: 'z' }],
+      }),
+    ).toBe(batched)
   })
 })

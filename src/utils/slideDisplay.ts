@@ -19,7 +19,6 @@ export interface SlideDisplaySource {
   description?: string
   seriesDescription?: string
   containerIdentifier?: string
-  areVolumeImagesMonochrome: boolean
   volumeImages: SlideImageGeometry[]
 }
 

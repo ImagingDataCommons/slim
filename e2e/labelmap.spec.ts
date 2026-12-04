@@ -3,6 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { test } from './fixtures'
 import {
   captureSettledViewport,
+  type DecodedImages,
+  decodeInPage,
   expectTissueRendered,
   openViewer,
   section,
@@ -52,43 +54,28 @@ async function drawnColor(
   before: Buffer,
   after: Buffer,
 ): Promise<number[]> {
-  return page.evaluate(
-    async ([encodedBefore, encodedAfter, opacity]) => {
-      const decode = async (base64: string): Promise<Uint8ClampedArray> => {
-        const blob = await (
-          await fetch(`data:image/png;base64,${base64}`)
-        ).blob()
-        const bitmap = await createImageBitmap(blob)
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-        const context = canvas.getContext('2d')
-        if (context === null) throw new Error('No 2D context')
-        context.drawImage(bitmap, 0, 0)
-        return context.getImageData(0, 0, bitmap.width, bitmap.height).data
+  await decodeInPage(page, [before, after])
+  return page.evaluate((opacity) => {
+    const [a, b] = (window as unknown as DecodedImages).__e2eImages.map(
+      (image) => image.data,
+    )
+    const sum = [0, 0, 0]
+    let count = 0
+    for (let i = 0; i < a.length; i += 4) {
+      const change =
+        Math.abs(a[i] - b[i]) +
+        Math.abs(a[i + 1] - b[i + 1]) +
+        Math.abs(a[i + 2] - b[i + 2])
+      if (change < 60) continue
+      for (let channel = 0; channel < 3; channel++) {
+        const unmixed =
+          (b[i + channel] - (1 - opacity) * a[i + channel]) / opacity
+        sum[channel] += Math.min(255, Math.max(0, unmixed))
       }
-      const [a, b] = await Promise.all([
-        decode(encodedBefore as string),
-        decode(encodedAfter as string),
-      ])
-      const sum = [0, 0, 0]
-      let count = 0
-      for (let i = 0; i < a.length; i += 4) {
-        const change =
-          Math.abs(a[i] - b[i]) +
-          Math.abs(a[i + 1] - b[i + 1]) +
-          Math.abs(a[i + 2] - b[i + 2])
-        if (change < 60) continue
-        for (let channel = 0; channel < 3; channel++) {
-          const unmixed =
-            (b[i + channel] - (1 - (opacity as number)) * a[i + channel]) /
-            (opacity as number)
-          sum[channel] += Math.min(255, Math.max(0, unmixed))
-        }
-        count++
-      }
-      return count === 0 ? [] : sum.map((total) => total / count)
-    },
-    [before.toString('base64'), after.toString('base64'), SEGMENT_OPACITY],
-  )
+      count++
+    }
+    return count === 0 ? [] : sum.map((total) => total / count)
+  }, SEGMENT_OPACITY)
 }
 
 function distance(a: number[], b: number[]): number {
@@ -106,43 +93,28 @@ async function blendOpacity(
   after: Buffer,
   color: number[],
 ): Promise<number> {
-  return page.evaluate(
-    async ([encodedBefore, encodedAfter, rgb]) => {
-      const decode = async (base64: string): Promise<Uint8ClampedArray> => {
-        const blob = await (
-          await fetch(`data:image/png;base64,${base64}`)
-        ).blob()
-        const bitmap = await createImageBitmap(blob)
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
-        const context = canvas.getContext('2d')
-        if (context === null) throw new Error('No 2D context')
-        context.drawImage(bitmap, 0, 0)
-        return context.getImageData(0, 0, bitmap.width, bitmap.height).data
-      }
-      const [a, b] = await Promise.all([
-        decode(encodedBefore as string),
-        decode(encodedAfter as string),
-      ])
-      const target = rgb as number[]
-      const alphas: number[] = []
-      for (let i = 0; i < a.length; i += 4) {
-        let gap = 0
-        let alpha = 0
-        for (let channel = 0; channel < 3; channel++) {
-          const channelGap = target[channel] - a[i + channel]
-          if (Math.abs(channelGap) > Math.abs(gap)) {
-            gap = channelGap
-            alpha = (b[i + channel] - a[i + channel]) / channelGap
-          }
+  await decodeInPage(page, [before, after])
+  return page.evaluate((target) => {
+    const [a, b] = (window as unknown as DecodedImages).__e2eImages.map(
+      (image) => image.data,
+    )
+    const alphas: number[] = []
+    for (let i = 0; i < a.length; i += 4) {
+      let gap = 0
+      let alpha = 0
+      for (let channel = 0; channel < 3; channel++) {
+        const channelGap = target[channel] - a[i + channel]
+        if (Math.abs(channelGap) > Math.abs(gap)) {
+          gap = channelGap
+          alpha = (b[i + channel] - a[i + channel]) / channelGap
         }
-        /** Pixels the segment covers and where its color stands out */
-        if (Math.abs(gap) > 60 && alpha > 0.1) alphas.push(alpha)
       }
-      alphas.sort((x, y) => x - y)
-      return alphas.length === 0 ? 0 : alphas[Math.floor(alphas.length / 2)]
-    },
-    [before.toString('base64'), after.toString('base64'), color],
-  )
+      /** Pixels the segment covers and where its color stands out */
+      if (Math.abs(gap) > 60 && alpha > 0.1) alphas.push(alpha)
+    }
+    alphas.sort((x, y) => x - y)
+    return alphas.length === 0 ? 0 : alphas[Math.floor(alphas.length / 2)]
+  }, color)
 }
 
 test.describe('LABELMAP segmentation', () => {

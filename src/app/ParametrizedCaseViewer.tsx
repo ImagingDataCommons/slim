@@ -1,4 +1,4 @@
-import type { JSX } from 'react'
+import { type JSX, useMemo } from 'react'
 import { Navigate, useParams } from 'react-router'
 
 import type AppConfig from '../AppConfig'
@@ -23,12 +23,13 @@ export function ParametrizedCaseViewer({
   config,
 }: ParametrizedCaseViewerProps): JSX.Element {
   const { studyInstanceUID } = useParams()
+  /** Once per config, so a misconfigured list warns once, not every render */
+  const toolbarTools = useMemo(() => resolveToolbarTools(config), [config])
 
   if (studyInstanceUID === undefined) {
     return <Navigate to="/" replace />
   }
 
-  const toolbarTools = resolveToolbarTools(config)
   /**
    * On by default: DMV used to turn preloading on for any given value, so
    * Slim always preloaded one level
