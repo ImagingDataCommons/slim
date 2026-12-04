@@ -23,6 +23,8 @@ interface ThemeContextValue {
   resolvedTheme: ResolvedTheme
   /** Update the theme setting */
   setTheme: (theme: Theme) => void
+  /** Theme until the user picks one: the deployment's `mode` */
+  defaultTheme: Theme
 }
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
@@ -102,8 +104,9 @@ export function ThemeProvider({
       theme,
       resolvedTheme,
       setTheme,
+      defaultTheme,
     }),
-    [theme, resolvedTheme, setTheme],
+    [theme, resolvedTheme, setTheme, defaultTheme],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

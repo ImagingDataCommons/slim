@@ -160,50 +160,75 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   hiddenToolbarTools: [],
 }
 
+/** Tabs of the Preferences dialog with settings to reset */
+export type ResettableTab = 'general' | 'annotations'
+
 /**
- * Preferences owned by Preferences → Annotations. Reset restores these only;
- * General / worklist settings are left alone.
+ * Preferences each tab shows, which its Reset restores; the other tab's are
+ * left alone. The worklist's hidden columns are chosen on the worklist, so
+ * no reset touches them.
  */
-export const ANNOTATION_PREFERENCE_KEYS = [
-  'units',
-  'useFindingColors',
-  'strokeColor',
-  'markupLabelColor',
-  'markupLabelFontSize',
-  'strokeWidth',
-  'roiFill',
-  'roiFillOpacity',
-  'confirmRoiRemoval',
-] as const satisfies ReadonlyArray<keyof UserPreferences>
+export const TAB_PREFERENCE_KEYS = {
+  general: [
+    'compactRows',
+    'showOverviewMap',
+    'showViewportInfo',
+    'showSlideLabel',
+    'showZoomControls',
+    'hiddenToolbarTools',
+  ],
+  annotations: [
+    'units',
+    'useFindingColors',
+    'strokeColor',
+    'markupLabelColor',
+    'markupLabelFontSize',
+    'strokeWidth',
+    'roiFill',
+    'roiFillOpacity',
+    'confirmRoiRemoval',
+  ],
+} as const satisfies Record<ResettableTab, ReadonlyArray<keyof UserPreferences>>
 
-export type AnnotationPreferenceKey =
-  (typeof ANNOTATION_PREFERENCE_KEYS)[number]
-
-export type AnnotationPreferences = Pick<
-  UserPreferences,
-  AnnotationPreferenceKey
->
-
-/** Factory defaults for the Annotations tab. */
-export function defaultAnnotationPreferences(): AnnotationPreferences {
-  const defaults = {} as AnnotationPreferences
-  for (const key of ANNOTATION_PREFERENCE_KEYS) {
-    defaults[key] = DEFAULT_PREFERENCES[key] as never
-  }
-  return defaults
+export function isResettableTab(tab: string): tab is ResettableTab {
+  return Object.hasOwn(TAB_PREFERENCE_KEYS, tab)
 }
 
-/**
- * Replace annotation fields on a preferences object with factory defaults.
- * Other fields are unchanged.
- */
-export function withAnnotationDefaults(
-  preferences: UserPreferences,
-): UserPreferences {
-  return {
-    ...preferences,
-    ...defaultAnnotationPreferences(),
+/** A default value, copied when it is a list so edits cannot change it */
+function defaultValue<K extends keyof UserPreferences>(
+  key: K,
+): UserPreferences[K] {
+  const value = DEFAULT_PREFERENCES[key]
+  return (Array.isArray(value) ? [...value] : value) as UserPreferences[K]
+}
+
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => item === b[index])
   }
+  return Object.is(a, b)
+}
+
+/** `preferences` with the settings of `tab` back at their defaults */
+export function withTabDefaults(
+  preferences: UserPreferences,
+  tab: ResettableTab,
+): UserPreferences {
+  const next = { ...preferences }
+  for (const key of TAB_PREFERENCE_KEYS[tab]) {
+    Object.assign(next, { [key]: defaultValue(key) })
+  }
+  return next
+}
+
+/** Whether every setting of `tab` is at its default */
+export function hasTabDefaults(
+  preferences: UserPreferences,
+  tab: ResettableTab,
+): boolean {
+  return TAB_PREFERENCE_KEYS[tab].every((key) =>
+    isSameValue(preferences[key], DEFAULT_PREFERENCES[key]),
+  )
 }
 
 function cloneDefaults(): UserPreferences {

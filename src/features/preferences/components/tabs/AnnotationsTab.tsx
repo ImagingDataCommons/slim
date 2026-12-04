@@ -1,7 +1,6 @@
 import type * as React from 'react'
 import { useId } from 'react'
 
-import { Button } from '../../../../components/ui/button'
 import { SegmentedControl } from '../../../../components/ui/segmented'
 import { Slider } from '../../../../components/ui/slider'
 import { Switch } from '../../../../components/ui/switch'
@@ -10,7 +9,6 @@ import {
   type ToolbarTool,
 } from '../../../viewer/utils/toolbarTools'
 import {
-  defaultAnnotationPreferences,
   MARKUP_LABEL_FONT_SIZE_MAX,
   MARKUP_LABEL_FONT_SIZE_MIN,
   type MeasurementUnit,
@@ -43,8 +41,6 @@ export interface AnnotationsTabProps {
     key: K,
     value: UserPreferences[K],
   ) => void
-  /** Restore annotation fields on the draft to factory defaults */
-  onResetDefaults: () => void
   /**
    * Toolbar tools the deployment offers. Drawing style is shown only where
    * ROIs can be drawn, and removal only where they can be removed.
@@ -55,7 +51,6 @@ export interface AnnotationsTabProps {
 export function AnnotationsTab({
   draft,
   onChange,
-  onResetDefaults,
   deploymentTools,
 }: AnnotationsTabProps): React.ReactElement {
   const canDraw = canCreateRois(deploymentTools)
@@ -63,22 +58,6 @@ export function AnnotationsTab({
   const strokeWidthLabelId = useId()
   const fillOpacityLabelId = useId()
   const labelFontSizeLabelId = useId()
-
-  const resetToDefaults = (): void => {
-    onResetDefaults()
-    const defaults = defaultAnnotationPreferences()
-    previewDrawStylePreferences({
-      strokeColor: defaults.strokeColor,
-      strokeWidth: defaults.strokeWidth,
-      roiFill: defaults.roiFill,
-      roiFillOpacity: defaults.roiFillOpacity,
-    })
-    previewAnnotationPreferences({
-      markupLabelColor: defaults.markupLabelColor,
-      markupLabelFontSize: defaults.markupLabelFontSize,
-      units: defaults.units,
-    })
-  }
 
   const setMarkupLabelColor = (color: string): void => {
     onChange('markupLabelColor', color)
@@ -324,21 +303,6 @@ export function AnnotationsTab({
           </PreferenceRow>
         </>
       )}
-      <div className="flex flex-col gap-2.5 border-t border-line-soft py-4">
-        <div>
-          <div className="font-medium text-ink">Reset annotation settings</div>
-          <div className="mt-0.5 text-12 text-ink-muted">
-            Restore drawing style, measurements, and editing options to the
-            built-in defaults. Other preferences are unchanged. Save to keep the
-            reset.
-          </div>
-        </div>
-        <div>
-          <Button type="button" variant="outline" onClick={resetToDefaults}>
-            Reset to defaults
-          </Button>
-        </div>
-      </div>
     </>
   )
 }

@@ -179,6 +179,28 @@ describe('PreferencesDialog', () => {
     ).not.toBeInTheDocument()
   })
 
+  it('resets the open tab only, and only once Save is pressed', () => {
+    renderDialog('general')
+    const reset = screen.getByRole('button', { name: 'Reset General' })
+    expect(reset).toBeDisabled()
+    fireEvent.click(screen.getByRole('switch', { name: 'Slide name' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Annotations' }))
+    expect(
+      screen.getByRole('button', { name: 'Reset Annotations' }),
+    ).toBeDisabled()
+    fireEvent.click(screen.getByRole('tab', { name: 'General' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reset General' }))
+    expect(screen.getByRole('switch', { name: 'Slide name' })).toBeChecked()
+    expect(window.localStorage.getItem(PREFERENCES_STORAGE_KEY)).toBeNull()
+  })
+
+  it('has no reset on tabs without settings', () => {
+    renderDialog('keys')
+    expect(
+      screen.queryByRole('button', { name: /^Reset/ }),
+    ).not.toBeInTheDocument()
+  })
+
   it('stacks the Application section in the compact tablist', () => {
     renderDialog('config', vi.fn(), true)
     expect(screen.getByRole('tablist')).toHaveAttribute(

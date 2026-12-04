@@ -90,6 +90,7 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **H16** e2e. A new ROI of a finding with a configured style uses that color; with Preferences → Use finding colors off, new ROIs use the Preferences stroke color and earlier ones keep theirs.
 - [ ] **H17** manual. Preferences → General → Toolbar lists only the deployment's `toolbarTools`. Turning one off removes its button and its keyboard shortcut, and Keyboard shortcuts no longer lists it. Without `draw` the Annotations tab has no Drawing style; with `disableWorklist` General has no Worklist section.
 - [ ] **H18** manual. In the Patient, Study, Specimens, Equipment and Clinical trial sections, hovering a label (not its value) names the DICOM attributes the value is read from, e.g. "Study Date (0008,0020)" and "Study Time (0008,0030)" for Date. A specimen preparation step names the step sequence and its concept.
+- [ ] **H19** manual. The footer's Reset General or Reset Annotations restores only that tab's settings (General's theme goes back to the deployment's `mode`), and is greyed out while the tab is at its defaults. Cancel undoes it; Save keeps it. Keyboard shortcuts, Configuration and About have no reset.
 
 ## Slide viewer
 

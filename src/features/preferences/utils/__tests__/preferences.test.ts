@@ -1,12 +1,14 @@
 import {
   DEFAULT_PREFERENCES,
-  defaultAnnotationPreferences,
+  hasTabDefaults,
+  isResettableTab,
   loadPreferences,
   PREFERENCES_CHANGED_EVENT,
   PREFERENCES_STORAGE_KEY,
   parsePreferences,
   savePreferences,
-  withAnnotationDefaults,
+  TAB_PREFERENCE_KEYS,
+  withTabDefaults,
 } from '../preferences'
 
 describe('parsePreferences', () => {
@@ -155,26 +157,82 @@ describe('parsePreferences', () => {
   })
 })
 
-describe('withAnnotationDefaults', () => {
-  it('restores annotation fields and leaves the rest alone', () => {
-    const customized = {
-      ...DEFAULT_PREFERENCES,
-      units: 'mm' as const,
-      strokeWidth: 6,
-      roiFill: false,
-      compactRows: true,
-      showOverviewMap: false,
-      worklistHiddenColumnIds: ['StudyID'],
+describe('withTabDefaults', () => {
+  const customized = {
+    ...DEFAULT_PREFERENCES,
+    units: 'mm' as const,
+    strokeWidth: 6,
+    roiFill: false,
+    compactRows: true,
+    showOverviewMap: false,
+    hiddenToolbarTools: ['save' as const],
+    worklistHiddenColumnIds: ['StudyID'],
+  }
+
+  it('restores the Annotations settings and leaves the rest alone', () => {
+    const reset = withTabDefaults(customized, 'annotations')
+    expect(reset.units).toBe(DEFAULT_PREFERENCES.units)
+    expect(reset.strokeWidth).toBe(DEFAULT_PREFERENCES.strokeWidth)
+    expect(reset.roiFill).toBe(true)
+    expect(reset.compactRows).toBe(true)
+    expect(reset.hiddenToolbarTools).toEqual(['save'])
+  })
+
+  it('restores the General settings and leaves the rest alone', () => {
+    const reset = withTabDefaults(customized, 'general')
+    expect(reset.compactRows).toBe(false)
+    expect(reset.showOverviewMap).toBe(true)
+    expect(reset.hiddenToolbarTools).toEqual([])
+    expect(reset.strokeWidth).toBe(6)
+  })
+
+  it('never resets the worklist columns, which the worklist sets', () => {
+    for (const tab of ['general', 'annotations'] as const) {
+      expect(withTabDefaults(customized, tab).worklistHiddenColumnIds).toEqual([
+        'StudyID',
+      ])
     }
-    expect(withAnnotationDefaults(customized)).toEqual({
-      ...customized,
-      ...defaultAnnotationPreferences(),
-    })
-    expect(withAnnotationDefaults(customized).compactRows).toBe(true)
-    expect(withAnnotationDefaults(customized).showOverviewMap).toBe(false)
-    expect(withAnnotationDefaults(customized).worklistHiddenColumnIds).toEqual([
-      'StudyID',
-    ])
+  })
+
+  it('copies default lists, so editing the result leaves the defaults alone', () => {
+    const reset = withTabDefaults(customized, 'general')
+    expect(reset.hiddenToolbarTools).not.toBe(
+      DEFAULT_PREFERENCES.hiddenToolbarTools,
+    )
+  })
+
+  it('gives every preference but the worklist columns to one tab', () => {
+    const keys = [
+      ...TAB_PREFERENCE_KEYS.general,
+      ...TAB_PREFERENCE_KEYS.annotations,
+    ]
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(new Set([...keys, 'worklistHiddenColumnIds'])).toEqual(
+      new Set(Object.keys(DEFAULT_PREFERENCES)),
+    )
+  })
+})
+
+describe('hasTabDefaults', () => {
+  it('tells whether a tab is at its defaults, lists included', () => {
+    expect(hasTabDefaults(DEFAULT_PREFERENCES, 'general')).toBe(true)
+    expect(
+      hasTabDefaults(
+        { ...DEFAULT_PREFERENCES, hiddenToolbarTools: ['draw'] },
+        'general',
+      ),
+    ).toBe(false)
+    expect(
+      hasTabDefaults(
+        { ...DEFAULT_PREFERENCES, hiddenToolbarTools: ['draw'] },
+        'annotations',
+      ),
+    ).toBe(true)
+  })
+
+  it('knows which tabs have settings to reset', () => {
+    expect(isResettableTab('general')).toBe(true)
+    expect(isResettableTab('keys')).toBe(false)
   })
 })
 

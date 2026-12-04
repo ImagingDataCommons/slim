@@ -8,6 +8,7 @@ import {
   SlimDialogFooter,
   SlimDialogHeader,
 } from '../../../components/ui/dialog'
+import { Icon } from '../../../components/ui/icon'
 import { useLayoutMode } from '../../../contexts/LayoutModeContext'
 import { cn } from '../../../lib/utils'
 import {
@@ -21,9 +22,11 @@ import {
 } from '../hooks/usePreferencesDraft'
 import { useRuntimeInfo } from '../hooks/useRuntimeInfo'
 import {
+  isResettableTab,
   loadPreferences,
   previewAnnotationPreferences,
   previewDrawStylePreferences,
+  type UserPreferences,
 } from '../utils/preferences'
 import {
   ALL_TABS,
@@ -64,6 +67,21 @@ function deploymentLimitsOf(config: unknown): DeploymentLimits {
     : NO_CONFIG
 }
 
+/** Shows `preferences` on open slides without saving them */
+function previewOnSlide(preferences: UserPreferences): void {
+  previewAnnotationPreferences({
+    markupLabelColor: preferences.markupLabelColor,
+    markupLabelFontSize: preferences.markupLabelFontSize,
+    units: preferences.units,
+  })
+  previewDrawStylePreferences({
+    strokeColor: preferences.strokeColor,
+    strokeWidth: preferences.strokeWidth,
+    roiFill: preferences.roiFill,
+    roiFillOpacity: preferences.roiFillOpacity,
+  })
+}
+
 export function PreferencesDialog({
   open,
   onOpenChange,
@@ -79,7 +97,8 @@ export function PreferencesDialog({
     setDraftTheme,
     draft,
     update,
-    resetAnnotationDefaults,
+    resetTab,
+    isTabAtDefaults,
     save,
   } = usePreferencesDraft(open, initialTab)
   const runtime = useRuntimeInfo(runtimeInfo)
@@ -99,20 +118,14 @@ export function PreferencesDialog({
        * Closing (Save, Cancel, or dismiss) re-syncs the viewer to whatever is
        * persisted — after Save that is the new draft; after Cancel the old one.
        */
-      const saved = loadPreferences()
-      previewAnnotationPreferences({
-        markupLabelColor: saved.markupLabelColor,
-        markupLabelFontSize: saved.markupLabelFontSize,
-        units: saved.units,
-      })
-      previewDrawStylePreferences({
-        strokeColor: saved.strokeColor,
-        strokeWidth: saved.strokeWidth,
-        roiFill: saved.roiFill,
-        roiFillOpacity: saved.roiFillOpacity,
-      })
+      previewOnSlide(loadPreferences())
     }
     onOpenChange(nextOpen)
+  }
+
+  const handleReset = (): void => {
+    if (!isResettableTab(activeTab)) return
+    previewOnSlide(resetTab(activeTab))
   }
 
   const handleSave = (): void => {
@@ -209,7 +222,6 @@ export function PreferencesDialog({
                   <AnnotationsTab
                     draft={draft}
                     onChange={update}
-                    onResetDefaults={resetAnnotationDefaults}
                     deploymentTools={deploymentTools}
                   />
                 )}
@@ -235,6 +247,21 @@ export function PreferencesDialog({
 
         {activeDefinition.isEditable && (
           <SlimDialogFooter>
+            {/**
+             * Resets the open tab only, in the draft: Save keeps the
+             * defaults and Cancel undoes them
+             */}
+            {isResettableTab(activeTab) && (
+              <Button
+                variant="ghost"
+                onClick={handleReset}
+                disabled={isTabAtDefaults(activeTab)}
+                className="mr-auto gap-1.5"
+              >
+                <Icon name="undo" size={16} aria-hidden />
+                Reset {activeDefinition.label}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
