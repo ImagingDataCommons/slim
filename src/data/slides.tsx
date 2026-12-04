@@ -380,7 +380,10 @@ function compareSlides(a: Slide, b: Slide): number {
     if (byIdentifier !== 0) return byIdentifier
   }
   const seriesUIDOf = (slide: Slide): string =>
-    [...slide.seriesInstanceUIDs].sort()[0] ?? ''
+    slide.seriesInstanceUIDs.reduce(
+      (lowest, uid) => (uid < lowest ? uid : lowest),
+      slide.seriesInstanceUIDs[0] ?? '',
+    )
   const uidA = seriesUIDOf(a)
   const uidB = seriesUIDOf(b)
   if (uidA === uidB) return 0
