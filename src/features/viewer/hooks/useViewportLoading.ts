@@ -21,6 +21,7 @@ import {
   viewportLoadingReducer,
   viewportStatusLabel,
 } from '../utils/viewportLoading'
+import { useLatestRef } from './useLatestRef'
 
 type LoadingEventHandlers = Required<
   Pick<
@@ -166,22 +167,21 @@ export function useViewportLoading(
       overlayFrameRef.current = requestAnimationFrame(flushOverlays)
     }
   }
-  /** Drop queued events too, so none from before lands after the reset */
-  const resetOverlays = (): void => {
+  /** Cancel the queued frame and drop its events */
+  const clearOverlayQueue = (): void => {
     if (overlayFrameRef.current !== undefined) {
       cancelAnimationFrame(overlayFrameRef.current)
       overlayFrameRef.current = undefined
     }
     overlayQueueRef.current = []
-    applyOverlays({ type: 'reset' })
   }
+  const clearOverlayQueueRef = useLatestRef(clearOverlayQueue)
+  /** A remount (StrictMode, Activity) must be able to schedule again */
   useEffect(
     () => () => {
-      if (overlayFrameRef.current !== undefined) {
-        cancelAnimationFrame(overlayFrameRef.current)
-      }
+      clearOverlayQueueRef.current()
     },
-    [],
+    [clearOverlayQueueRef],
   )
   /**
    * Bulk annotation loads in flight, oldest first, with the OpenLayers source
@@ -231,10 +231,17 @@ export function useViewportLoading(
     unmatchedErrorsRef.current += 1
     settleFailedAnnotationLoads()
   }
-  const forgetAnnotationLoads = (): void => {
+  /**
+   * Forget every overlay load, queued events included, so none from before
+   * lands after the reset: for a new slide, or loads that never ended
+   */
+  const resetOverlays = (): void => {
     annotationLoadsRef.current = []
     unmatchedErrorsRef.current = 0
+    clearOverlayQueue()
+    applyOverlays({ type: 'reset' })
   }
+  const resetOverlaysRef = useLatestRef(resetOverlays)
 
   const dmvHandlers: LoadingEventHandlers = {
     dicommicroscopyviewer_loading_started: (event) => {
@@ -315,21 +322,14 @@ export function useViewportLoading(
   /** Restarted by every overlay event; fires only when they stop coming */
   useEffect(() => {
     if (overlays.pending.size === 0) return undefined
+    /** Drops queued events too: a hidden tab runs no animation frames */
     const timer = setTimeout(() => {
-      annotationLoadsRef.current = []
-      unmatchedErrorsRef.current = 0
-      /** A hidden tab runs no animation frames, so events may be queued */
-      if (overlayFrameRef.current !== undefined) {
-        cancelAnimationFrame(overlayFrameRef.current)
-        overlayFrameRef.current = undefined
-      }
-      overlayQueueRef.current = []
-      applyOverlays({ type: 'reset' })
+      resetOverlaysRef.current()
     }, OVERLAY_STALE_MS)
     return () => {
       clearTimeout(timer)
     }
-  }, [overlays])
+  }, [overlays, resetOverlaysRef])
 
   const { colorProfile, isColorProfileToggle } = loading
   /** Busy cursor over the whole page while a toggle redraws the image */
@@ -398,7 +398,6 @@ export function useViewportLoading(
     },
     reset: (session) => {
       colorProfileToggleRef.current += 1
-      forgetAnnotationLoads()
       resetOverlays()
       const image = session.slide.volumeImages[0]
       dispatch({

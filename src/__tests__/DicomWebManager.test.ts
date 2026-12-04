@@ -1268,6 +1268,58 @@ describe('DicomWebManager - authorization escalation', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('keeps a failed probe out of the general error handling', async () => {
+    const onError = vi.fn()
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
+      ],
+      onError,
+    })
+    const internals = manager as unknown as {
+      stores: Array<{
+        client: {
+          requestHooks: Array<(request: object, metadata: object) => object>
+          errorInterceptor: (error: unknown) => void
+        }
+      }>
+    }
+    const realClient = internals.stores[1].client
+    /** Send a request as the real client does: hooks, then the interceptor */
+    const failWith = (status: number): Promise<never> => {
+      const request = {}
+      for (const hook of realClient.requestHooks) {
+        hook(request, { headers: {} })
+      }
+      const error = Object.assign(httpError(status), { request })
+      realClient.errorInterceptor(error)
+      return Promise.reject(error)
+    }
+    const primaryStub = makeStubClient('primary')
+    const gcpStub = makeStubClient('gcp')
+    stubManagerClients(manager, [primaryStub, gcpStub])
+    primaryStub.searchForSeries.mockResolvedValue([])
+    /** The scoped search gets 404, the probe 500 */
+    gcpStub.searchForSeries.mockImplementation(() => failWith(404))
+    gcpStub.searchForStudies.mockImplementation(() => failWith(500))
+    const notify = vi
+      .spyOn(NotificationMiddleware, 'onError')
+      .mockImplementation(() => undefined)
+
+    await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
+    await settleReports()
+
+    /** Only the scoped search reaches the app's handler */
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onError.mock.calls[0][0]).toMatchObject({ status: 404 })
+    expect(notify.mock.calls.map(([, error]) => error.message)).toEqual([
+      expect.stringMatching(/could not be searched \(HTTP 404\)/),
+    ])
+    notify.mockRestore()
+  })
+
   it('resends a request that went out before a sibling won the token', async () => {
     const onError = vi.fn()
     const manager = new DicomWebManager({

@@ -109,6 +109,7 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **V14** e2e. The [lossless JPEG 2000 slide](http://localhost:3000/studies/2.25.266314239954879564284639768519696615904/series/1.3.6.1.4.1.5962.99.1.3501356587.1328342165.1687128569387.4.0) renders.
 - [ ] **V15** e2e. Switching slides drops the previous slide's ROIs and segmentations, and Draw is no longer active.
 - [ ] **V16** e2e. Open a study from the worklist and switch slides. Back returns to the worklist, and Forward restores the last slide.
+- [ ] **V17** manual. Each slide card shows the whole slide across the card's width, wide slides included (not cropped to a square), with the slide ID, stain and magnification below it. Hovering a value names the DICOM attribute it came from, e.g. "Container Identifier (0040,0512): …".
 
 ## Channels and display options
 
@@ -217,7 +218,7 @@ pnpm test:e2e:visual:update
 
 - [ ] **VS1** e2e. H&E brightfield slide settled.
 - [ ] **VS2** e2e. Fractional TIL SEG overlay visible.
-- [ ] **VS3** e2e. Binary TIL SEG overlay visible.
+- [ ] **VS3** e2e. Binary TIL SEG overlay visible, and hiding then showing the segment each change the viewport (it covers too little of the overview for the screenshot alone to tell).
 - [ ] **VS4** e2e. Parametric map overlay visible.
 - [ ] **VS5** e2e. SR ROIs visible on the RMS slide.
 - [ ] **VS6** e2e. Bone marrow ANN groups visible.

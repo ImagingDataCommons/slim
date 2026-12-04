@@ -76,6 +76,8 @@ export function overlayLoadingReducer(
       pending.set(action.key, { kind: action.kind, count: count + 1 })
       const { kind } = action
       if (kind === 'annotations') return { pending, frames: state.frames }
+      /** Another load of a frame already loading is not another frame */
+      if (count > 0) return { pending, frames: state.frames }
       const progress = state.frames[kind]
       return {
         pending,
@@ -98,7 +100,10 @@ export function overlayLoadingReducer(
       } else {
         pending.delete(action.key)
       }
-      if (kind === 'annotations') return { pending, frames: state.frames }
+      /** A frame counts as settled once its last load has */
+      if (kind === 'annotations' || load.count > 1) {
+        return { pending, frames: state.frames }
+      }
       const progress = state.frames[kind]
       return {
         pending,
@@ -114,7 +119,10 @@ export function overlayLoadingReducer(
     case 'reset':
       return INITIAL_OVERLAY_LOADING
     case 'batch':
-      return action.actions.reduce(overlayLoadingReducer, state)
+      return action.actions.reduce(
+        (next, queued) => overlayLoadingReducer(next, queued),
+        state,
+      )
     default:
       return state
   }

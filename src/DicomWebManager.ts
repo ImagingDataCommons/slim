@@ -134,6 +134,28 @@ const tagAnonymousRequest = (
   return request
 }
 
+/**
+ * Requests of a probe (see `probeStudySearch`). The user did not ask for
+ * them, so their failures are only the failed-search report's to judge.
+ */
+const probeRequests = new WeakSet<object>()
+/** True while a probe's search builds its request, which is synchronous */
+let isSendingProbe = false
+
+/** Request hook tagging the request a probe sends */
+const tagProbeRequest = (request: XMLHttpRequest): XMLHttpRequest => {
+  if (isSendingProbe) probeRequests.add(request)
+  return request
+}
+
+/** Whether a failed request was a probe's */
+const isProbeError = (error: unknown): boolean => {
+  const request = (error as { request?: unknown } | null)?.request
+  return typeof request === 'object' && request !== null
+    ? probeRequests.has(request)
+    : false
+}
+
 /** Whether the failed request carried no credentials, when that is known */
 const wasSentAnonymously = (error: unknown): boolean | undefined => {
   const request = (error as { request?: unknown } | null)?.request
@@ -239,8 +261,17 @@ type SearchProbe = (store: Store) => Promise<unknown>
  * store's client stands, without asking for authorization, since the user
  * did not ask for it.
  */
-const probeStudySearch: SearchProbe = async (store) =>
-  await store.client.searchForStudies({ queryParams: { limit: 1 } })
+const probeStudySearch: SearchProbe = async (store) => {
+  /** The client builds and sends the request before it returns */
+  isSendingProbe = true
+  let search: Promise<unknown>
+  try {
+    search = store.client.searchForStudies({ queryParams: { limit: 1 } })
+  } finally {
+    isSendingProbe = false
+  }
+  return await search
+}
 
 /** How long a probe's answer stands before the server is probed again */
 const PROBE_ANSWER_MS = 5 * 60 * 1000
@@ -662,11 +693,14 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
           ? [getXHRRetryHook(serverSettings.retry)]
           : []),
         tagAnonymousRequest,
+        tagProbeRequest,
       ]
 
       clientSettings.errorInterceptor = (
         error: dwc.api.DICOMwebClientError,
       ) => {
+        /** A probe's failure is judged by the failed-search report alone */
+        if (isProbeError(error)) return
         const store = this.stores[storeIndex]
         if (store !== undefined && isAnonymousChallenge(store, error)) {
           /**

@@ -438,6 +438,22 @@ describe('useViewportLoading', () => {
     expect(renders).toBe(before + 1)
   })
 
+  it('cancels its queued frame on unmount', () => {
+    const { access } = createTestSession()
+    const { result, unmount } = renderHook(() =>
+      useViewportLoading(access.sessionRef, ALL_KINDS),
+    )
+    rtlAct(() => {
+      result.current.dmvHandlers.dicommicroscopyviewer_frame_loading_started({
+        ...frame(1, 'seg-instance'),
+        sopClassUID: StorageClasses.SEGMENTATION,
+      })
+    })
+    expect(frames.size).toBe(1)
+    unmount()
+    expect(frames.size).toBe(0)
+  })
+
   it('drops queued overlay events on a reset', () => {
     const { session, access } = createTestSession()
     const { result } = renderHook(() =>

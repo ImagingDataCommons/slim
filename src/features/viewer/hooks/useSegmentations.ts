@@ -165,10 +165,10 @@ export function useSegmentations(
     },
     showSeries: (session, seriesInstanceUID) => {
       /**
-       * One failing segment must not keep the others hidden. Background
-       * and absent segments stay listed but are not shown. Panel series
-       * filter follows the deep-linked series so Display options apply
-       * with the same list the user opened.
+       * One failing segment must not keep the others hidden. Absent
+       * segments stay listed but are not shown; background segments are
+       * not listed. Panel series filter follows the deep-linked series so
+       * Display options apply with the same list the user opened.
        */
       setSelectedSeriesUID(seriesInstanceUID)
       showMatchingSeriesItems({

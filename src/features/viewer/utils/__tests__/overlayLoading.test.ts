@@ -7,7 +7,10 @@ import {
 } from '../overlayLoading'
 
 const run = (actions: OverlayLoadingAction[]) =>
-  actions.reduce(overlayLoadingReducer, INITIAL_OVERLAY_LOADING)
+  actions.reduce(
+    (state, action) => overlayLoadingReducer(state, action),
+    INITIAL_OVERLAY_LOADING,
+  )
 
 const shownAll = new Set(OVERLAY_KINDS)
 
@@ -31,17 +34,21 @@ describe('overlayLoadingReducer', () => {
     expect(overlayStatus(done, shownAll)).toBeUndefined()
   })
 
-  it('counts each load of a frame that several segments load', () => {
-    const twice = run([
+  it('counts a frame that several segments load once', () => {
+    /** Two segments load f1, one loads f2 */
+    const state = run([
       { type: 'started', key: 'f1', kind: 'segments' },
       { type: 'started', key: 'f1', kind: 'segments' },
+      { type: 'started', key: 'f2', kind: 'segments' },
       { type: 'settled', key: 'f1' },
     ])
-    expect(overlayStatus(twice, shownAll)).toEqual({
+    expect(overlayStatus(state, shownAll)).toEqual({
       label: 'Loading segments',
-      progress: '1 of 2 frames',
+      progress: '0 of 2 frames',
     })
-    expect(overlayLoadingReducer(twice, { type: 'settled', key: 'f1' })).toBe(
+    const f1Done = overlayLoadingReducer(state, { type: 'settled', key: 'f1' })
+    expect(overlayStatus(f1Done, shownAll)?.progress).toBe('1 of 2 frames')
+    expect(overlayLoadingReducer(f1Done, { type: 'settled', key: 'f2' })).toBe(
       INITIAL_OVERLAY_LOADING,
     )
   })
