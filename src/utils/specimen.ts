@@ -61,6 +61,12 @@ export const SPECIMEN_STEP_CODES = {
   },
 } as const satisfies Record<string, CodedConceptLike>
 
+/** Embedding medium "Paraffin wax" */
+export const PARAFFIN_WAX = {
+  CodeValue: '311731000',
+  CodingSchemeDesignator: 'SCT',
+} as const satisfies CodedConceptLike
+
 function matchesCode(
   code: CodeLike | undefined,
   ref: CodedConceptLike,
@@ -200,4 +206,31 @@ export function getSpecimenStains(
     }
   }
   return stains
+}
+
+/**
+ * Whether a specimen description records paraffin as the embedding medium:
+ * coded as Paraffin wax (SCT 311731000), or with a code meaning or text that
+ * names paraffin. Formalin-fixed paraffin-embedded (FFPE) sections are the
+ * ones read for diagnosis; frozen sections are not.
+ */
+export function isEmbeddedInParaffin(
+  specimenDescriptions: SpecimenDescriptionLike[] | undefined,
+): boolean {
+  return (specimenDescriptions ?? []).some((description) =>
+    getStepItems(description).some((item) => {
+      if (
+        !matchesCode(
+          item.ConceptNameCodeSequence?.[0],
+          SPECIMEN_STEP_CODES.EMBEDDING_MEDIUM,
+        )
+      )
+        return false
+      const value = item.ConceptCodeSequence?.[0]
+      if (matchesCode(value, PARAFFIN_WAX)) return true
+      const text =
+        item.ValueType === 'TEXT' ? item.TextValue : value?.CodeMeaning
+      return /paraffin/i.test(text ?? '')
+    }),
+  )
 }

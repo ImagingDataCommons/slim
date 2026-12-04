@@ -4,6 +4,10 @@ import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from '../services/NotificationMiddleware'
 import { CustomError, errorTypes } from '../utils/CustomError'
+import {
+  isEmbeddedInParaffin,
+  type SpecimenDescriptionLike,
+} from '../utils/specimen'
 
 enum ImageFlavors {
   VOLUME = 'VOLUME',
@@ -356,14 +360,30 @@ const createSlides = (
 }
 
 /**
- * Order slides by Container Identifier: numerically when both identifiers
- * are numbers, else as text with digit runs compared as numbers (so
- * "TCGA-55-8207-01Z-00-DX1" comes before "TCGA-55-8207-01Z-00-TS1" and
- * "S2" before "S10"). Slides without an identifier come last. Ties are
- * broken by the lowest Series Instance UID of each slide, so the order does
- * not depend on the order the series were retrieved in.
+ * Order slides so the first one, which the viewer opens, is the one most
+ * likely read for diagnosis, and the rest follow the slide labels:
+ *
+ * 1. Slides whose specimen was embedded in paraffin (FFPE) come before the
+ *    others, such as frozen sections. A study may hold both, e.g. a TCGA
+ *    case's diagnostic slide "TCGA-55-8207-01Z-00-DX1" and its frozen
+ *    section "TCGA-55-8207-01A-01-TS1".
+ * 2. Then by Container Identifier: numerically when both identifiers are
+ *    numbers, else as text with digit runs compared as numbers ("S2" before
+ *    "S10", "A2" before "A10"). Slides without an identifier come last.
+ * 3. Ties are broken by the lowest Series Instance UID of each slide, so the
+ *    order does not depend on the order the series were retrieved in.
  */
 function compareSlides(a: Slide, b: Slide): number {
+  const embeddingRankOf = (slide: Slide): number =>
+    isEmbeddedInParaffin(
+      slide.volumeImages[0]?.SpecimenDescriptionSequence as
+        | SpecimenDescriptionLike[]
+        | undefined,
+    )
+      ? 0
+      : 1
+  const byEmbedding = embeddingRankOf(a) - embeddingRankOf(b)
+  if (byEmbedding !== 0) return byEmbedding
   const identifierOf = (slide: Slide): string =>
     String(slide.containerIdentifier ?? '').trim()
   const idA = identifierOf(a)

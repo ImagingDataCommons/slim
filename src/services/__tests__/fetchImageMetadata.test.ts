@@ -42,9 +42,9 @@ function seriesMetadata(
 }
 
 const CONTAINERS: Record<string, string> = {
-  '1.1': 'TCGA-55-8207-01Z-00-TS1',
+  '1.1': 'TCGA-55-8207-01A-01-TS1',
   '1.2': 'TCGA-55-8207-01Z-00-DX1',
-  '1.3': 'TCGA-55-8207-01Z-00-BS1',
+  '1.3': 'TCGA-55-8207-01A-01-BS1',
 }
 
 /**
@@ -117,9 +117,9 @@ describe('fetchImageMetadata', () => {
     const { slides, seriesOrder } = await loadWithArrivalOrder(arrivalOrder)
     expect(seriesOrder).toEqual(['1.1', '1.2', '1.3'])
     expect(slides.map((slide) => slide.containerIdentifier)).toEqual([
-      'TCGA-55-8207-01Z-00-BS1',
+      'TCGA-55-8207-01A-01-BS1',
+      'TCGA-55-8207-01A-01-TS1',
       'TCGA-55-8207-01Z-00-DX1',
-      'TCGA-55-8207-01Z-00-TS1',
     ])
   })
 })

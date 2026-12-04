@@ -2,10 +2,51 @@ import type * as dmv from 'dicom-microscopy-viewer'
 
 import { createSlides } from '../slides'
 
+/** Embedding medium step of a specimen preparation, as coded or as text */
+function embeddedIn(medium: { code?: string; meaning: string; text?: true }) {
+  const name = {
+    CodeValue: '430863003',
+    CodingSchemeDesignator: 'SCT',
+    CodeMeaning: 'Embedding medium',
+  }
+  const item =
+    medium.text === true
+      ? {
+          ValueType: 'TEXT',
+          ConceptNameCodeSequence: [name],
+          TextValue: medium.meaning,
+        }
+      : {
+          ValueType: 'CODE',
+          ConceptNameCodeSequence: [name],
+          ConceptCodeSequence: [
+            {
+              CodeValue: medium.code ?? '',
+              CodingSchemeDesignator: 'SCT',
+              CodeMeaning: medium.meaning,
+            },
+          ],
+        }
+  return [
+    {
+      SpecimenPreparationSequence: [
+        { SpecimenPreparationStepContentItemSequence: [item] },
+      ],
+    },
+  ]
+}
+
+const PARAFFIN = embeddedIn({ code: '311731000', meaning: 'Paraffin wax' })
+const FROZEN = embeddedIn({
+  code: '433469005',
+  meaning: 'Tissue freezing medium',
+})
+
 /** A VOLUME image of its own slide: one series, one container */
 function volumeImage(
   seriesInstanceUID: string,
   containerIdentifier?: string,
+  specimenDescriptions?: ReturnType<typeof embeddedIn>,
 ): dmv.metadata.VLWholeSlideMicroscopyImage {
   return {
     SeriesInstanceUID: seriesInstanceUID,
@@ -15,6 +56,7 @@ function volumeImage(
     OpticalPathSequence: [{ OpticalPathIdentifier: '1' }],
     SamplesPerPixel: 3,
     PhotometricInterpretation: 'RGB',
+    SpecimenDescriptionSequence: specimenDescriptions,
   } as unknown as dmv.metadata.VLWholeSlideMicroscopyImage
 }
 
@@ -36,11 +78,51 @@ describe('createSlides', () => {
   })
 
   it('orders TCGA-style Container Identifiers as text', () => {
+    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1')]
     const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1')]
-    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01Z-00-TS1')]
-    const expected = ['TCGA-55-8207-01Z-00-DX1', 'TCGA-55-8207-01Z-00-TS1']
-    expect(containersOf([ts1, dx1])).toEqual(expected)
-    expect(containersOf([dx1, ts1])).toEqual(expected)
+    const bs1 = [volumeImage('1.3', 'TCGA-55-8207-01A-01-BS1')]
+    const expected = [
+      'TCGA-55-8207-01A-01-BS1',
+      'TCGA-55-8207-01A-01-TS1',
+      'TCGA-55-8207-01Z-00-DX1',
+    ]
+    expect(containersOf([ts1, dx1, bs1])).toEqual(expected)
+    expect(containersOf([dx1, bs1, ts1])).toEqual(expected)
+  })
+
+  it('puts paraffin-embedded slides before frozen sections', () => {
+    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1', FROZEN)]
+    const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1', PARAFFIN)]
+    const bs1 = [volumeImage('1.3', 'TCGA-55-8207-01A-01-BS1', FROZEN)]
+    const expected = [
+      'TCGA-55-8207-01Z-00-DX1',
+      'TCGA-55-8207-01A-01-BS1',
+      'TCGA-55-8207-01A-01-TS1',
+    ]
+    expect(containersOf([ts1, dx1, bs1])).toEqual(expected)
+    expect(containersOf([bs1, ts1, dx1])).toEqual(expected)
+  })
+
+  it('puts paraffin-embedded slides before slides without specimen details', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1', 'A1')],
+        [volumeImage('1.2', 'B1', PARAFFIN)],
+        [volumeImage('1.3', 'A2', FROZEN)],
+      ]),
+    ).toEqual(['B1', 'A1', 'A2'])
+  })
+
+  it('recognizes paraffin named by code meaning or text', () => {
+    const byMeaning = embeddedIn({ code: '999', meaning: 'Paraffin' })
+    const byText = embeddedIn({ meaning: 'paraffin wax', text: true })
+    expect(
+      containersOf([
+        [volumeImage('1.1', 'A1')],
+        [volumeImage('1.2', 'A3', byMeaning)],
+        [volumeImage('1.3', 'A2', byText)],
+      ]),
+    ).toEqual(['A2', 'A3', 'A1'])
   })
 
   it('compares digit runs inside Container Identifiers as numbers', () => {
