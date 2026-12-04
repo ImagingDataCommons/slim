@@ -187,7 +187,7 @@ function SlideDetail({
         className="flex max-w-[280px] flex-col gap-0.5 px-2.5 py-1.5"
       >
         {source !== undefined && (
-          <span className="text-11 font-normal opacity-70">{source}</span>
+          <span className="text-11 font-normal text-ink-muted">{source}</span>
         )}
         <span className="break-words text-12 leading-[1.4]">{value}</span>
       </TooltipContent>
