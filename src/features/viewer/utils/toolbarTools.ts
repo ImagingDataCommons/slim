@@ -1,3 +1,4 @@
+import type { IconName } from '../../../components/ui/icon'
 import type { ShortcutAction } from '../../../utils/keyboardShortcuts'
 import { logger } from '../../../utils/logger'
 
@@ -17,6 +18,21 @@ export const TOOLBAR_TOOLS = [
 ] as const
 
 export type ToolbarTool = (typeof TOOLBAR_TOOLS)[number]
+
+/**
+ * Icon of each toolbar button, for the toolbar and Preferences. Hide shows
+ * `visibility` instead while ROIs are hidden.
+ */
+export const TOOLBAR_TOOL_ICONS: Readonly<Record<ToolbarTool, IconName>> = {
+  select: 'arrow_selector_tool',
+  draw: 'polyline',
+  modify: 'touch_app',
+  translate: 'open_with',
+  remove: 'delete',
+  hide: 'visibility_off',
+  save: 'save',
+  goTo: 'my_location',
+}
 
 export interface ToolbarToolsConfig {
   /**

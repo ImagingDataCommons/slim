@@ -1,14 +1,17 @@
 import type * as React from 'react'
 
+import { Icon } from '../../../../components/ui/icon'
 import { SegmentedControl } from '../../../../components/ui/segmented'
 import { Switch } from '../../../../components/ui/switch'
 import type { Theme } from '../../../../contexts/ThemeContext'
+import { cn } from '../../../../lib/utils'
 import {
   formatShortcutKeys,
   getShortcut,
 } from '../../../../utils/keyboardShortcuts'
 import {
   shortcutForTool,
+  TOOLBAR_TOOL_ICONS,
   type ToolbarTool,
 } from '../../../viewer/utils/toolbarTools'
 import type { UserPreferences } from '../../utils/preferences'
@@ -132,25 +135,45 @@ export function GeneralTab({
           This deployment shows no toolbar tools.
         </p>
       ) : (
-        deploymentTools.map((tool) => {
-          const shortcut = shortcutForTool(tool)
-          return (
-            <PreferenceRow
-              key={tool}
-              label={getShortcut(shortcut).label}
-              description={`Shortcut ${formatShortcutKeys(shortcut)}`}
-            >
-              {(controlProps) => (
-                <Switch
-                  {...controlProps}
-                  size="lg"
-                  checked={!draft.hiddenToolbarTools.includes(tool)}
-                  onCheckedChange={(value) => setToolShown(tool, value)}
-                />
-              )}
-            </PreferenceRow>
-          )
-        })
+        /** Tiles, as many to a row as fit, so eight tools take a few rows */
+        <div className="@container border-b border-line-soft py-3">
+          <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3">
+            {deploymentTools.map((tool) => {
+              const shortcut = shortcutForTool(tool)
+              const label = getShortcut(shortcut).label
+              const isShown = !draft.hiddenToolbarTools.includes(tool)
+              return (
+                <div
+                  key={tool}
+                  className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line px-3 py-2"
+                >
+                  <Icon
+                    name={TOOLBAR_TOOL_ICONS[tool]}
+                    size={18}
+                    aria-hidden
+                    className={cn(
+                      'flex-none',
+                      isShown ? 'text-ink-secondary' : 'text-ink-fainter',
+                    )}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-13 font-medium text-ink">
+                      {label}
+                    </span>
+                    <span className="font-mono text-11 text-ink-muted">
+                      {formatShortcutKeys(shortcut)}
+                    </span>
+                  </span>
+                  <Switch
+                    aria-label={label}
+                    checked={isShown}
+                    onCheckedChange={(value) => setToolShown(tool, value)}
+                  />
+                </div>
+              )
+            })}
+          </div>
+        </div>
       )}
     </>
   )

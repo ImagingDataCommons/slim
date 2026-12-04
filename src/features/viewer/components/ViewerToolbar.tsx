@@ -12,7 +12,7 @@ import { cn } from '../../../lib/utils'
 import { formatShortcutHint } from '../../../utils/keyboardShortcuts'
 import type { ActiveRoiTool } from '../utils/activeRoiTool'
 import { SLIDE_PANEL_ID, STUDY_PANEL_ID } from '../utils/panelIds'
-import type { ToolbarTool } from '../utils/toolbarTools'
+import { TOOLBAR_TOOL_ICONS, type ToolbarTool } from '../utils/toolbarTools'
 
 /** Below this toolbar width the tool labels collapse to icons only. */
 export const COMPACT_TOOLBAR_WIDTH_PX = 720
@@ -158,7 +158,7 @@ export function ViewerToolbar({
   const roiTools: ToolDefinition[] = [
     {
       key: 'select',
-      icon: 'arrow_selector_tool',
+      icon: TOOLBAR_TOOL_ICONS.select,
       label: 'Select',
       tooltip: formatShortcutHint('select'),
       isActive: activeTool === 'select',
@@ -166,7 +166,7 @@ export function ViewerToolbar({
     },
     {
       key: 'draw',
-      icon: 'polyline',
+      icon: TOOLBAR_TOOL_ICONS.draw,
       label: 'Draw',
       tooltip: formatShortcutHint('draw'),
       isActive: activeTool === 'draw',
@@ -174,7 +174,7 @@ export function ViewerToolbar({
     },
     {
       key: 'modify',
-      icon: 'touch_app',
+      icon: TOOLBAR_TOOL_ICONS.modify,
       label: 'Modify',
       tooltip: formatShortcutHint('modify'),
       isActive: activeTool === 'modify',
@@ -182,7 +182,7 @@ export function ViewerToolbar({
     },
     {
       key: 'translate',
-      icon: 'open_with',
+      icon: TOOLBAR_TOOL_ICONS.translate,
       label: 'Translate',
       tooltip: formatShortcutHint('translate'),
       isActive: activeTool === 'translate',
@@ -190,7 +190,7 @@ export function ViewerToolbar({
     },
     {
       key: 'remove',
-      icon: 'delete',
+      icon: TOOLBAR_TOOL_ICONS.remove,
       label: 'Remove',
       tooltip: formatShortcutHint('remove'),
       isActive: false,
@@ -198,7 +198,7 @@ export function ViewerToolbar({
     },
     {
       key: 'hide',
-      icon: areRoisHidden ? 'visibility' : 'visibility_off',
+      icon: areRoisHidden ? 'visibility' : TOOLBAR_TOOL_ICONS.hide,
       label: 'Hide',
       tooltip: formatShortcutHint('toggleRoiVisibility'),
       isActive: areRoisHidden,
@@ -206,7 +206,7 @@ export function ViewerToolbar({
     },
     {
       key: 'save',
-      icon: 'save',
+      icon: TOOLBAR_TOOL_ICONS.save,
       label: 'Save',
       tooltip: formatShortcutHint('save'),
       isActive: false,
@@ -284,7 +284,7 @@ export function ViewerToolbar({
             onClick={onGoTo}
             className="grid size-11 flex-none place-items-center rounded-lg text-ink-secondary transition-colors hover:bg-app"
           >
-            <Icon name="my_location" size={19} />
+            <Icon name={TOOLBAR_TOOL_ICONS.goTo} size={19} />
           </button>
         )}
         {slideToggle}
@@ -320,7 +320,7 @@ export function ViewerToolbar({
             )}
             {showGoTo && (
               <ToolButton
-                icon="my_location"
+                icon={TOOLBAR_TOOL_ICONS.goTo}
                 label="Go to"
                 tooltip={formatShortcutHint('goTo')}
                 isActive={false}
