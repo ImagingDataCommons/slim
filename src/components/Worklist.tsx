@@ -56,6 +56,24 @@ function formatModalitiesInStudyColumn(
   return String(value)
 }
 
+/**
+ * Most series queries that fill in Modalities in Study at the same time. The
+ * IDC proxy answers part of a burst of them with HTTP 500.
+ */
+const MODALITIES_BACKFILL_CONCURRENCY = 4
+
+/** Series queries of one study list that fill in Modalities in Study */
+interface ModalitiesBackfill {
+  /** Aborted when a new study list replaces this one, or on unmount */
+  controller: AbortController
+  /** Studies that are queued or queried */
+  requested: Set<string>
+  /** Studies waiting for a query, the ones shown last first */
+  queue: string[]
+  /** Queries in flight */
+  running: number
+}
+
 interface WorklistProps extends RouteComponentProps {
   clients: { [key: string]: DicomWebManager }
 }
@@ -78,8 +96,11 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
   /** Full QIDO result set; page/pageSize changes only slice this list. */
   private allStudies: dmv.metadata.Study[] = []
 
-  /** Bumps when a new study list replaces the table; stale modality fetches ignore results. */
-  private modalitiesEnrichmentGeneration = 0
+  /** Modalities in Study found from the series, by Study Instance UID */
+  private readonly modalitiesByStudy = new Map<string, string[]>()
+
+  /** Backfill of the current study list */
+  private modalitiesBackfill?: ModalitiesBackfill
 
   constructor(props: WorklistProps) {
     super(props)
@@ -119,20 +140,22 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
     client
       .searchForStudies({ queryParams })
       .then((studies) => {
-        const generation = ++this.modalitiesEnrichmentGeneration
-        const formatted = studies.map((study) => {
-          const { dataset } = dmv.metadata.formatMetadata(study)
-          return dataset as dmv.metadata.Study
-        })
+        this.resetModalitiesBackfill()
+        const formatted = studies.map((study) =>
+          this.withKnownModalities(
+            dmv.metadata.formatMetadata(study).dataset as dmv.metadata.Study,
+          ),
+        )
         this.allStudies = formatted
         const pageSize = this.state.pageSize
+        const pageStudies = formatted.slice(0, pageSize)
         this.setState({
           isLoading: false,
           numStudies: formatted.length,
           currentPage: 1,
-          studies: formatted.slice(0, pageSize),
+          studies: pageStudies,
         })
-        void this.runModalitiesEnrichment(client, formatted, generation)
+        this.backfillModalities(pageStudies)
       })
       .catch((error) => {
         console.error(error)
@@ -168,6 +191,8 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
   }
 
   componentWillUnmount(): void {
+    this.modalitiesBackfill?.controller.abort()
+    this.modalitiesBackfill = undefined
     this.resizeObserver?.disconnect()
     this.resizeObserver = undefined
     window.removeEventListener('resize', this.updateTableScrollY)
@@ -225,9 +250,11 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
   private async collectModalitiesFromSeries(
     client: DicomWebManager,
     studyInstanceUID: string,
+    signal: AbortSignal,
   ): Promise<string[]> {
     const seriesList = await client.searchForSeries({
       studyInstanceUID,
+      request: { signal },
     })
     if (seriesList === null || seriesList === undefined) {
       return []
@@ -243,45 +270,97 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
     return [...modalities].sort()
   }
 
+  /** The study with the Modalities in Study found earlier, if it lacks them */
+  private withKnownModalities(study: dmv.metadata.Study): dmv.metadata.Study {
+    if (!modalitiesNeedBackfill(study)) {
+      return study
+    }
+    const mods = this.modalitiesByStudy.get(study.StudyInstanceUID)
+    if (mods === undefined || mods.length === 0) {
+      return study
+    }
+    return { ...study, ModalitiesInStudy: mods }
+  }
+
+  /** Stop the backfill of the previous study list */
+  private resetModalitiesBackfill(): void {
+    this.modalitiesBackfill?.controller.abort()
+    this.modalitiesBackfill = {
+      controller: new AbortController(),
+      requested: new Set(),
+      queue: [],
+      running: 0,
+    }
+  }
+
   /**
-   * After the table renders from QIDO, fills ModalitiesInStudy from series
-   * Modality when (0008,0061) was missing. Discarded if a newer study load ran.
+   * Fills in Modalities in Study from the series Modality for the studies
+   * shown that lack (0008,0061), a few queries at a time. Only shown studies
+   * are queried: the study list can hold hundreds of studies.
    */
-  private async runModalitiesEnrichment(
-    client: DicomWebManager,
-    studiesSnapshot: dmv.metadata.Study[],
-    generation: number,
+  private backfillModalities(studies: dmv.metadata.Study[]): void {
+    const backfill = this.modalitiesBackfill
+    if (backfill === undefined || backfill.controller.signal.aborted) {
+      return
+    }
+    const uids = studies
+      .filter(modalitiesNeedBackfill)
+      .map((study) => study.StudyInstanceUID)
+      .filter(
+        (uid) =>
+          !this.modalitiesByStudy.has(uid) && !backfill.requested.has(uid),
+      )
+    for (const uid of uids) {
+      backfill.requested.add(uid)
+    }
+    /** Studies just shown go first */
+    backfill.queue = [...uids, ...backfill.queue]
+    while (
+      backfill.running < MODALITIES_BACKFILL_CONCURRENCY &&
+      backfill.queue.length > 0
+    ) {
+      backfill.running += 1
+      void this.runModalitiesBackfill(backfill)
+    }
+  }
+
+  private async runModalitiesBackfill(
+    backfill: ModalitiesBackfill,
   ): Promise<void> {
-    const need = studiesSnapshot.filter(modalitiesNeedBackfill)
-    if (need.length === 0) {
-      return
-    }
-    const byUid = await Promise.all(
-      need.map(async (study) => {
-        const uid = study.StudyInstanceUID
+    const client =
+      this.props.clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
+    const { signal } = backfill.controller
+    try {
+      for (
+        let uid = backfill.queue.shift();
+        uid !== undefined && !signal.aborted;
+        uid = backfill.queue.shift()
+      ) {
+        let mods: string[]
         try {
-          const mods = await this.collectModalitiesFromSeries(client, uid)
-          return { uid, mods }
+          mods = await this.collectModalitiesFromSeries(client, uid, signal)
         } catch {
-          return { uid, mods: [] as string[] }
+          /** Query the study again when it is shown again */
+          backfill.requested.delete(uid)
+          continue
         }
-      }),
-    )
-    if (generation !== this.modalitiesEnrichmentGeneration) {
-      return
+        this.modalitiesByStudy.set(uid, mods)
+        if (!signal.aborted && mods.length > 0) {
+          this.showModalities(uid)
+        }
+      }
+    } finally {
+      backfill.running -= 1
     }
-    const uidToMods = new Map(byUid.map(({ uid, mods }) => [uid, mods]))
+  }
+
+  private showModalities(studyInstanceUID: string): void {
+    this.allStudies = this.allStudies.map((study) =>
+      study.StudyInstanceUID === studyInstanceUID
+        ? this.withKnownModalities(study)
+        : study,
+    )
     this.setState((prev) => {
-      this.allStudies = this.allStudies.map((study) => {
-        const mods = uidToMods.get(study.StudyInstanceUID)
-        if (mods === undefined || mods.length === 0) {
-          return study
-        }
-        if (!modalitiesNeedBackfill(study)) {
-          return study
-        }
-        return { ...study, ModalitiesInStudy: mods }
-      })
       const offset = prev.pageSize * (prev.currentPage - 1)
       return {
         studies: this.allStudies.slice(offset, offset + prev.pageSize),
@@ -325,12 +404,14 @@ class Worklist extends React.Component<WorklistProps, WorklistState> {
     const safePage = Math.min(Math.max(1, page), maxPage)
     const offset = pageSize * (safePage - 1)
     logger.debug(`show studies page #${safePage} (size ${pageSize})...`)
+    const pageStudies = this.allStudies.slice(offset, offset + pageSize)
     this.setState({
       pageSize,
       currentPage: safePage,
       numStudies: total,
-      studies: this.allStudies.slice(offset, offset + pageSize),
+      studies: pageStudies,
     })
+    this.backfillModalities(pageStudies)
   }
 
   handleSearch = (

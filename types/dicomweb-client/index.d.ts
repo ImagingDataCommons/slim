@@ -32,9 +32,20 @@ declare module 'dicomweb-client' {
       queryParams?: {}
     }
 
+    /** Options of a single request */
+    export interface RequestOptions {
+      /**
+       * Aborts the request (dicomweb-client 0.12.0 or later). The returned
+       * promise then rejects with the abort reason, and the client's
+       * errorInterceptor is not called.
+       */
+      signal?: AbortSignal
+    }
+
     export interface SearchForSeriesOptions {
       studyInstanceUID?: string
       queryParams?: {}
+      request?: RequestOptions
     }
 
     export interface SearchForInstancesOptions {
