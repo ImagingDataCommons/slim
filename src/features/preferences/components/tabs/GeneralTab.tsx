@@ -1,10 +1,9 @@
 import type * as React from 'react'
 
-import { Icon } from '../../../../components/ui/icon'
+import type { IconName } from '../../../../components/ui/icon'
 import { SegmentedControl } from '../../../../components/ui/segmented'
 import { Switch } from '../../../../components/ui/switch'
 import type { Theme } from '../../../../contexts/ThemeContext'
-import { cn } from '../../../../lib/utils'
 import {
   formatShortcutKeys,
   getShortcut,
@@ -16,6 +15,7 @@ import {
 } from '../../../viewer/utils/toolbarTools'
 import type { UserPreferences } from '../../utils/preferences'
 import { PreferenceRow, SectionLabel } from '../PreferenceRow'
+import { PreferenceTiles } from '../PreferenceTiles'
 
 const THEME_OPTIONS: Array<{ value: Theme; label: string }> = [
   { value: 'light', label: 'Light' },
@@ -29,27 +29,32 @@ const VIEWPORT_OVERLAYS: Array<{
     | 'showViewportInfo'
     | 'showSlideLabel'
     | 'showZoomControls'
+  icon: IconName
   label: string
   description: string
 }> = [
   {
     key: 'showOverviewMap',
+    icon: 'picture_in_picture',
     label: 'Overview map',
     description: 'Slide thumbnail in the bottom-right corner',
   },
   {
     key: 'showViewportInfo',
+    icon: 'straighten',
     label: 'Scale and position',
     description:
       'Scale bar, magnification and cursor position in the bottom-left corner',
   },
   {
     key: 'showSlideLabel',
+    icon: 'label',
     label: 'Slide name',
     description: 'Active slide name in the top-left corner',
   },
   {
     key: 'showZoomControls',
+    icon: 'zoom_in',
     label: 'Zoom controls',
     description: 'Zoom and fit buttons in the top-right corner',
   },
@@ -117,63 +122,38 @@ export function GeneralTab({
         </>
       )}
       <SectionLabel>Viewer</SectionLabel>
-      {VIEWPORT_OVERLAYS.map(({ key, label, description }) => (
-        <PreferenceRow key={key} label={label} description={description}>
-          {(controlProps) => (
-            <Switch
-              {...controlProps}
-              size="lg"
-              checked={draft[key]}
-              onCheckedChange={(value) => onChange(key, value)}
-            />
-          )}
-        </PreferenceRow>
-      ))}
+      <PreferenceTiles
+        columns={2}
+        tiles={VIEWPORT_OVERLAYS.map(({ key, icon, label, description }) => ({
+          id: key,
+          icon,
+          label,
+          detail: description,
+          checked: draft[key],
+          onCheckedChange: (value: boolean) => onChange(key, value),
+        }))}
+      />
       <SectionLabel>Toolbar</SectionLabel>
       {deploymentTools.length === 0 ? (
         <p className="m-0 border-b border-line-soft py-3 text-12 text-ink-muted">
           This deployment shows no toolbar tools.
         </p>
       ) : (
-        /** Tiles, as many to a row as fit, so eight tools take a few rows */
-        <div className="@container border-b border-line-soft py-3">
-          <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2 @2xl:grid-cols-3">
-            {deploymentTools.map((tool) => {
-              const shortcut = shortcutForTool(tool)
-              const label = getShortcut(shortcut).label
-              const isShown = !draft.hiddenToolbarTools.includes(tool)
-              return (
-                <div
-                  key={tool}
-                  className="flex min-w-0 items-center gap-2.5 rounded-lg border border-line px-3 py-2"
-                >
-                  <Icon
-                    name={TOOLBAR_TOOL_ICONS[tool]}
-                    size={18}
-                    aria-hidden
-                    className={cn(
-                      'flex-none',
-                      isShown ? 'text-ink-secondary' : 'text-ink-fainter',
-                    )}
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-13 font-medium text-ink">
-                      {label}
-                    </span>
-                    <span className="font-mono text-11 text-ink-muted">
-                      {formatShortcutKeys(shortcut)}
-                    </span>
-                  </span>
-                  <Switch
-                    aria-label={label}
-                    checked={isShown}
-                    onCheckedChange={(value) => setToolShown(tool, value)}
-                  />
-                </div>
-              )
-            })}
-          </div>
-        </div>
+        <PreferenceTiles
+          columns={3}
+          tiles={deploymentTools.map((tool) => {
+            const shortcut = shortcutForTool(tool)
+            return {
+              id: tool,
+              icon: TOOLBAR_TOOL_ICONS[tool],
+              label: getShortcut(shortcut).label,
+              detail: formatShortcutKeys(shortcut),
+              isDetailMono: true,
+              checked: !draft.hiddenToolbarTools.includes(tool),
+              onCheckedChange: (value: boolean) => setToolShown(tool, value),
+            }
+          })}
+        />
       )}
     </>
   )

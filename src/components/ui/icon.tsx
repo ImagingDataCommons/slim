@@ -41,9 +41,11 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  PictureInPicture2,
   Plus,
   Pointer,
   RefreshCw,
+  Ruler,
   Save,
   Scan,
   Search,
@@ -52,6 +54,7 @@ import {
   SlidersHorizontal,
   Spline,
   Sun,
+  Tag,
   TextSearch,
   Trash2,
   TriangleAlert,
@@ -60,6 +63,7 @@ import {
   UserCog,
   WifiOff,
   X,
+  ZoomIn,
 } from 'lucide-react'
 import * as React from 'react'
 
@@ -98,6 +102,7 @@ const ICONS = {
   help: CircleHelp,
   hide_image: ImageOff,
   info: Info,
+  label: Tag,
   keyboard: Keyboard,
   left_panel_close: PanelLeftClose,
   left_panel_open: PanelLeftOpen,
@@ -113,6 +118,7 @@ const ICONS = {
   open_with: Move,
   palette: Palette,
   person: User,
+  picture_in_picture: PictureInPicture2,
   polyline: Spline,
   refresh: RefreshCw,
   remove: Minus,
@@ -122,6 +128,7 @@ const ICONS = {
   search: Search,
   settings: Settings,
   settings_applications: FileCog,
+  straighten: Ruler,
   touch_app: Pointer,
   tune: SlidersHorizontal,
   undo: Undo2,
@@ -129,6 +136,7 @@ const ICONS = {
   visibility_off: EyeOff,
   warning: TriangleAlert,
   wifi_off: WifiOff,
+  zoom_in: ZoomIn,
 } satisfies Record<string, LucideIcon>
 
 export type IconName = keyof typeof ICONS
