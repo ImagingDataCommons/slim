@@ -15,8 +15,10 @@ const APP = {
   homepage: 'https://github.com/ImagingDataCommons/slim',
 }
 
+const CONFIG = { mode: 'dark', servers: [{ id: 'local', url: '/dicomweb' }] }
+
 const RUNTIME: RuntimeInfo = {
-  config: { mode: 'dark', servers: [{ id: 'local', url: '/dicomweb' }] },
+  config: CONFIG,
   configName: 'test',
   slimCommit: 'abcdef1234567',
   dmvVersion: '0.48.0',
@@ -131,7 +133,7 @@ describe('PreferencesDialog', () => {
   ): void => {
     renderDialog(tab, vi.fn(), false, {
       ...RUNTIME,
-      config: { ...RUNTIME.config, ...config },
+      config: { ...CONFIG, ...config },
     })
   }
 
