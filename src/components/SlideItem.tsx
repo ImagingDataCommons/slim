@@ -1,12 +1,12 @@
-import { Typography } from 'antd'
-// skipcq: JS-C1003
+/** skipcq: JS-C1003 */
 import * as dmv from 'dicom-microscopy-viewer'
-import React from 'react'
-import { FaSpinner } from 'react-icons/fa'
+import type React from 'react'
+import { memo, useEffect, useRef } from 'react'
 
 import type DicomWebManager from '../DicomWebManager'
 import type { Slide } from '../data/slides'
 import { StorageClasses } from '../data/uids'
+import { cn } from '../lib/utils'
 import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from '../services/NotificationMiddleware'
@@ -15,207 +15,267 @@ import {
   computeOverviewPreviewResizeFactor,
   SLIDE_PREVIEW_HEIGHT_PX,
 } from '../utils/computeOverviewPreviewResizeFactor'
-import Description from './Description'
+import { logger } from '../utils/logger'
+import { sizeOverviewStage } from '../utils/overviewStage'
+import {
+  getMagnification,
+  getMagnificationSource,
+  getSlideDisplayId,
+  getSlideDisplayIdSource,
+  getSlideStainInfo,
+  getSlideStainInfoSource,
+} from '../utils/slideDisplay'
+import { AttributeTooltip } from './ui/attribute-tooltip'
 import ValidationWarning from './ValidationWarning'
 
-interface SlideItemProps {
+export interface SlideItemProps {
   clients: { [key: string]: DicomWebManager }
   slide: Slide
-  /** When true, parent is a native button — omit hoverable Card styling. */
-  disableCardHover?: boolean
+  isSelected?: boolean
+  onSelect: ({ seriesInstanceUID }: { seriesInstanceUID: string }) => void
 }
 
-interface SlideItemState {
-  isLoading: boolean
+/** Runs `step`, handing anything it throws to `recover` */
+function runOrRecover(
+  step: () => void,
+  recover: (error: unknown) => void,
+): void {
+  try {
+    step()
+  } catch (error: unknown) {
+    recover(error)
+  }
+}
+
+/** Device pixels per CSS pixel, at least 1 */
+function pixelRatio(): number {
+  return Math.max(1, window.devicePixelRatio || 1)
 }
 
 /**
- * React component representing a DICOM Series Information Entity that displays
- * common series-level attributes of contained DICOM Slide Microscopy images
- * as well as the OVERVIEW image (if available).
- * When selected a Slide Viewer instance is created for the display of the
- * contained images.
+ * Renders a DMV overview of `metadata` into the returned ref once the
+ * container has a size. The thumbnail lives in a panel that may be
+ * `display: none` at mount, so mounting waits for the ResizeObserver.
  */
-class SlideItem extends React.Component<SlideItemProps, SlideItemState> {
-  state = { isLoading: false }
+function useOverviewViewer(
+  client: DicomWebManager | undefined,
+  metadata: dmv.metadata.VLWholeSlideMicroscopyImage | undefined,
+): React.RefObject<HTMLSpanElement | null> {
+  const containerRef = useRef<HTMLSpanElement>(null)
 
-  private readonly overviewViewportRef = React.createRef<HTMLDivElement>()
-
-  private overviewViewer?: dmv.viewer.OverviewImageViewer
-
-  private overviewResizeObserver?: ResizeObserver
-
-  private mountFrameId: number | undefined
-
-  private isMountAborted = false
-
-  constructor(props: SlideItemProps) {
-    super(props)
-    this.overviewViewer = undefined
-  }
-
-  componentDidMount(): void {
-    this.isMountAborted = false
-    this.setState({ isLoading: true })
-    this.scheduleOverviewViewerMount()
-    this.setState({ isLoading: false })
-  }
-
-  componentWillUnmount(): void {
-    this.isMountAborted = true
-    if (this.mountFrameId !== undefined) {
-      cancelAnimationFrame(this.mountFrameId)
-      this.mountFrameId = undefined
-    }
-    this.overviewResizeObserver?.disconnect()
-    this.overviewResizeObserver = undefined
-    this.overviewViewer?.cleanup()
-    this.overviewViewer = undefined
-  }
-
-  /**
-   * Wait until the preview tile has non-zero layout, then mount the overview
-   * viewer with a resize factor that matches container pixels to matrix extent.
-   */
-  private scheduleOverviewViewerMount(): void {
-    const tryMount = (): void => {
-      this.mountFrameId = undefined
-      if (this.isMountAborted) {
-        return
-      }
-      const container = this.overviewViewportRef.current
-      if (container == null) {
-        return
-      }
-      const { clientWidth, clientHeight } = container
-      if (clientWidth <= 0 || clientHeight <= 0) {
-        this.mountFrameId = requestAnimationFrame(tryMount)
-        return
-      }
-      this.mountOverviewViewer(container)
-    }
-    this.mountFrameId = requestAnimationFrame(tryMount)
-  }
-
-  private mountOverviewViewer(container: HTMLDivElement): void {
-    if (this.isMountAborted) {
-      return
-    }
-    /** Use OVERVIEW if available, otherwise fall back to THUMBNAIL */
-    const previewImages =
-      this.props.slide.overviewImages.length > 0
-        ? this.props.slide.overviewImages
-        : this.props.slide.thumbnailImages
-
-    if (previewImages.length === 0) {
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null || metadata === undefined || client === undefined) {
       return
     }
 
-    const metadata = previewImages[0]
-    container.innerHTML = ''
-    const imageType =
-      this.props.slide.overviewImages.length > 0 ? 'OVERVIEW' : 'THUMBNAIL'
-    console.info(
-      `instantiate viewer for ${imageType} image of slide ` +
-        `"${metadata.ContainerIdentifier}"`,
-    )
+    let viewer: dmv.viewer.OverviewImageViewer | undefined
+    let stage: HTMLDivElement | undefined
+    let resizeFrame: number | undefined
+    let observer: ResizeObserver | undefined
 
-    const resizeFactor = computeOverviewPreviewResizeFactor(
-      metadata,
-      container.clientWidth,
-      container.clientHeight,
-    )
-
-    this.overviewViewer?.cleanup()
-    this.overviewViewer = new dmv.viewer.OverviewImageViewer({
-      client:
-        this.props.clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE],
-      disableInteractions: true,
-      metadata,
-      resizeFactor,
-      errorInterceptor: (error: CustomError) => {
-        NotificationMiddleware.onError(NotificationMiddlewareContext.DMV, error)
-      },
-    })
-    this.overviewViewer.render({ container })
-
-    requestAnimationFrame(() => {
-      this.overviewViewer?.resize()
-    })
-
-    this.overviewResizeObserver?.disconnect()
-    this.overviewResizeObserver = new ResizeObserver(() => {
-      this.overviewViewer?.resize()
-    })
-    this.overviewResizeObserver.observe(container)
-  }
-
-  render(): React.ReactNode {
-    if (this.overviewViewer !== undefined) {
-      this.overviewViewer.resize()
+    const disposeViewer = (): void => {
+      runOrRecover(
+        () => viewer?.cleanup(),
+        (error) => {
+          logger.error('overview thumbnail could not be cleaned up', error)
+        },
+      )
+      viewer = undefined
     }
 
-    const attributes = []
-    const description = this.props.slide.description
-    attributes.push({
-      name: 'Description',
-      value:
-        description !== null && description !== undefined && description !== ''
-          ? description
-          : '\u2014',
-    })
-
-    if (this.state.isLoading) {
-      return <FaSpinner />
+    /**
+     * A slide whose overview cannot be shown keeps an empty thumbnail
+     * instead of throwing, and retrying, on every resize
+     */
+    const giveUp = (error: unknown): void => {
+      logger.error('overview thumbnail could not be shown', error)
+      observer?.disconnect()
+      disposeViewer()
+      container.innerHTML = ''
     }
 
-    return (
-      <Description
-        header={this.props.slide.containerIdentifier}
-        attributes={attributes}
-        selectable={this.props.disableCardHover !== true}
-      >
-        <div style={{ position: 'relative', height: SLIDE_PREVIEW_HEIGHT_PX }}>
-          {this.props.slide.overviewImages.length > 0 ||
-          this.props.slide.thumbnailImages.length > 0 ? (
-            <div ref={this.overviewViewportRef} style={{ height: '100%' }} />
-          ) : (
-            <div
-              style={{
-                height: '100%',
-                textAlign: 'center',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.5rem',
-                fontWeight: 300,
-                color: '#8F9BA8',
-                letterSpacing: '0.1em',
-              }}
-            >
-              SM
-            </div>
-          )}
-          <ValidationWarning slide={this.props.slide} />
-        </div>
-        {this.props.slide.seriesDescription !== undefined &&
-        this.props.slide.seriesDescription !== null &&
-        this.props.slide.seriesDescription !== '' ? (
-          <Typography.Text
-            type="secondary"
-            style={{
-              display: 'block',
-              marginTop: 4,
-              fontSize: '0.75rem',
-              lineHeight: 1.2,
-            }}
-          >
-            {this.props.slide.seriesDescription}
-          </Typography.Text>
-        ) : null}
-      </Description>
-    )
-  }
+    const mount = (): void => {
+      container.innerHTML = ''
+      stage = document.createElement('div')
+      stage.style.position = 'absolute'
+      stage.style.top = '0'
+      stage.style.left = '0'
+      stage.style.transformOrigin = '0 0'
+      sizeOverviewStage(stage, container)
+      container.appendChild(stage)
+      viewer = new dmv.viewer.OverviewImageViewer({
+        client,
+        disableInteractions: true,
+        metadata,
+        /**
+         * Sized for the visible box at the screen's pixel density, not the
+         * enlarged stage: the fit depends only on the image's aspect ratio
+         */
+        resizeFactor: computeOverviewPreviewResizeFactor(
+          metadata,
+          Math.round(container.clientWidth * pixelRatio()),
+          Math.round(container.clientHeight * pixelRatio()),
+        ),
+        errorInterceptor: (error: CustomError) => {
+          NotificationMiddleware.onError(
+            NotificationMiddlewareContext.DMV,
+            error,
+          )
+        },
+      })
+      viewer.render({ container: stage })
+      resizeFrame = requestAnimationFrame(() => {
+        runOrRecover(() => viewer?.resize(), giveUp)
+      })
+    }
+
+    observer = new ResizeObserver(() => {
+      runOrRecover(() => {
+        if (viewer !== undefined && stage !== undefined) {
+          /** Render again so the slide is refitted to the new size */
+          if (!sizeOverviewStage(stage, container)) return
+          viewer.resize()
+          viewer.render({ container: stage })
+        } else if (container.clientWidth > 0 && container.clientHeight > 0) {
+          mount()
+        }
+      }, giveUp)
+    })
+    observer.observe(container)
+
+    return () => {
+      observer?.disconnect()
+      if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame)
+      disposeViewer()
+    }
+  }, [client, metadata])
+
+  return containerRef
 }
 
-export default SlideItem
+/**
+ * A detail of the slide with a tooltip naming the DICOM attribute it came
+ * from, above the full value
+ */
+function SlideDetail({
+  value,
+  source,
+  className,
+  children,
+}: {
+  value: string
+  /** DICOM attribute the value came from, if known */
+  source: string | undefined
+  className: string
+  children: React.ReactNode
+}): React.ReactElement {
+  return (
+    <AttributeTooltip
+      attributes={source === undefined ? [] : [source]}
+      value={value}
+    >
+      <span className={className}>{children}</span>
+    </AttributeTooltip>
+  )
+}
+
+/** Slide card with an overview thumbnail, stain and magnification. */
+function SlideItem({
+  clients,
+  slide,
+  isSelected = false,
+  onSelect,
+}: SlideItemProps): React.ReactElement {
+  const previewImages =
+    slide.overviewImages.length > 0
+      ? slide.overviewImages
+      : slide.thumbnailImages
+  const thumbnailRef = useOverviewViewer(
+    clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE],
+    previewImages[0],
+  )
+  const stainInfo = getSlideStainInfo(slide)
+  const magnification = getMagnification(slide)
+  const slideId = getSlideDisplayId(slide)
+  const slideIdSource = getSlideDisplayIdSource(slide)
+  const stainInfoSource = getSlideStainInfoSource(slide)
+  const hasPreview = previewImages.length > 0
+
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        onSelect({ seriesInstanceUID: slide.seriesInstanceUIDs[0] })
+      }
+      aria-pressed={isSelected}
+      className={cn(
+        'flex w-full flex-col gap-2 rounded-card border p-2 text-left transition-colors hover:border-line-hover',
+        isSelected
+          ? 'border-primary bg-selected shadow-selected-ring'
+          : 'border-line bg-panel',
+      )}
+    >
+      {/**
+       * The preview spans the card so wide slides fit whole instead of
+       * being cropped to a square; the details sit underneath
+       */}
+      <span
+        className="flex w-full flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-viewport"
+        style={{ height: SLIDE_PREVIEW_HEIGHT_PX }}
+      >
+        {hasPreview ? (
+          <span
+            ref={thumbnailRef}
+            className="pointer-events-none relative block h-full w-full overflow-hidden"
+          />
+        ) : (
+          <span className="font-mono text-[10.5px] font-medium text-ink-faint">
+            SM
+          </span>
+        )}
+      </span>
+
+      <span className="flex min-w-0 flex-col gap-[3px] px-0.5">
+        <span className="flex items-center gap-1.5 text-13 font-semibold text-ink">
+          <SlideDetail
+            value={slideId}
+            source={slideIdSource}
+            className="truncate"
+          >
+            {slideId}
+          </SlideDetail>
+          <ValidationWarning slide={slide} size={15} interactive={false} />
+        </span>
+        {(stainInfo !== '' || magnification !== '') && (
+          /**
+           * The stain takes the room left and is cut short with an ellipsis;
+           * the magnification keeps the right edge
+           */
+          <span className="flex min-w-0 items-center gap-1.5">
+            {stainInfo !== '' && (
+              <SlideDetail
+                value={stainInfo}
+                source={stainInfoSource}
+                className="min-w-0 flex-1 truncate text-12 text-ink-secondary"
+              >
+                {stainInfo}
+              </SlideDetail>
+            )}
+            {magnification !== '' && (
+              <SlideDetail
+                value={magnification}
+                source={getMagnificationSource(slide)}
+                className="ml-auto flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
+              >
+                {magnification}
+              </SlideDetail>
+            )}
+          </span>
+        )}
+      </span>
+    </button>
+  )
+}
+
+export default memo(SlideItem)

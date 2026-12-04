@@ -1,8 +1,8 @@
-// skipcq: JS-C1003
+/** skipcq: JS-C1003 */
 
-// skipcq: JS-C1003
+/** skipcq: JS-C1003 */
 import * as dcmjs from 'dcmjs'
-// skipcq: JS-C1003
+/** skipcq: JS-C1003 */
 import * as dmv from 'dicom-microscopy-viewer'
 import * as dwc from 'dicomweb-client'
 
@@ -33,6 +33,16 @@ const { naturalizeDataset } = dcmjs.data.DicomMetaDictionary
  */
 type AuthorizationMode = 'always' | 'never' | 'auto'
 
+/** Series and instance search against a single store */
+export interface StoreSearchClient {
+  searchForSeries: (
+    options: dwc.api.SearchForSeriesOptions,
+  ) => Promise<dwc.api.Series[]>
+  searchForInstances: (
+    options: dwc.api.SearchForInstancesOptions,
+  ) => Promise<dwc.api.Instance[]>
+}
+
 interface Store {
   id: string
   read: boolean
@@ -48,6 +58,10 @@ interface Store {
   authRefusalReported: boolean
   client: dwc.api.DICOMwebClient
   settings: ServerSettings
+  /** False for a default server left blank until the user picks one */
+  hasServiceUrl: boolean
+  /** Set once a non-DICOM search answer was reported, to report it once */
+  nonDicomAnswerReported: boolean
 }
 
 /**
@@ -80,6 +94,103 @@ const getErrorStatus = (error: unknown): number | undefined => {
   return typeof status === 'number' ? status : undefined
 }
 
+/**
+ * Whether a server refused a request that we deliberately sent without
+ * credentials.
+ *
+ * This is distinct from a 401 against a credentialed store, which means the
+ * token expired. These must not be conflated: the application responds to the
+ * latter by renewing the session, up to an interactive redirect to the
+ * identity provider. Doing that here would drag the user through a sign-in
+ * they may have just declined, and could not help anyway — the request failed
+ * because the credential was withheld, not because it was stale.
+ */
+const isAnonymousChallenge = (store: Store, error: unknown): boolean => {
+  const status = getErrorStatus(error)
+  return (
+    status !== undefined &&
+    AUTH_CHALLENGE_STATUSES.has(status) &&
+    store.authMode !== 'always' &&
+    (wasSentAnonymously(error) ?? !store.authGranted)
+  )
+}
+
+/** Requests that went out without credentials, tagged as they are sent */
+const anonymousRequests = new WeakSet<object>()
+
+/**
+ * Request hook recording whether a request carries credentials. A 401 is
+ * judged by the request that got it: one sent before a sibling request won
+ * the token is still an anonymous challenge, not an expired token.
+ */
+const tagAnonymousRequest = (
+  request: XMLHttpRequest,
+  metadata: { headers?: Record<string, string> },
+): XMLHttpRequest => {
+  const carriesCredentials = Object.keys(metadata.headers ?? {}).some((name) =>
+    AUTH_HEADER_NAMES.has(name.toLowerCase()),
+  )
+  if (!carriesCredentials) anonymousRequests.add(request)
+  return request
+}
+
+/**
+ * Requests of a probe (see `probeStudySearch`). The user did not ask for
+ * them, so their failures are only the failed-search report's to judge.
+ */
+const probeRequests = new WeakSet<object>()
+/** True while a probe's search builds its request, which is synchronous */
+let isSendingProbe = false
+
+/**
+ * Request hook tagging the request a probe sends. dicomweb-client drops
+ * every hook of a client unless each declares both parameters, so
+ * `_metadata` must stay even though it is not used.
+ */
+const tagProbeRequest = (
+  request: XMLHttpRequest,
+  _metadata: unknown,
+): XMLHttpRequest => {
+  if (isSendingProbe) probeRequests.add(request)
+  return request
+}
+
+/** Whether a failed request was a probe's */
+const isProbeError = (error: unknown): boolean => {
+  const request = (error as { request?: unknown } | null)?.request
+  return typeof request === 'object' && request !== null
+    ? probeRequests.has(request)
+    : false
+}
+
+/** Whether the failed request carried no credentials, when that is known */
+const wasSentAnonymously = (error: unknown): boolean | undefined => {
+  const request = (error as { request?: unknown } | null)?.request
+  if (typeof request !== 'object' || request === null) return undefined
+  return anonymousRequests.has(request)
+}
+
+/**
+ * Tell the user their token was withheld from a server that wants it, once
+ * per store. Reported directly rather than through the DICOMweb error
+ * handler, which would treat the 401 as an expired session and start a
+ * pointless re-authentication.
+ */
+const reportWithheldAuthorization = (store: Store): void => {
+  if (store.authRefusalReported) {
+    return
+  }
+  store.authRefusalReported = true
+  NotificationMiddleware.onError(
+    NotificationMiddlewareContext.DICOMWEB,
+    new CustomError(
+      errorTypes.COMMUNICATION,
+      `The DICOMweb server at ${store.origin} requires sign-in, but your ` +
+        'access token was not sent to it.',
+    ),
+  )
+}
+
 /** DICOM JSON tag keys used for cross-store deduplication of search results. */
 const STUDY_INSTANCE_UID_TAG = '0020000D'
 const SERIES_INSTANCE_UID_TAG = '0020000E'
@@ -106,13 +217,163 @@ const buildDedupKey = (
 ): string => {
   const parts: string[] = []
   for (const tag of tags) {
-    const v = getDicomTagValue(obj, tag)
-    if (v === undefined) {
+    const value = getDicomTagValue(obj, tag)
+    if (value === undefined) {
       return JSON.stringify(obj)
     }
-    parts.push(v)
+    parts.push(value)
   }
   return parts.join('|')
+}
+
+/**
+ * Stores a request may go to. One without a URL yet (a default server left
+ * blank for server selection) would send it to Slim's own origin.
+ */
+const readableStores = (stores: readonly Store[]): Store[] =>
+  stores.filter((store) => store.read && store.hasServiceUrl)
+
+/**
+ * A search answer as rows. A non-DICOM answer (e.g. an HTML login page or a
+ * wrong path) reads as no rows and is reported once per store, by name, so
+ * the Debug panel says why that server matched nothing.
+ */
+const searchRows = <T>(store: Store, items: unknown): T[] => {
+  if (Array.isArray(items)) return items as T[]
+  if (!store.nonDicomAnswerReported) {
+    store.nonDicomAnswerReported = true
+    console.warn(
+      `The DICOMweb server "${store.id}" (${store.origin}) answered a ` +
+        'search with something other than DICOM JSON; treating it as no ' +
+        'matches',
+    )
+  }
+  return []
+}
+
+/**
+ * Failures already reported, per configured server, by kind (an HTTP status,
+ * or "unreachable"). Keyed by the configured settings, which every storage
+ * class's manager shares, so one wrong server is reported once rather than
+ * once per storage class, while a different failure later is still reported.
+ */
+const reportedSearchFailures = new WeakMap<ServerSettings, Set<string>>()
+
+/** Searches the store as a whole, to tell a wrong URL from a missing study */
+type SearchProbe = (store: Store) => Promise<unknown>
+
+/**
+ * One study from the store, unscoped: answers on a server that only lacks
+ * the study a scoped search asked for, and fails on a wrong URL. Sent as the
+ * store's client stands, without asking for authorization, since the user
+ * did not ask for it.
+ */
+const probeStudySearch: SearchProbe = async (store) => {
+  /** The client builds and sends the request before it returns */
+  isSendingProbe = true
+  let search: Promise<unknown>
+  try {
+    search = store.client.searchForStudies({ queryParams: { limit: 1 } })
+  } finally {
+    isSendingProbe = false
+  }
+  return await search
+}
+
+/** How long a probe's answer stands before the server is probed again */
+const PROBE_ANSWER_MS = 5 * 60 * 1000
+
+/**
+ * Per server, whether it answers a plain study search: on one that does, a
+ * 404 from a search scoped to one study only means it does not hold that
+ * study. Probes in flight are shared, and an answer is reused for a while
+ * only, so a server that later breaks is reported.
+ */
+const serverProbes = new WeakMap<
+  ServerSettings,
+  { answers: Promise<boolean>; startedAt: number }
+>()
+
+/**
+ * Whether the server answers at this URL. Any response that is not a 404 or
+ * a server error counts: a refused or rejected probe (401, 403, 400 for a
+ * query parameter it does not take) still comes from a DICOMweb server.
+ */
+const serverAnswers = async (
+  store: Store,
+  probe: SearchProbe,
+): Promise<boolean> => {
+  const known = serverProbes.get(store.settings)
+  if (known !== undefined && Date.now() - known.startedAt < PROBE_ANSWER_MS) {
+    return await known.answers
+  }
+  const answers = probe(store).then(
+    () => true,
+    (error: unknown) => {
+      const status = (error as { status?: unknown } | null)?.status
+      return (
+        typeof status === 'number' &&
+        status > 0 &&
+        status !== 404 &&
+        status < 500
+      )
+    },
+  )
+  serverProbes.set(store.settings, { answers, startedAt: Date.now() })
+  return await answers
+}
+
+/**
+ * Tell the user that a store failed a search the other stores answered, once
+ * per configured server and kind of failure. Searches only fail on a wrong
+ * URL or an unreachable server (no matches is a 200), so without this a
+ * mistyped `gcp=` store would silently show nothing. Authorization failures
+ * are left to the sign-in handling, and HTTP 500 to the server error notice
+ * the app's DICOMweb error handler gives.
+ *
+ * Some servers answer a search scoped to a study they do not hold with 404,
+ * so with `probe` a 404 is reported only when the store fails a plain study
+ * search too. A wrong path on a server without CORS headers on its errors
+ * gives no status at all, as does a network failure; both are reported as
+ * not reached.
+ */
+const reportFailedSearch = async (
+  store: Store,
+  error: unknown,
+  probe?: SearchProbe,
+): Promise<void> => {
+  const status = (error as { status?: unknown } | null)?.status
+  if (status === 401 || status === 403) return
+  /** The app's DICOMweb error handler already gives a notice for a 500 */
+  if (status === 500) return
+  if (
+    status === 404 &&
+    probe !== undefined &&
+    (await serverAnswers(store, probe))
+  ) {
+    return
+  }
+  const hasStatus = typeof status === 'number' && status > 0
+  const kind = hasStatus ? String(status) : 'unreachable'
+  let kinds = reportedSearchFailures.get(store.settings)
+  if (kinds === undefined) {
+    kinds = new Set()
+    reportedSearchFailures.set(store.settings, kinds)
+  }
+  if (kinds.has(kind)) return
+  kinds.add(kind)
+  const server =
+    `The DICOMweb server "${store.id}" at ` +
+    `${store.settings.url ?? store.origin}`
+  const message = hasStatus
+    ? `${server} could not be searched (HTTP ${String(status)}), so its ` +
+      'data is not shown. Check its URL.'
+    : `${server} could not be reached or searched, so its data is not ` +
+      'shown. Check its URL and the network connection.'
+  NotificationMiddleware.onError(
+    NotificationMiddlewareContext.DICOMWEB,
+    new CustomError(errorTypes.COMMUNICATION, message),
+  )
 }
 
 /**
@@ -132,21 +393,29 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
   stores: Store[],
   dedupTags: readonly string[],
   call: (store: Store) => Promise<T[]>,
+  {
+    onStoreRows,
+    probe,
+  }: {
+    /** Called with each store's rows, in configured store order */
+    onStoreRows?: (store: Store, rows: T[]) => void
+    /** For searches scoped to a study: checks a store whose search got 404 */
+    probe?: SearchProbe
+  } = {},
 ): Promise<T[]> => {
-  const readable = stores.filter((s) => s.read)
+  const readable = readableStores(stores)
   if (readable.length === 0) {
     return []
   }
-  let lastError: unknown
-  let failureCount = 0
+  /** Errors of the stores that failed, in the order they failed */
+  const failures = new Map<Store, unknown>()
   const results = await Promise.all(
     readable.map(async (store) => {
       try {
         return await call(store)
       } catch (error: unknown) {
-        lastError = error
-        failureCount += 1
-        if (process.env.NODE_ENV === 'development') {
+        failures.set(store, error)
+        if (import.meta.env.MODE === 'development') {
           console.warn(
             `search against store "${store.id}" failed; ` +
               'continuing with the remaining stores',
@@ -157,14 +426,21 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
       }
     }),
   )
-  if (failureCount === readable.length) {
-    throw lastError
+  if (failures.size === readable.length) {
+    throw [...failures.values()].at(-1)
+  }
+  for (const [store, error] of failures) {
+    reportFailedSearch(store, error, probe).catch((reportError: unknown) => {
+      console.error('failed to report a failed search:', reportError)
+    })
   }
 
   const merged: T[] = []
   const seen = new Set<string>()
-  for (const items of results) {
-    for (const item of items) {
+  for (const [index, answer] of results.entries()) {
+    const rows = searchRows<T>(readable[index], answer)
+    onStoreRows?.(readable[index], rows)
+    for (const item of rows) {
       const key = buildDedupKey(item, dedupTags)
       if (!seen.has(key)) {
         seen.add(key)
@@ -187,7 +463,7 @@ const retrieveWithFallback = async <T>(
   stores: Store[],
   call: (store: Store) => Promise<T>,
 ): Promise<T> => {
-  const readable = stores.filter((s) => s.read)
+  const readable = readableStores(stores)
   if (readable.length === 0) {
     throw new CustomError(
       errorTypes.COMMUNICATION,
@@ -200,7 +476,7 @@ const retrieveWithFallback = async <T>(
       return await call(store)
     } catch (error: unknown) {
       lastError = error
-      if (process.env.NODE_ENV === 'development') {
+      if (import.meta.env.MODE === 'development') {
         console.debug(
           `retrieve against store "${store.id}" failed; ` +
             'falling back to the next configured store',
@@ -215,10 +491,43 @@ const retrieveWithFallback = async <T>(
 }
 
 /**
- * Cache mapping series UIDs to the store that successfully served them.
- * Keyed by "studyInstanceUID/seriesInstanceUID".
+ * Maps "studyInstanceUID/seriesInstanceUID" to the configured server that
+ * has the series. Shared by every manager: each storage class has its own
+ * manager over the same servers, and the one that searched for a series is
+ * often not the one that retrieves it (SEG metadata is searched through the
+ * Segmentation manager, LABELMAP frames are retrieved through the Labelmap
+ * Segmentation one). Keyed by the server settings those managers share.
  */
-const seriesStoreCache = new Map<string, Store>()
+const seriesServers = new Map<string, ServerSettings>()
+
+/** Series remembered at most; the least recently found is forgotten first */
+const SERIES_SERVERS_LIMIT = 10_000
+
+/** Remember the server of a series, most recent last */
+const rememberSeriesServer = (
+  cacheKey: string,
+  settings: ServerSettings,
+): void => {
+  seriesServers.delete(cacheKey)
+  seriesServers.set(cacheKey, settings)
+  while (seriesServers.size > SERIES_SERVERS_LIMIT) {
+    const oldest = seriesServers.keys().next().value
+    if (oldest === undefined) break
+    seriesServers.delete(oldest)
+  }
+}
+
+/** This manager's store for the server remembered for a series */
+const rememberedStore = (
+  readable: readonly Store[],
+  cacheKey: string | undefined,
+): Store | undefined => {
+  if (cacheKey == null) return undefined
+  const settings = seriesServers.get(cacheKey)
+  return settings === undefined
+    ? undefined
+    : readable.find((store) => store.settings === settings)
+}
 
 /**
  * Build the cache key for a series.
@@ -240,7 +549,7 @@ const retrieveWithCachedFallback = async <T>(
   call: (store: Store) => Promise<T>,
   cacheKey?: string,
 ): Promise<T> => {
-  const readable = stores.filter((s) => s.read)
+  const readable = readableStores(stores)
   if (readable.length === 0) {
     throw new CustomError(
       errorTypes.COMMUNICATION,
@@ -250,8 +559,8 @@ const retrieveWithCachedFallback = async <T>(
 
   /** Reorder stores to try the cached one first if available. */
   let orderedStores = readable
-  const cachedStore = cacheKey != null ? seriesStoreCache.get(cacheKey) : null
-  if (cachedStore != null && readable.includes(cachedStore)) {
+  const cachedStore = rememberedStore(readable, cacheKey)
+  if (cachedStore !== undefined) {
     orderedStores = [cachedStore, ...readable.filter((s) => s !== cachedStore)]
   }
 
@@ -261,12 +570,12 @@ const retrieveWithCachedFallback = async <T>(
       const result = await call(store)
       /** Cache the successful store for future requests to this series. */
       if (cacheKey != null) {
-        seriesStoreCache.set(cacheKey, store)
+        rememberSeriesServer(cacheKey, store.settings)
       }
       return result
     } catch (error: unknown) {
       lastError = error
-      if (process.env.NODE_ENV === 'development') {
+      if (import.meta.env.MODE === 'development') {
         console.debug(
           `retrieve against store "${store.id}" failed; ` +
             'falling back to the next configured store',
@@ -311,7 +620,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
       this.handleError = onError
     } else {
       this.handleError = (error, serverSettings) => {
-        if (process.env.NODE_ENV === 'development') {
+        if (import.meta.env.MODE === 'development') {
           console.error(error, serverSettings)
         }
       }
@@ -347,16 +656,9 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
       } else if (serverSettings.path !== undefined) {
         serviceUrl = joinUrl(serverSettings.path, baseUri)
       } else {
-        NotificationMiddleware.onError(
-          NotificationMiddlewareContext.SLIM,
-          new CustomError(
-            errorTypes.COMMUNICATION,
-            'Either path or full URL needs to be configured for server.',
-          ),
-        )
         throw new CustomError(
           errorTypes.COMMUNICATION,
-          'Either path or full URL needs to be configured for server.',
+          `The DICOMweb server "${serverSettings.id}" needs a "url" or a "path".`,
         )
       }
 
@@ -393,15 +695,21 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
         }
       }
 
-      if (serverSettings.retry !== undefined) {
-        clientSettings.requestHooks = [getXHRRetryHook(serverSettings.retry)]
-      }
+      clientSettings.requestHooks = [
+        ...(serverSettings.retry !== undefined
+          ? [getXHRRetryHook(serverSettings.retry)]
+          : []),
+        tagAnonymousRequest,
+        tagProbeRequest,
+      ]
 
       clientSettings.errorInterceptor = (
         error: dwc.api.DICOMwebClientError,
       ) => {
+        /** A probe's failure is judged by the failed-search report alone */
+        if (isProbeError(error)) return
         const store = this.stores[storeIndex]
-        if (store !== undefined && this.isAnonymousChallenge(store, error)) {
+        if (store !== undefined && isAnonymousChallenge(store, error)) {
           /**
            * The store was queried anonymously and the server asked for
            * credentials. `callStore` owns this case: it escalates if it can and
@@ -432,6 +740,8 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
         authRefusalReported: false,
         client: new dwc.api.DICOMwebClient(clientSettings),
         settings: serverSettings,
+        hasServiceUrl: serviceUrl.trim() !== '',
+        nonDicomAnswerReported: false,
       })
     })
   }
@@ -477,59 +787,14 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
   }
 
   /**
-   * Whether a server refused a request that we deliberately sent without
-   * credentials.
-   *
-   * This is distinct from a 401 against a credentialed store, which means the
-   * token expired. These must not be conflated: the application responds to the
-   * latter by renewing the session, up to an interactive redirect to the
-   * identity provider. Doing that here would drag the user through a sign-in
-   * they may have just declined, and could not help anyway — the request failed
-   * because the credential was withheld, not because it was stale.
-   */
-  private readonly isAnonymousChallenge = (
-    store: Store,
-    error: unknown,
-  ): boolean => {
-    const status = getErrorStatus(error)
-    return (
-      status !== undefined &&
-      AUTH_CHALLENGE_STATUSES.has(status) &&
-      store.authMode !== 'always' &&
-      !store.authGranted
-    )
-  }
-
-  /**
-   * Whether such a challenge can still be escalated from, i.e. the store is
-   * negotiating, has not already been refused, and a policy exists to ask.
+   * Whether an anonymous challenge can still be escalated from, i.e. the store
+   * is negotiating, has not already been refused, and a policy exists to ask.
    */
   private readonly isAuthChallenge = (store: Store, error: unknown): boolean =>
-    this.isAnonymousChallenge(store, error) &&
+    isAnonymousChallenge(store, error) &&
     store.authMode === 'auto' &&
     !store.authRefused &&
     this.authorizationPolicy !== undefined
-
-  /**
-   * Tell the user their token was withheld from a server that wants it, once
-   * per store. Reported directly rather than through the DICOMweb error
-   * handler, which would treat the 401 as an expired session and start a
-   * pointless re-authentication.
-   */
-  private readonly reportWithheldAuthorization = (store: Store): void => {
-    if (store.authRefusalReported) {
-      return
-    }
-    store.authRefusalReported = true
-    NotificationMiddleware.onError(
-      NotificationMiddlewareContext.DICOMWEB,
-      new CustomError(
-        errorTypes.COMMUNICATION,
-        `The DICOMweb server at ${store.origin} requires sign-in, but your ` +
-          'access token was not sent to it.',
-      ),
-    )
-  }
 
   /**
    * Ask the policy for a token for this store's origin, collapsing concurrent
@@ -564,14 +829,21 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
     try {
       return await call(store.client)
     } catch (error: unknown) {
+      if (store.authGranted && isAnonymousChallenge(store, error)) {
+        /**
+         * Sent before a sibling request won the token for this store; send
+         * it again with the token instead of asking or renewing
+         */
+        return await call(store.client)
+      }
       if (!this.isAuthChallenge(store, error)) {
-        if (this.isAnonymousChallenge(store, error)) {
+        if (isAnonymousChallenge(store, error)) {
           /**
            * Already refused, or configured `sendAuthorization: false` against a
            * server that wants credentials. The interceptor stayed quiet, so say
            * so here.
            */
-          this.reportWithheldAuthorization(store)
+          reportWithheldAuthorization(store)
         }
         throw error
       }
@@ -579,7 +851,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
       if (authorization === undefined) {
         /** Consent refused, or no token exists to send. */
         store.authRefused = true
-        this.reportWithheldAuthorization(store)
+        reportWithheldAuthorization(store)
         throw error
       }
       store.authGranted = true
@@ -605,16 +877,16 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
    * anonymous requests. Non-credential headers propagate to every store.
    */
   updateHeaders = (fields: { [name: string]: string }): void => {
-    for (const f in fields) {
-      const isAuthHeader = AUTH_HEADER_NAMES.has(f.toLowerCase())
+    for (const [name, value] of Object.entries(fields)) {
+      const isAuthHeader = AUTH_HEADER_NAMES.has(name.toLowerCase())
       if (isAuthHeader) {
-        this.currentAuthorization = fields[f]
+        this.currentAuthorization = value
       }
       for (const store of this.stores) {
         if (isAuthHeader && !this.mayAttachAuthorization(store)) {
           continue
         }
-        store.client.headers[f] = fields[f]
+        store.client.headers[name] = value
       }
     }
   }
@@ -632,7 +904,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
   storeInstances = async (
     options: dwc.api.StoreInstancesOptions,
   ): Promise<void> => {
-    const writable = this.stores.find((s) => s.write)
+    const writable = this.stores.find((s) => s.write && s.hasServiceUrl)
     if (writable === undefined) {
       return await Promise.reject(new Error('Store is not writable.'))
     }
@@ -660,9 +932,49 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
     return merged as unknown as dwc.api.Study[]
   }
 
+  private readonly storeSearchClientCache = new WeakMap<
+    Store,
+    StoreSearchClient
+  >()
+
+  /**
+   * One search client per readable store, for callers that page each store
+   * on its own (a shared QIDO offset is only right for one store). Clients
+   * are stable, so per-server state can be keyed on them.
+   */
+  storeSearchClients = (): StoreSearchClient[] =>
+    readableStores(this.stores).map((store) => {
+      let client = this.storeSearchClientCache.get(store)
+      if (client === undefined) {
+        client = {
+          searchForSeries: async (options) =>
+            searchRows<dwc.api.Series>(
+              store,
+              await this.callStore(
+                store,
+                async (storeClient) =>
+                  await storeClient.searchForSeries(options),
+              ),
+            ),
+          searchForInstances: async (options) =>
+            searchRows<dwc.api.Instance>(
+              store,
+              await this.callStore(
+                store,
+                async (storeClient) =>
+                  await storeClient.searchForInstances(options),
+              ),
+            ),
+        }
+        this.storeSearchClientCache.set(store, client)
+      }
+      return client
+    })
+
   searchForSeries = async (
     options: dwc.api.SearchForSeriesOptions,
   ): Promise<dwc.api.Series[]> => {
+    const readable = readableStores(this.stores)
     const merged = await searchAcrossStores(
       this.stores,
       [STUDY_INSTANCE_UID_TAG, SERIES_INSTANCE_UID_TAG],
@@ -674,6 +986,44 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
               options,
             )) as unknown as DicomJsonObject[],
         ),
+      {
+        /**
+         * Remember the first configured store that has each series, so a
+         * later retrieve goes there first instead of failing on the other
+         * stores. A store already remembered (also by a retrieve that
+         * worked) is kept.
+         */
+        onStoreRows: (store, rows) => {
+          for (const row of rows) {
+            const studyInstanceUID = getDicomTagValue(
+              row,
+              STUDY_INSTANCE_UID_TAG,
+            )
+            const seriesInstanceUID = getDicomTagValue(
+              row,
+              SERIES_INSTANCE_UID_TAG,
+            )
+            if (
+              studyInstanceUID === undefined ||
+              seriesInstanceUID === undefined
+            )
+              continue
+            const cacheKey = buildSeriesCacheKey(
+              studyInstanceUID,
+              seriesInstanceUID,
+            )
+            /**
+             * Keep a server this manager has (the first configured, or one a
+             * retrieve confirmed); replace one it does not, e.g. from before a
+             * server switch.
+             */
+            if (rememberedStore(readable, cacheKey) === undefined) {
+              rememberSeriesServer(cacheKey, store.settings)
+            }
+          }
+        },
+        probe: options.studyInstanceUID != null ? probeStudySearch : undefined,
+      },
     )
     return merged as unknown as dwc.api.Series[]
   }
@@ -692,6 +1042,9 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
               options,
             )) as unknown as DicomJsonObject[],
         ),
+      {
+        probe: options.studyInstanceUID != null ? probeStudySearch : undefined,
+      },
     )
     return merged as unknown as dwc.api.Instance[]
   }
@@ -708,7 +1061,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
         ),
     )
     const naturalized = naturalizeDataset(studySummaryMetadata)
-    DicomMetadataStore.addStudy(naturalized as Record<string, unknown>)
+    DicomMetadataStore.addStudy(naturalized)
     return studySummaryMetadata
   }
 
@@ -729,10 +1082,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
       cacheKey,
     )
     const naturalized = seriesSummaryMetadata.map(naturalizeDataset)
-    DicomMetadataStore.addSeriesMetadata(
-      naturalized as Array<Record<string, unknown>>,
-      true,
-    )
+    DicomMetadataStore.addSeriesMetadata(naturalized, true)
     return seriesSummaryMetadata
   }
 
