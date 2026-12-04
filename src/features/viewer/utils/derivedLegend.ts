@@ -92,6 +92,8 @@ function mappingBounds(metadata: dmv.metadata.ParametricMap[] | undefined): {
  * Rows for Slim's in-viewport SEG/PM legend. Fractional segments and
  * parametric maps with a palette, including currently hidden overlays so the
  * legend can turn them back on (same idea as DMV's built-in legend).
+ * `segments` come from the viewer snapshot, which leaves out background
+ * segments.
  */
 export function buildDerivedLegendRows({
   segments,
@@ -116,7 +118,6 @@ export function buildDerivedLegendRows({
 
   for (const segment of segments) {
     if (segment.isAbsent) continue
-    if ((segment as { isBackground?: boolean }).isBackground === true) continue
     if (!isFractional(segmentMetadata[segment.uid])) continue
     const palette = paletteOf(segmentStyles[segment.uid])
     if (palette === undefined) continue

@@ -122,7 +122,15 @@ export default interface AppConfig {
   gcpBaseUrl?: string
   oidc?: OidcSettings
   disableWorklist?: boolean
+  /** Shorthand for `toolbarTools: ['goTo']`; ignored when `toolbarTools` is set */
   disableAnnotationTools?: boolean
+  /**
+   * Viewer toolbar buttons to show: any of 'select', 'draw', 'modify',
+   * 'translate', 'remove', 'hide', 'save', 'goTo'. Leave it out, or set it to
+   * null, for all of them. A single name is taken as a list of one, with a
+   * warning.
+   */
+  toolbarTools?: string[] | string | null
   enableServerSelection?: boolean
   /** Default theme until the user picks one: 'light', else dark */
   mode?: string

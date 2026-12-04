@@ -48,26 +48,43 @@ export interface SeriesOption {
   label: string
 }
 
+/** What is counted, in the singular and the plural */
+export interface CountUnit {
+  one: string
+  other: string
+}
+
+/** E.g. "1 segment", "4 segments" */
+export function formatCount(count: number, unit: CountUnit): string {
+  return `${String(count)} ${count === 1 ? unit.one : unit.other}`
+}
+
 /**
  * Picker options: an "all" entry followed by one entry per series, labeled
- * `<description> (<count> <unit>)`.
+ * `<description> (<count> <unit>)`. `isCounted` leaves items out of the
+ * count, e.g. segments that can never be shown.
  */
 export function buildSeriesOptions<T>({
   groups,
   allLabel,
   unit,
+  isCounted = () => true,
   describeSeries,
 }: {
   groups: ReadonlyMap<string, readonly T[]>
   allLabel: string
-  unit: string
+  unit: CountUnit
+  isCounted?: (item: T) => boolean
   describeSeries: (seriesUID: string) => string
 }): SeriesOption[] {
   return [
     { value: ALL_SERIES, label: allLabel },
     ...Array.from(groups, ([seriesUID, items]) => ({
       value: seriesUID,
-      label: `${describeSeries(seriesUID)} (${items.length} ${unit})`,
+      label: `${describeSeries(seriesUID)} (${formatCount(
+        items.filter(isCounted).length,
+        unit,
+      )})`,
     })),
   ]
 }

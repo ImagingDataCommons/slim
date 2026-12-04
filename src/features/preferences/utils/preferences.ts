@@ -1,6 +1,10 @@
 /** User preferences persisted in localStorage by the Preferences dialog. */
 
 import { readStorage, writeStorage } from '../../../utils/safeStorage'
+import {
+  sanitizeToolbarTools,
+  type ToolbarTool,
+} from '../../viewer/utils/toolbarTools'
 import { sanitizeHiddenColumnIds } from '../../worklist/utils/worklistColumns'
 
 export type MeasurementUnit = 'µm' | 'mm'
@@ -44,6 +48,11 @@ export interface UserPreferences {
    * decides the maximum set; these only hide extras within that set.
    */
   worklistHiddenColumnIds: string[]
+  /**
+   * Toolbar buttons the user turned off. They can only narrow the tools the
+   * deployment's `toolbarTools` offers, never add one it leaves out.
+   */
+  hiddenToolbarTools: ToolbarTool[]
 }
 
 type BooleanPreference = {
@@ -148,58 +157,85 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   showSlideLabel: true,
   showZoomControls: true,
   worklistHiddenColumnIds: [],
+  hiddenToolbarTools: [],
 }
 
+/** Tabs of the Preferences dialog with settings to reset */
+export type ResettableTab = 'general' | 'annotations'
+
 /**
- * Preferences owned by Preferences → Annotations. Reset restores these only;
- * General / worklist settings are left alone.
+ * Preferences each tab shows, which its Reset restores; the other tab's are
+ * left alone. The worklist's hidden columns are chosen on the worklist, so
+ * no reset touches them.
  */
-export const ANNOTATION_PREFERENCE_KEYS = [
-  'units',
-  'useFindingColors',
-  'strokeColor',
-  'markupLabelColor',
-  'markupLabelFontSize',
-  'strokeWidth',
-  'roiFill',
-  'roiFillOpacity',
-  'confirmRoiRemoval',
-] as const satisfies ReadonlyArray<keyof UserPreferences>
+export const TAB_PREFERENCE_KEYS = {
+  general: [
+    'compactRows',
+    'showOverviewMap',
+    'showViewportInfo',
+    'showSlideLabel',
+    'showZoomControls',
+    'hiddenToolbarTools',
+  ],
+  annotations: [
+    'units',
+    'useFindingColors',
+    'strokeColor',
+    'markupLabelColor',
+    'markupLabelFontSize',
+    'strokeWidth',
+    'roiFill',
+    'roiFillOpacity',
+    'confirmRoiRemoval',
+  ],
+} as const satisfies Record<ResettableTab, ReadonlyArray<keyof UserPreferences>>
 
-export type AnnotationPreferenceKey =
-  (typeof ANNOTATION_PREFERENCE_KEYS)[number]
+export function isResettableTab(tab: string): tab is ResettableTab {
+  return Object.hasOwn(TAB_PREFERENCE_KEYS, tab)
+}
 
-export type AnnotationPreferences = Pick<
-  UserPreferences,
-  AnnotationPreferenceKey
->
+/** A default value, copied when it is a list so edits cannot change it */
+function defaultValue<K extends keyof UserPreferences>(
+  key: K,
+): UserPreferences[K] {
+  const value = DEFAULT_PREFERENCES[key]
+  return (Array.isArray(value) ? [...value] : value) as UserPreferences[K]
+}
 
-/** Factory defaults for the Annotations tab. */
-export function defaultAnnotationPreferences(): AnnotationPreferences {
-  const defaults = {} as AnnotationPreferences
-  for (const key of ANNOTATION_PREFERENCE_KEYS) {
-    defaults[key] = DEFAULT_PREFERENCES[key] as never
+function isSameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((item, index) => item === b[index])
   }
-  return defaults
+  return Object.is(a, b)
 }
 
-/**
- * Replace annotation fields on a preferences object with factory defaults.
- * Other fields are unchanged.
- */
-export function withAnnotationDefaults(
+/** `preferences` with the settings of `tab` back at their defaults */
+export function withTabDefaults(
   preferences: UserPreferences,
+  tab: ResettableTab,
 ): UserPreferences {
-  return {
-    ...preferences,
-    ...defaultAnnotationPreferences(),
+  const next = { ...preferences }
+  for (const key of TAB_PREFERENCE_KEYS[tab]) {
+    Object.assign(next, { [key]: defaultValue(key) })
   }
+  return next
+}
+
+/** Whether every setting of `tab` is at its default */
+export function hasTabDefaults(
+  preferences: UserPreferences,
+  tab: ResettableTab,
+): boolean {
+  return TAB_PREFERENCE_KEYS[tab].every((key) =>
+    isSameValue(preferences[key], DEFAULT_PREFERENCES[key]),
+  )
 }
 
 function cloneDefaults(): UserPreferences {
   return {
     ...DEFAULT_PREFERENCES,
     worklistHiddenColumnIds: [...DEFAULT_PREFERENCES.worklistHiddenColumnIds],
+    hiddenToolbarTools: [...DEFAULT_PREFERENCES.hiddenToolbarTools],
   }
 }
 
@@ -256,6 +292,11 @@ export function parsePreferences(stored: string | null): UserPreferences {
     if (Array.isArray(parsed.worklistHiddenColumnIds)) {
       result.worklistHiddenColumnIds = sanitizeHiddenColumnIds(
         parsed.worklistHiddenColumnIds,
+      )
+    }
+    if (Array.isArray(parsed.hiddenToolbarTools)) {
+      result.hiddenToolbarTools = sanitizeToolbarTools(
+        parsed.hiddenToolbarTools,
       )
     }
     return result

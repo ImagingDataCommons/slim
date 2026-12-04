@@ -22,6 +22,19 @@ const AUTH_RESPONSE_PARAMS = [
   'error_description',
 ]
 
+/**
+ * The `picture` claim as a photo URL the header may load: https only, so a
+ * provider cannot point the page at an insecure or script URL.
+ */
+export const photoUrlFrom = (picture: unknown): string | undefined => {
+  if (typeof picture !== 'string') return undefined
+  try {
+    return new URL(picture).protocol === 'https:' ? picture : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export const createUser = (userData: UserData | null): User => {
   const profile = userData?.profile
   if (profile === undefined) {
@@ -44,7 +57,12 @@ export const createUser = (userData: UserData | null): User => {
     )
     return { name: undefined, email: undefined }
   }
-  return { name: profile.name, email: profile.email }
+  const picture = photoUrlFrom(profile.picture)
+  return {
+    name: profile.name,
+    email: profile.email,
+    ...(picture !== undefined && { picture }),
+  }
 }
 
 /** Full HTTP Authorization header value, e.g. "Bearer …" */

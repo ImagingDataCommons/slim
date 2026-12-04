@@ -32,13 +32,16 @@ import {
 } from '../utils/derivedLegend'
 import {
   buildSeriesOptions,
+  formatCount,
   groupBySeries,
   itemsForSeries,
   shownSeries,
 } from '../utils/groupBySeries'
 import { isShortcutEnabled } from '../utils/keyboardShortcuts'
+import type { OverlayKind } from '../utils/overlayLoading'
 import { canonicalSeriesPathname } from '../utils/routeSlide'
 import { slideAffineFromImages } from '../utils/slideCoordinates'
+import { canCreateRois } from '../utils/toolbarTools'
 import {
   INITIAL_VIEWER_INTERACTION,
   viewerInteractionReducer,
@@ -69,6 +72,15 @@ export type SlideViewerModelProps = Omit<
 
 export type SlideViewerModel = SlideViewerViewProps
 
+const SEGMENT_UNIT = { one: 'segment', other: 'segments' }
+
+/**
+ * Absent segments (listed, but in no frame) can never be shown, so counts
+ * leave them out, as the panel's "n of m visible" does
+ */
+const isShowableSegment = (segment: dmv.segment.Segment): boolean =>
+  segment.isAbsent !== true
+
 /**
  * Owns SlideViewer hook orchestration and returns data props for
  * `SlideViewerView`. Keeps this module free of JSX.
@@ -80,7 +92,7 @@ export function useSlideViewerModel({
   seriesInstanceUID,
   app,
   annotations,
-  enableAnnotationTools,
+  toolbarTools,
   preload,
   user,
   selectedPresentationStateUID,
@@ -151,7 +163,6 @@ export function useSlideViewerModel({
   const viewer = useViewerSnapshot()
   const { sessionRef, snapshot, refreshSnapshot } = viewer
 
-  const viewportLoading = useViewportLoading(sessionRef)
   const opticalPaths = useOpticalPaths(
     viewer,
     snapshot.isPaletteDisplayGammaCorrectionEnabled,
@@ -227,7 +238,7 @@ export function useSlideViewerModel({
     confirmRoiRemoval: preferences.confirmRoiRemoval,
     goToRanges: snapshot.goToRanges,
     onSave: report.onGenerate,
-    canWriteRois: enableAnnotationTools,
+    canWriteRois: canCreateRois(toolbarTools),
   })
 
   /**
@@ -308,7 +319,7 @@ export function useSlideViewerModel({
     sessionRef,
   ])
   useKeyboardShortcuts((action) => {
-    if (isShortcutEnabled(action, enableAnnotationTools)) {
+    if (isShortcutEnabled(action, toolbarTools)) {
       tools.onShortcut(action)
     }
   })
@@ -318,6 +329,14 @@ export function useSlideViewerModel({
     isGammaCorrectionEnabled: opticalPaths.displaySettings.gammaEnabled,
   })
   const parametricMaps = useParametricMaps(viewer)
+  /** Hidden overlays keep loading, but the status pill no longer waits */
+  const shownOverlayKinds = new Set<OverlayKind>()
+  if (segmentations.visibleUIDs.size > 0) shownOverlayKinds.add('segments')
+  if (parametricMaps.visibleUIDs.size > 0) shownOverlayKinds.add('maps')
+  if (annotationGroups.visibleUIDs.size > 0) {
+    shownOverlayKinds.add('annotations')
+  }
+  const viewportLoading = useViewportLoading(sessionRef, shownOverlayKinds)
   const hoveredRoiTooltipApi = useHoveredRoiTooltip({
     sessionRef,
     visibleRoiUIDs: rois.visibleRoiUIDs,
@@ -522,7 +541,10 @@ export function useSlideViewerModel({
   return {
     isFluorescence: slide.areVolumeImagesMonochrome,
     showOverviewMap: preferences.showOverviewMap,
-    cursor: viewportLoading.isLoading ? 'progress' : 'default',
+    cursor:
+      viewportLoading.isLoading || viewportLoading.isLoadingOverlays
+        ? 'progress'
+        : 'default',
     volumeViewportRef,
     labelViewportRef,
     onViewportResize,
@@ -533,7 +555,7 @@ export function useSlideViewerModel({
       onToggleLeftPanel,
       isRightPanelOpen,
       onToggleRightPanel: panelChrome.toggleRightPanel,
-      enableAnnotationTools,
+      toolbarTools,
       activeTool: deriveActiveRoiTool(interaction),
       areRoisHidden: interaction.areRoisHidden,
       onSelect: tools.onSelect,
@@ -555,6 +577,7 @@ export function useSlideViewerModel({
       showZoomControls: preferences.showZoomControls,
       showViewportInfo: preferences.showViewportInfo,
       statusLabel: viewportLoading.statusLabel,
+      overlayStatus: viewportLoading.overlayStatus,
       derivedLegend: {
         rows: derivedLegendRows,
         onVisibilityChange: onDerivedLegendVisibilityChange,
@@ -660,7 +683,7 @@ export function useSlideViewerModel({
         onReset: presentationStates.onReset,
       },
       annotations: {
-        enableAnnotationTools,
+        canCreateRois: canCreateRois(toolbarTools),
         rois: snapshot.rois,
         selectedRoiUIDs: rois.selectedRoiUIDs,
         visibleRoiUIDs: rois.visibleRoiUIDs,
@@ -676,7 +699,7 @@ export function useSlideViewerModel({
               seriesOptions: buildSeriesOptions({
                 groups: groupsBySeries,
                 allLabel: 'All',
-                unit: 'groups',
+                unit: { one: 'group', other: 'groups' },
                 describeSeries,
               }),
               selectedSeriesUID: groupSeriesUID,
@@ -717,8 +740,12 @@ export function useSlideViewerModel({
           ? {
               seriesOptions: buildSeriesOptions({
                 groups: segmentsBySeries,
-                allLabel: `All Series (${snapshot.segments.length} segments)`,
-                unit: 'segments',
+                allLabel: `All Series (${formatCount(
+                  snapshot.segments.filter(isShowableSegment).length,
+                  SEGMENT_UNIT,
+                )})`,
+                unit: SEGMENT_UNIT,
+                isCounted: isShowableSegment,
                 describeSeries,
               }),
               selectedSeriesUID: segmentSeriesUID,

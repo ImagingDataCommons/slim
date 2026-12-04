@@ -95,7 +95,7 @@ export function useAnnotationTools({
   confirmRoiRemoval: boolean
   goToRanges: GoToRanges
   onSave: () => void
-  /** False when `disableAnnotationTools` is set: Go to navigates only */
+  /** False without the Draw tool: Go to navigates only */
   canWriteRois?: boolean
 }): AnnotationToolsApi {
   const viewerOf = (): dmv.viewer.VolumeImageViewer | undefined =>

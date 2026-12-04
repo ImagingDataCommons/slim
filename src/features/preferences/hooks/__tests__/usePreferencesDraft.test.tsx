@@ -101,7 +101,7 @@ describe('usePreferencesDraft', () => {
     })
     expect(loadPreferences().strokeWidth).toBe(6)
     act(() => {
-      result.current.resetAnnotationDefaults()
+      result.current.resetTab('annotations')
     })
     expect(result.current.draft.strokeWidth).toBe(
       DEFAULT_PREFERENCES.strokeWidth,
@@ -110,5 +110,27 @@ describe('usePreferencesDraft', () => {
     expect(result.current.draft.compactRows).toBe(true)
     /** Reset is draft-only until Save */
     expect(loadPreferences().strokeWidth).toBe(6)
+  })
+
+  it('resets General to the deployment theme and its own defaults', () => {
+    window.localStorage.setItem('slim-theme', 'dark')
+    const { result } = renderHook(() => usePreferencesDraft(true, 'general'), {
+      wrapper: ({ children }) => (
+        <ThemeProvider defaultTheme="light">{children}</ThemeProvider>
+      ),
+    })
+    act(() => {
+      result.current.update('showSlideLabel', false)
+      result.current.update('strokeWidth', 6)
+    })
+    expect(result.current.isTabAtDefaults('general')).toBe(false)
+    act(() => {
+      result.current.resetTab('general')
+    })
+    expect(result.current.draftTheme).toBe('light')
+    expect(result.current.draft.showSlideLabel).toBe(true)
+    expect(result.current.draft.strokeWidth).toBe(6)
+    expect(result.current.isTabAtDefaults('general')).toBe(true)
+    expect(result.current.isTabAtDefaults('annotations')).toBe(false)
   })
 })

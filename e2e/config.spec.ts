@@ -52,6 +52,29 @@ test.describe('Configuration', () => {
     await expect(page.getByText('Configure annotation')).toHaveCount(0)
   })
 
+  test('C8 toolbarTools shows only the listed tools and their shortcuts', async ({
+    page,
+  }) => {
+    await overrideConfig(page, { toolbarTools: ['select', 'hide', 'goTo'] })
+    await openViewer(page, heUrl)
+    for (const tool of ['Select', 'Hide', 'Go to']) {
+      await expect(
+        page.getByRole('button', { name: tool, exact: true }),
+      ).toBeVisible()
+    }
+    for (const tool of ['Draw', 'Modify', 'Translate', 'Remove', 'Save']) {
+      await expect(
+        page.getByRole('button', { name: tool, exact: true }),
+      ).toHaveCount(0)
+    }
+    await pressViewerShortcut(page, 'KeyD')
+    await expect(page.getByText('Configure annotation')).toHaveCount(0)
+    const hide = page.getByRole('button', { name: 'Hide', exact: true })
+    await expect(hide).toHaveAttribute('aria-pressed', 'false')
+    await pressViewerShortcut(page, 'KeyV')
+    await expect(hide).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('C4 a Google Cloud route reads from that DICOM store', async ({
     page,
   }) => {

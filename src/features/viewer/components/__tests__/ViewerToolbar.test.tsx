@@ -1,15 +1,22 @@
 import { render, screen } from '@testing-library/react'
 
+import { Icon } from '../../../../components/ui/icon'
+
+import { TOOLBAR_TOOLS, type ToolbarTool } from '../../utils/toolbarTools'
 import { ViewerToolbar } from '../ViewerToolbar'
 
-function renderToolbar(): void {
+function renderToolbar(
+  toolbarTools: readonly ToolbarTool[] = TOOLBAR_TOOLS,
+  variant: 'desktop' | 'overlay' = 'desktop',
+): void {
   render(
     <ViewerToolbar
       isLeftPanelOpen
       onToggleLeftPanel={vi.fn()}
       isRightPanelOpen
       onToggleRightPanel={vi.fn()}
-      enableAnnotationTools
+      toolbarTools={toolbarTools}
+      variant={variant}
       activeTool="draw"
       areRoisHidden={false}
       onSelect={vi.fn()}
@@ -43,6 +50,47 @@ describe('ViewerToolbar', () => {
         tooltip,
       )
     }
+  })
+
+  it('shows only the configured tools, in toolbar order', () => {
+    renderToolbar(['goTo', 'hide', 'select'])
+    const names = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'))
+      .filter((name) => !name?.startsWith('Toggle'))
+    expect(names).toEqual(['Select', 'Hide', 'Go to'])
+  })
+
+  it('leaves Go to out when it is not configured', () => {
+    renderToolbar(['select'])
+    expect(screen.queryByRole('button', { name: 'Go to' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument()
+  })
+
+  it('shows no tools, only the panel toggles, with an empty list', () => {
+    renderToolbar([])
+    expect(
+      screen
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Toggle study panel', 'Toggle slide panel'])
+  })
+
+  it('hides the overlay tool menu and Go to when neither is configured', () => {
+    renderToolbar([], 'overlay')
+    expect(
+      screen.queryByRole('button', { name: 'Annotation tools' }),
+    ).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Go to' })).toBeNull()
+  })
+
+  it('shows a configured tool on the overlay menu, not Draw', () => {
+    renderToolbar(['select', 'hide'], 'overlay')
+    const trigger = screen.getByRole('button', { name: 'Annotation tools' })
+    const { container } = render(<Icon name="arrow_selector_tool" />)
+    expect(trigger.querySelector('svg')?.getAttribute('class')).toBe(
+      container.querySelector('svg')?.getAttribute('class'),
+    )
   })
 
   it('marks the active tool as pressed', () => {

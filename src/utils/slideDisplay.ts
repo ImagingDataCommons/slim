@@ -1,5 +1,6 @@
 /** Display helpers for slide cards and the viewer's active slide chip. */
 
+import { describeAttribute } from './dicom/attributeName'
 import { toFiniteNumber } from './numbers'
 
 /**
@@ -19,11 +20,8 @@ export interface SlideDisplaySource {
   description?: string
   seriesDescription?: string
   containerIdentifier?: string
-  areVolumeImagesMonochrome: boolean
   volumeImages: SlideImageGeometry[]
 }
-
-export type IlluminationType = 'Brightfield' | 'Fluorescence'
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null
@@ -115,6 +113,11 @@ export function formatNominalMagnification(micronsPerPixel: number): string {
   return NOMINAL_OBJECTIVES[NOMINAL_OBJECTIVES.length - 1].label
 }
 
+/** Lens power as the badge and its hover text show it, e.g. 19.999 as 20 */
+function formatLensPower(lensPower: number): string {
+  return String(Number(lensPower.toFixed(1)))
+}
+
 /**
  * Maximum magnification of the slide: the Objective Lens Power when the
  * metadata provides one, else estimated from the finest pyramid level.
@@ -123,9 +126,26 @@ export function getMagnification(
   slide: Pick<SlideDisplaySource, 'volumeImages'>,
 ): string {
   const lensPower = readObjectiveLensPower(slide.volumeImages)
-  if (lensPower !== undefined) return `${Number(lensPower.toFixed(1))}×`
+  if (lensPower !== undefined) return `${formatLensPower(lensPower)}×`
   const spacing = minimumPixelSpacing(slide.volumeImages)
   return spacing === undefined ? '' : formatNominalMagnification(spacing * 1000)
+}
+
+/**
+ * Where the magnification comes from, for its hover text: the Objective Lens
+ * Power, or the finest Pixel Spacing it was estimated from.
+ */
+export function getMagnificationSource(
+  slide: Pick<SlideDisplaySource, 'volumeImages'>,
+): string | undefined {
+  const lensPower = readObjectiveLensPower(slide.volumeImages)
+  if (lensPower !== undefined) {
+    return `${describeAttribute('ObjectiveLensPower')}: ${formatLensPower(lensPower)}`
+  }
+  const spacing = minimumPixelSpacing(slide.volumeImages)
+  if (spacing === undefined) return undefined
+  const micronsPerPixel = Number((spacing * 1000).toFixed(4))
+  return `Estimated from ${describeAttribute('PixelSpacing')}: ${micronsPerPixel} µm/px`
 }
 
 /** Slide description, falling back to the series description. */
@@ -137,10 +157,29 @@ export function getSlideStainInfo(
   return slide.seriesDescription?.trim() ?? ''
 }
 
-export function getIlluminationType(
-  slide: Pick<SlideDisplaySource, 'areVolumeImagesMonochrome'>,
-): IlluminationType {
-  return slide.areVolumeImagesMonochrome ? 'Fluorescence' : 'Brightfield'
+/**
+ * DICOM attribute the stain line comes from, for its hover text. A slide
+ * description is not read from a DICOM attribute, so it has none.
+ */
+export function getSlideStainInfoSource(
+  slide: Pick<SlideDisplaySource, 'description' | 'seriesDescription'>,
+): string | undefined {
+  if ((slide.description?.trim() ?? '') !== '') return undefined
+  return (slide.seriesDescription?.trim() ?? '') !== ''
+    ? describeAttribute('SeriesDescription')
+    : undefined
+}
+
+/**
+ * DICOM attribute the slide ID comes from, for its hover text. The
+ * "Slide N" fallback has none.
+ */
+export function getSlideDisplayIdSource(
+  slide: Pick<SlideDisplaySource, 'containerIdentifier'>,
+): string | undefined {
+  return (slide.containerIdentifier?.trim() ?? '') !== ''
+    ? describeAttribute('ContainerIdentifier')
+    : undefined
 }
 
 /**

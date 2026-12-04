@@ -88,6 +88,9 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **H14** e2e. Copy for support ticket copies the Slim version, commit and user agent.
 - [ ] **H15** e2e. The tag browser expands and collapses sequences, steps through instances and switches series.
 - [ ] **H16** e2e. A new ROI of a finding with a configured style uses that color; with Preferences → Use finding colors off, new ROIs use the Preferences stroke color and earlier ones keep theirs.
+- [ ] **H17** manual. Preferences → General → Toolbar lists only the deployment's `toolbarTools`. Turning one off removes its button and its keyboard shortcut, and Keyboard shortcuts no longer lists it. Without `draw` the Annotations tab has no Drawing style; with `disableWorklist` General has no Worklist section.
+- [ ] **H18** manual. In the Patient, Study, Specimens, Equipment and Clinical trial sections, hovering a label (not its value) names the DICOM attributes the value is read from, e.g. "Study Date (0008,0020)" and "Study Time (0008,0030)" for Date. A specimen preparation step names the step sequence and its concept.
+- [ ] **H19** manual. The footer's Reset General or Reset Annotations restores only that tab's settings (General's theme goes back to the deployment's `mode`), and is greyed out while the tab is at its defaults. Cancel undoes it; Save keeps it. Keyboard shortcuts, Configuration and About have no reset.
 
 ## Slide viewer
 
@@ -109,6 +112,7 @@ Open the [H&E study](http://localhost:3000/studies/2.25.211094631316408413440371
 - [ ] **V14** e2e. The [lossless JPEG 2000 slide](http://localhost:3000/studies/2.25.266314239954879564284639768519696615904/series/1.3.6.1.4.1.5962.99.1.3501356587.1328342165.1687128569387.4.0) renders.
 - [ ] **V15** e2e. Switching slides drops the previous slide's ROIs and segmentations, and Draw is no longer active.
 - [ ] **V16** e2e. Open a study from the worklist and switch slides. Back returns to the worklist, and Forward restores the last slide.
+- [ ] **V17** manual. Each slide card shows the whole slide across the card's width, wide slides included (not cropped to a square), with the slide ID, stain and magnification below it. Hovering a value names the DICOM attribute it came from, with the full value under it, e.g. "Container Identifier (0040,0512)" over the slide ID. The tooltip opens after about 150 ms and takes the theme's panel colors; a long stain ends in an ellipsis and the magnification keeps the right edge.
 
 ## Channels and display options
 
@@ -136,9 +140,13 @@ Open the [IMC slide](http://localhost:3000/studies/2.25.289188443974026654725116
 - [ ] **S1** e2e. The [fractional SEG](http://localhost:3000/studies/2.25.312916405820155829215771528638931942827/series/1.2.826.0.1.3680043.10.511.3.44304577929953804027133272057932075) link opens the slide with only that segment on ("1 of 5 visible", the Fractional TILs Present row). The [nuclei SEG](http://localhost:3000/studies/2.25.312916405820155829215771528638931942827/series/1.2.826.0.1.3680043.10.511.3.11534436557194942782874737859569974) link does the same for Nuclei (manual).
 - [ ] **S2** e2e. On the [SR study](http://localhost:3000/studies/2.25.266314239954879564284639768519696615904), Show all segments gives "4 of 4" and Hide all gives "0 of 4".
 - [ ] **S3** e2e. Toggling STROMA and moving its opacity slider changes the overlay.
-- [ ] **S4** e2e. The Series dropdown switches between segmentation series.
+- [ ] **S4** e2e. The Series dropdown switches between segmentation series. Manual: typing in it filters the series (the PanopTILs study has 41).
 - [ ] **S5** e2e. On the nuclei SEG, segment details open, segment color changes the overlay and Segment interpolation toggles.
 - [ ] **S6** e2e. The [binary TIL SEG](http://localhost:3000/studies/2.25.62992225306345560076014492175754966026/series/1.2.826.0.1.3680043.10.511.3.83696154008696806253659241324786415) (gallery P11) opens the slide with that binary segment visible.
+- [ ] **L1** e2e. A LABELMAP SEG link lists its segments without the Background segment (Segment Number equal to Pixel Padding Value, or coded (DCM, 125040)); "Show all" gives "4 of 4". Synthetic data, see below.
+- [ ] **L2** e2e. Each LABELMAP segment is drawn in the color of its swatch, and the swatches differ.
+- [ ] **L3** e2e. A LABELMAP segment is drawn at the opacity its panel shows (75% by default), not opaque.
+- [ ] **L4** e2e. Segments turned on while their frames load are announced at the bottom of the viewport ("Loading segments · n of m frames"), with the busy cursor, until the last frame arrives. Manual: the same for parametric maps and bulk annotations.
 - [ ] **P1** e2e. On the [parametric map](http://localhost:3000/studies/2.25.169142599340531625361659178384453215494/series/1.2.826.0.1.3680043.10.511.3.75366725734262349592517155782982171), the map shows and hides.
 - [ ] **P2** e2e. Parametric map opacity changes the overlay and interpolation toggles.
 
@@ -184,6 +192,7 @@ Playwright changes these settings per test on top of `public/config/e2e.js`.
 
 - [ ] **C1** e2e. `disableWorklist: true` hides the worklist and the Worklist link.
 - [ ] **C2** e2e. `disableAnnotationTools: true` hides Draw, Save and the other ROI tools, and their shortcuts do nothing. Go to (Alt+G) still works and does not write a marker ROI.
+- [ ] **C8** e2e. `toolbarTools: ['select', 'hide', 'goTo']` shows only Select, Hide and Go to. Draw's shortcut (Alt+D) does nothing, and Hide's (Alt+V) still works.
 - [ ] **C3** manual, optional. An OIDC server config signs in, shows your name in the user menu and signs out. Failed callbacks must not leave tokens in the URL.
 - [ ] **C4** e2e. A Google Cloud route (`/projects/<project>/locations/<location>/datasets/<dataset>/dicomStores/<store>/study/<study>`) opens a slide from that store. Playwright serves a made-up Healthcare API URL from IDC.
 - [ ] **C5** e2e. `mode: 'light'` starts in the light theme.
@@ -200,6 +209,7 @@ Playwright fakes these failures by answering requests with 404.
 - [ ] **E4** e2e. A render error shows "Something went wrong" with Reload, not a blank screen.
 - [ ] **E5** e2e. High memory use shows in the footer, and Debug lists a critical memory warning.
 - [ ] **E6** e2e. When the viewer bundle fails to load, the page shows "Something went wrong" with Reload, not a blank screen.
+- [ ] **E7** e2e. A `gcp=` store with a wrong URL (searches answer 404, and so does a plain study search) is reported in Debug: "… could not be searched (HTTP 404)".
 
 ## Visual smoke
 
@@ -211,13 +221,14 @@ pnpm test:e2e:visual:update
 
 - [ ] **VS1** e2e. H&E brightfield slide settled.
 - [ ] **VS2** e2e. Fractional TIL SEG overlay visible.
-- [ ] **VS3** e2e. Binary TIL SEG overlay visible.
+- [ ] **VS3** e2e. Binary TIL SEG overlay visible, and hiding then showing the segment each change the viewport (it covers too little of the overview for the screenshot alone to tell).
 - [ ] **VS4** e2e. Parametric map overlay visible.
 - [ ] **VS5** e2e. SR ROIs visible on the RMS slide.
 - [ ] **VS6** e2e. Bone marrow ANN groups visible.
 - [ ] **VS7** e2e. H&E brightfield in light theme.
 - [ ] **VS8** e2e. HTAN Advanced Blending PR with Gamma correction on (palette baseline).
 - [ ] **VS9** e2e. Same PR with Gamma correction off — must differ from VS8.
+- [ ] **VS10** e2e. Synthetic LABELMAP SEG after Hide all and Show all: four bands inside an ellipse, no background flood.
 
 ## Accessibility
 
@@ -235,7 +246,7 @@ IDC v25 slide studies hold no examples of these, so neither this plan nor Playwr
 
 - **Slides in HTJ2K, JPEG-LS or JPEG XL.** IDC slides use uncompressed, JPEG baseline and JPEG 2000 (lossy and lossless) tiles only. The RMS fractional SEG is JPEG-LS lossless (S2, S3), which exercises that decoder.
 - **ANN measurements** (see A4).
-- **Label map SEG.**
+- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1–L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
 - **Comprehensive SR (not 3D).** Every IDC slide SR is Comprehensive 3D SR.
 - **Grayscale, Color and Pseudocolor Softcopy presentation states.** Every IDC slide PR is an Advanced Blending presentation state, which is the only kind Slim applies, and only on monochrome slides. Opening a link to any other presentation state series, or to a Comprehensive SR, shows the referenced slide and nothing else.
 

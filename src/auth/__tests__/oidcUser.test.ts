@@ -5,6 +5,7 @@ import {
   clearAuthParamsFromUrl,
   createUser,
   hashWithoutAuthResponse,
+  photoUrlFrom,
   readReturnUrl,
   searchWithoutAuthResponse,
 } from '../oidcUser'
@@ -31,6 +32,13 @@ describe('createUser', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('keeps the profile photo the provider gives', () => {
+    const picture = 'https://lh3.googleusercontent.com/a/photo=s96-c'
+    expect(createUser(makeUser({ profile: makeProfile({ picture }) }))).toEqual(
+      { name: 'Ada Lovelace', email: 'ada@example.com', picture },
+    )
+  })
+
   it('reports a profile without name or email', () => {
     expect(
       createUser(makeUser({ profile: makeProfile({ email: undefined }) })),
@@ -41,6 +49,20 @@ describe('createUser', () => {
   it('reports a missing user', () => {
     expect(createUser(null)).toEqual({ name: undefined, email: undefined })
     expect(onError).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('photoUrlFrom', () => {
+  it('accepts https URLs only', () => {
+    expect(photoUrlFrom('https://example.com/me.png')).toBe(
+      'https://example.com/me.png',
+    )
+    expect(photoUrlFrom('http://example.com/me.png')).toBeUndefined()
+    expect(photoUrlFrom('javascript:alert(1)')).toBeUndefined()
+    expect(photoUrlFrom('data:image/png;base64,AAAA')).toBeUndefined()
+    expect(photoUrlFrom('not a url')).toBeUndefined()
+    expect(photoUrlFrom(42)).toBeUndefined()
+    expect(photoUrlFrom(undefined)).toBeUndefined()
   })
 })
 

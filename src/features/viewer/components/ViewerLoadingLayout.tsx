@@ -1,5 +1,6 @@
 import type * as React from 'react'
 
+import { SidePanelRail } from '../../../components/slim/SidePanelRail'
 import { PanelDivider } from '../../../components/slim/SlimCollapsibleSection'
 import { Icon } from '../../../components/ui/icon'
 import { Skeleton } from '../../../components/ui/skeleton'
@@ -66,28 +67,27 @@ export function ViewerLoadingLayout({
   return (
     <div className="flex h-full min-h-0" aria-busy="true">
       {!overlayPanels && (
-        <aside
-          id={STUDY_PANEL_ID}
-          aria-label="Study panel"
-          className={cn(
-            'flex min-h-0 w-sidebar flex-none flex-col overflow-hidden border-r border-line bg-panel',
-            !isLeftPanelOpen && 'hidden',
-          )}
-        >
-          <SectionHeader title="Patient" />
-          <KeyValueRows count={4} />
-          <PanelDivider />
-          <SectionHeader title="Study" />
-          <KeyValueRows count={5} />
-          <PanelDivider />
-          <div className="px-4 pb-2.5 pt-3 text-11 font-semibold uppercase leading-none tracking-[0.06em] text-ink-secondary">
-            Slides
-          </div>
-          <div className="flex flex-col gap-2 px-3">
-            <SlideCardSkeleton />
-            <SlideCardSkeleton />
-          </div>
-        </aside>
+        <SidePanelRail side="left" isOpen={isLeftPanelOpen}>
+          <aside
+            id={STUDY_PANEL_ID}
+            aria-label="Study panel"
+            className="flex min-h-0 w-sidebar flex-none flex-col overflow-hidden border-r border-line bg-panel"
+          >
+            <SectionHeader title="Patient" />
+            <KeyValueRows count={4} />
+            <PanelDivider />
+            <SectionHeader title="Study" />
+            <KeyValueRows count={5} />
+            <PanelDivider />
+            <div className="px-4 pb-2.5 pt-3 text-11 font-semibold uppercase leading-none tracking-[0.06em] text-ink-secondary">
+              Slides
+            </div>
+            <div className="flex flex-col gap-2 px-3">
+              <SlideCardSkeleton />
+              <SlideCardSkeleton />
+            </div>
+          </aside>
+        </SidePanelRail>
       )}
 
       <main className="flex min-w-0 flex-1 overflow-hidden">

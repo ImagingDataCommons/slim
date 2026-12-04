@@ -29,6 +29,7 @@ Example configs live in [`public/config/`](../public/config/).
   - [User preferences vs config (drawing)](#user-preferences-vs-config-drawing)
 - [Theme (`mode`)](#theme-mode)
 - [Read-only mode and worklist](#read-only-mode-and-worklist)
+  - [Choose the toolbar tools (`toolbarTools`)](#choose-the-toolbar-tools-toolbartools)
 - [Build and save notes](#build-and-save-notes)
 - [Local deployment tips](#local-deployment-tips)
 - [Related documentation](#related-documentation)
@@ -281,6 +282,14 @@ Behavior:
 - Saving a verified Comprehensive 3D SR annotation report uses the client
   mapped to Comprehensive 3D SR — i.e. the secondary store when `?gcp=` is
   present.
+- A secondary store whose searches fail while the other stores answer
+  (a wrong URL, or a server that cannot be reached) is reported in the
+  notifications and the Debug dialog, once per server and kind of failure:
+  *"The DICOMweb server … could not be searched (HTTP 404), so its data is
+  not shown. Check its URL."* Some stores answer 404 to a search scoped to a
+  study they do not hold, so a 404 is reported only when a plain
+  `/studies?limit=1` search of that store fails too. HTTP 500 is left to the
+  general server error notice, and 401/403 to the sign-in handling.
 
 Caveat (dicom-microscopy-viewer): Slim searches/loads ANN **metadata** via the
 secondary client, but dmv’s `addAnnotationGroups` currently fetches ANN
@@ -437,6 +446,50 @@ set `mode` too, or the site will flip to dark on deploy.
 
 ## Read-only mode and worklist
 
+### Choose the toolbar tools (`toolbarTools`)
+
+`toolbarTools` lists the viewer toolbar buttons to show. Leave it out to show
+all of them, which is the default and what the demo uses.
+
+| Name | Button | Changes ROIs |
+| --- | --- | --- |
+| `select` | Select ROIs on the slide | No |
+| `draw` | Draw a new ROI | Yes |
+| `modify` | Edit the shape of ROIs | Yes |
+| `translate` | Move ROIs | Yes |
+| `remove` | Delete the selected ROI | Yes |
+| `hide` | Show or hide ROIs | No |
+| `save` | Save ROIs as a DICOM SR | Yes |
+| `goTo` | Go to a slide position | No (see below) |
+
+A read-only deployment can keep only the buttons that do not change ROIs:
+
+```js
+window.config = {
+  /* ... */
+  toolbarTools: ['select', 'hide', 'goTo'],
+}
+```
+
+- The buttons keep their toolbar order, whatever the order of the list.
+- Keyboard shortcuts work only for the buttons shown; Escape always works.
+- Without `draw`, **Go to** pans the slide and does not add a marker ROI,
+  and the Annotations section is hidden when the slide has no ROIs.
+- `toolbarTools: []` leaves only the panel toggles.
+- Unknown names are ignored, with a warning in the browser console.
+- A single name such as `toolbarTools: 'goTo'` is read as `['goTo']`, with a
+  warning. `toolbarTools: null` counts as not set. Any other value that is
+  not a list shows no tools.
+- Panning and zooming the slide do not need any tool.
+
+Users can turn buttons off for themselves in **Preferences → General →
+Toolbar**, which lists only the buttons the deployment shows. A user cannot
+turn on a button the deployment leaves out, and a turned-off button's
+keyboard shortcut stops working too. The same holds for every preference:
+it works within the deployment's settings and never past them. For example,
+the drawing settings are hidden without `draw`, and the worklist settings
+with `disableWorklist`.
+
 ### Disable annotation tools (`disableAnnotationTools`)
 
 Set `disableAnnotationTools: true` to hide Select, Draw, Modify, Translate,
@@ -451,6 +504,9 @@ window.config = {
 
 Existing annotations remain viewable. **Go to** stays on the toolbar and
 Alt+G still works; it pans the slide and does not write a marker ROI.
+
+This is the same as `toolbarTools: ['goTo']`. When `toolbarTools` is set,
+`disableAnnotationTools` is ignored.
 
 ### Preload (`preload`)
 
