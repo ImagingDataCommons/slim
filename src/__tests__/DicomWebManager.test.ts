@@ -1268,6 +1268,33 @@ describe('DicomWebManager - authorization escalation', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it('gives every store client request hooks dicomweb-client accepts', () => {
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        {
+          id: 'gcp',
+          url: 'https://gcp.test/dicomWeb',
+          write: false,
+          retry: { retries: 1 },
+        },
+      ],
+    })
+    const [{ client }] = (
+      manager as unknown as {
+        stores: Array<{ client: { requestHooks: Array<() => unknown> } }>
+      }
+    ).stores
+    /**
+     * dicomweb-client runs no hook at all unless every one declares
+     * (request, metadata), which would leave requests untagged
+     */
+    expect(client.requestHooks.length).toBeGreaterThan(0)
+    for (const hook of client.requestHooks) {
+      expect(hook).toHaveLength(2)
+    }
+  })
+
   it('keeps a failed probe out of the general error handling', async () => {
     const onError = vi.fn()
     const manager = new DicomWebManager({

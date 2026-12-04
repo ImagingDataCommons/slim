@@ -142,8 +142,15 @@ const probeRequests = new WeakSet<object>()
 /** True while a probe's search builds its request, which is synchronous */
 let isSendingProbe = false
 
-/** Request hook tagging the request a probe sends */
-const tagProbeRequest = (request: XMLHttpRequest): XMLHttpRequest => {
+/**
+ * Request hook tagging the request a probe sends. dicomweb-client drops
+ * every hook of a client unless each declares both parameters, so
+ * `_metadata` must stay even though it is not used.
+ */
+const tagProbeRequest = (
+  request: XMLHttpRequest,
+  _metadata: unknown,
+): XMLHttpRequest => {
   if (isSendingProbe) probeRequests.add(request)
   return request
 }
