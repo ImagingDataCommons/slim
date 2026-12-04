@@ -211,6 +211,19 @@ describe('isEmbeddedInParaffin', () => {
     ).toBe(true)
   })
 
+  it('ignores text that names paraffin as absent', () => {
+    for (const text of ['non-paraffin resin', 'paraffin-free medium']) {
+      expect(isEmbeddedInParaffin(embedded(textItem(EMBEDDING, text)))).toBe(
+        false,
+      )
+    }
+    expect(
+      isEmbeddedInParaffin(
+        embedded(codeItem(EMBEDDING, code('X2', 'LOCAL', 'Non-paraffin'))),
+      ),
+    ).toBe(false)
+  })
+
   it('ignores paraffin outside the embedding medium step', () => {
     expect(isEmbeddedInParaffin(embedded(textItem(STAIN, 'paraffin')))).toBe(
       false,

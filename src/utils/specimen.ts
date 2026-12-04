@@ -67,6 +67,9 @@ export const PARAFFIN_WAX = {
   CodingSchemeDesignator: 'SCT',
 } as const satisfies CodedConceptLike
 
+/** Text naming paraffin as the medium itself, not as something absent */
+const PARAFFIN_TEXT = /^\s*paraffin\b(?!\s*-?\s*free)/i
+
 function matchesCode(
   code: CodeLike | undefined,
   ref: CodedConceptLike,
@@ -211,7 +214,8 @@ export function getSpecimenStains(
 /**
  * Whether a specimen description records paraffin as the embedding medium:
  * coded as Paraffin wax (SCT 311731000), or with a code meaning or text that
- * names paraffin. Formalin-fixed paraffin-embedded (FFPE) sections are the
+ * starts with the word paraffin ("Paraffin", "paraffin wax", but not
+ * "non-paraffin resin" or "paraffin-free medium"). Formalin-fixed paraffin-embedded (FFPE) sections are the
  * ones read for diagnosis; frozen sections are not.
  */
 export function isEmbeddedInParaffin(
@@ -230,7 +234,7 @@ export function isEmbeddedInParaffin(
       if (matchesCode(value, PARAFFIN_WAX)) return true
       const text =
         item.ValueType === 'TEXT' ? item.TextValue : value?.CodeMeaning
-      return /paraffin/i.test(text ?? '')
+      return PARAFFIN_TEXT.test(text ?? '')
     }),
   )
 }

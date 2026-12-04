@@ -4,6 +4,7 @@ import * as dmv from 'dicom-microscopy-viewer'
 import type DicomWebManager from '../DicomWebManager'
 import { createSlides, type Slide } from '../data/slides'
 import { StorageClasses } from '../data/uids'
+import { compareSeries } from '../features/viewer/services/loadSeriesMetadata'
 import { CustomError, errorTypes } from '../utils/CustomError'
 import NotificationMiddleware, {
   NotificationMiddlewareContext,
@@ -34,14 +35,17 @@ export const fetchImageMetadata = async ({
     })
 
     /**
-     * Retrievals finish in network order, so keep each series' images at the
-     * position of its search match: the slides, and the default slide, are
-     * then the same on every load.
+     * Neither the search nor the retrievals answer in a fixed order, so the
+     * series are put in series order (Series Number, then Series Instance
+     * UID) and each one's images are kept at its position. Which series a
+     * slide's first image comes from, and so the slides and the default
+     * slide, are then the same on every load.
      */
+    const seriesInOrder = matchedSeries
+      .map((s) => dmv.metadata.formatMetadata(s).dataset as dmv.metadata.Series)
+      .sort(compareSeries)
     const imagesPerSeries = await Promise.all(
-      matchedSeries.map(async (s) => {
-        const { dataset } = dmv.metadata.formatMetadata(s)
-        const loadingSeries = dataset as dmv.metadata.Series
+      seriesInOrder.map(async (loadingSeries) => {
         console.info(
           `retrieve metadata of series "${loadingSeries.SeriesInstanceUID}"`,
         )

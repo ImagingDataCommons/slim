@@ -354,9 +354,37 @@ const createSlides = (
       seriesDescription: item.seriesDescription,
     })
   })
-  slides = slides.sort(compareSlides)
+  slides = slides
+    .map(slideSortKey)
+    .sort(compareSlideSortKeys)
+    .map((key) => key.slide)
 
   return slides
+}
+
+/** What slides are ordered by, read once per slide before sorting */
+interface SlideSortKey {
+  slide: Slide
+  /** 0 for a paraffin-embedded (FFPE) specimen, 1 for any other */
+  embeddingRank: number
+  /** Trimmed Container Identifier, '' when there is none */
+  identifier: string
+  /** Lowest Series Instance UID of the slide */
+  seriesInstanceUID: string
+}
+
+function slideSortKey(slide: Slide): SlideSortKey {
+  const specimenDescriptions = slide.volumeImages[0]
+    ?.SpecimenDescriptionSequence as SpecimenDescriptionLike[] | undefined
+  return {
+    slide,
+    embeddingRank: isEmbeddedInParaffin(specimenDescriptions) ? 0 : 1,
+    identifier: String(slide.containerIdentifier ?? '').trim(),
+    seriesInstanceUID: slide.seriesInstanceUIDs.reduce(
+      (lowest, uid) => (uid < lowest ? uid : lowest),
+      slide.seriesInstanceUIDs[0] ?? '',
+    ),
+  }
 }
 
 /**
@@ -367,47 +395,25 @@ const createSlides = (
  *    others, such as frozen sections. A study may hold both, e.g. a TCGA
  *    case's diagnostic slide "TCGA-55-8207-01Z-00-DX1" and its frozen
  *    section "TCGA-55-8207-01A-01-TS1".
- * 2. Then by Container Identifier: numerically when both identifiers are
- *    numbers, else as text with digit runs compared as numbers ("S2" before
- *    "S10", "A2" before "A10"). Slides without an identifier come last.
+ * 2. Then by Container Identifier, as text with digit runs compared as
+ *    numbers ("9" before "10", "S2" before "S10", "A2" before "A10").
+ *    Slides without an identifier come last. A single collation for every
+ *    pair keeps the order consistent; mixing it with Number() would not
+ *    ("1.10", "1.5" and "1.5a" would each sort before the next).
  * 3. Ties are broken by the lowest Series Instance UID of each slide, so the
  *    order does not depend on the order the series were retrieved in.
  */
-function compareSlides(a: Slide, b: Slide): number {
-  const embeddingRankOf = (slide: Slide): number =>
-    isEmbeddedInParaffin(
-      slide.volumeImages[0]?.SpecimenDescriptionSequence as
-        | SpecimenDescriptionLike[]
-        | undefined,
-    )
-      ? 0
-      : 1
-  const byEmbedding = embeddingRankOf(a) - embeddingRankOf(b)
+function compareSlideSortKeys(a: SlideSortKey, b: SlideSortKey): number {
+  const byEmbedding = a.embeddingRank - b.embeddingRank
   if (byEmbedding !== 0) return byEmbedding
-  const identifierOf = (slide: Slide): string =>
-    String(slide.containerIdentifier ?? '').trim()
-  const idA = identifierOf(a)
-  const idB = identifierOf(b)
-  if (idA === '' && idB !== '') return 1
-  if (idA !== '' && idB === '') return -1
-  if (idA !== '' && idB !== '') {
-    const numberA = Number(idA)
-    const numberB = Number(idB)
-    const byIdentifier =
-      !Number.isNaN(numberA) && !Number.isNaN(numberB)
-        ? numberA - numberB
-        : idA.localeCompare(idB, 'en', { numeric: true })
-    if (byIdentifier !== 0) return byIdentifier
-  }
-  const seriesUIDOf = (slide: Slide): string =>
-    slide.seriesInstanceUIDs.reduce(
-      (lowest, uid) => (uid < lowest ? uid : lowest),
-      slide.seriesInstanceUIDs[0] ?? '',
-    )
-  const uidA = seriesUIDOf(a)
-  const uidB = seriesUIDOf(b)
-  if (uidA === uidB) return 0
-  return uidA < uidB ? -1 : 1
+  if (a.identifier === '' && b.identifier !== '') return 1
+  if (a.identifier !== '' && b.identifier === '') return -1
+  const byIdentifier = a.identifier.localeCompare(b.identifier, 'en', {
+    numeric: true,
+  })
+  if (byIdentifier !== 0) return byIdentifier
+  if (a.seriesInstanceUID === b.seriesInstanceUID) return 0
+  return a.seriesInstanceUID < b.seriesInstanceUID ? -1 : 1
 }
 
 /**
@@ -432,4 +438,4 @@ function _doesImageBelongToSlide(
   return false
 }
 
-export { compareSlides, createSlides, Slide }
+export { createSlides, Slide }
