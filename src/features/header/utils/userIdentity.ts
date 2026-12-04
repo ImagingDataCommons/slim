@@ -7,6 +7,8 @@ export interface UserIdentity {
   email?: string
   /** Up to two initials, '' when there is nothing to derive them from */
   initials: string
+  /** Profile photo URL, drawn over the initials once it loads */
+  picture?: string
   /** Menu header line: organization and sign-in state, else the email */
   subline?: string
 }
@@ -39,6 +41,7 @@ export function getUserIdentity(
     name,
     email: email !== name ? email : undefined,
     initials: getInitials(userName ?? userEmail),
+    ...(user?.picture !== undefined && { picture: user.picture }),
     subline: sublineParts.length > 0 ? sublineParts.join(' · ') : email,
   }
 }

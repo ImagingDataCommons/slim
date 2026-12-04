@@ -70,4 +70,15 @@ describe('getUserIdentity', () => {
     expect(identity.name).toBe('elena@example.org')
     expect(identity.subline).toBe('elena@example.org')
   })
+
+  it('passes the profile photo along', () => {
+    const picture = 'https://example.com/me.png'
+    expect(
+      getUserIdentity({ name: 'Ada Lovelace', email: 'a@b.c', picture })
+        .picture,
+    ).toBe(picture)
+    expect(
+      getUserIdentity({ name: 'Ada Lovelace', email: 'a@b.c' }),
+    ).not.toHaveProperty('picture')
+  })
 })

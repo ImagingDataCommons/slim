@@ -13,6 +13,7 @@ import { useLayoutMode } from '../../../contexts/LayoutModeContext'
 import { cn } from '../../../lib/utils'
 import type { PreferencesTab } from '../../preferences'
 import { getUserIdentity } from '../utils/userIdentity'
+import { UserAvatar } from './UserAvatar'
 
 export interface UserMenuProps {
   user?: User
@@ -57,7 +58,10 @@ export function UserMenu({
   onOpenPreferences,
   onLogout,
 }: UserMenuProps): React.ReactElement {
-  const { name, email, initials, subline } = getUserIdentity(user, organization)
+  const { name, email, initials, picture, subline } = getUserIdentity(
+    user,
+    organization,
+  )
   const { compactChrome } = useLayoutMode()
 
   return (
@@ -71,9 +75,7 @@ export function UserMenu({
             compactChrome ? 'min-h-11 min-w-11 justify-center pr-1' : 'pr-2',
           )}
         >
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-primary-soft text-11 font-semibold text-primary">
-            {initials !== '' ? initials : <Icon name="person" size={16} />}
-          </span>
+          <UserAvatar initials={initials} picture={picture} />
           {!compactChrome && (
             <span className="flex flex-col items-start leading-[1.2]">
               <span className="text-12.5 font-medium text-ink">{name}</span>
