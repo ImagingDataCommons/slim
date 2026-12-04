@@ -3,6 +3,7 @@ import * as React from 'react'
 import { cn } from '../../lib/utils'
 import type { KeyValueItem } from '../../utils/keyValue'
 import { withOccurrenceKeys } from '../../utils/occurrenceKeys'
+import { AttributeTooltip } from '../ui/attribute-tooltip'
 
 export type { KeyValueItem } from '../../utils/keyValue'
 
@@ -35,7 +36,20 @@ export function SlimKeyValueGrid({
     >
       {entries.map(({ item, key }) => (
         <React.Fragment key={key}>
-          <div className="text-12 text-ink-muted">{item.label}</div>
+          <div className="text-12 text-ink-muted">
+            {/** Only the label's text opens the tooltip, not the space after it */}
+            <AttributeTooltip attributes={item.attributes ?? []}>
+              <span
+                className={cn(
+                  item.attributes !== undefined &&
+                    item.attributes.length > 0 &&
+                    'cursor-help decoration-dotted underline-offset-2 hover:underline',
+                )}
+              >
+                {item.label}
+              </span>
+            </AttributeTooltip>
+          </div>
           <div
             className={cn(
               'wrap-break-word text-12.5 text-ink',

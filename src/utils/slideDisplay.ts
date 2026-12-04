@@ -1,5 +1,6 @@
 /** Display helpers for slide cards and the viewer's active slide chip. */
 
+import { describeAttribute } from './dicom/attributeName'
 import { toFiniteNumber } from './numbers'
 
 /**
@@ -139,12 +140,12 @@ export function getMagnificationSource(
 ): string | undefined {
   const lensPower = readObjectiveLensPower(slide.volumeImages)
   if (lensPower !== undefined) {
-    return `Objective Lens Power (0048,0112): ${formatLensPower(lensPower)}`
+    return `${describeAttribute('ObjectiveLensPower')}: ${formatLensPower(lensPower)}`
   }
   const spacing = minimumPixelSpacing(slide.volumeImages)
   if (spacing === undefined) return undefined
   const micronsPerPixel = Number((spacing * 1000).toFixed(4))
-  return `Estimated from Pixel Spacing (0028,0030): ${micronsPerPixel} µm/px`
+  return `Estimated from ${describeAttribute('PixelSpacing')}: ${micronsPerPixel} µm/px`
 }
 
 /** Slide description, falling back to the series description. */
@@ -165,7 +166,7 @@ export function getSlideStainInfoSource(
 ): string | undefined {
   if ((slide.description?.trim() ?? '') !== '') return undefined
   return (slide.seriesDescription?.trim() ?? '') !== ''
-    ? 'Series Description (0008,103E)'
+    ? describeAttribute('SeriesDescription')
     : undefined
 }
 
@@ -177,7 +178,7 @@ export function getSlideDisplayIdSource(
   slide: Pick<SlideDisplaySource, 'containerIdentifier'>,
 ): string | undefined {
   return (slide.containerIdentifier?.trim() ?? '') !== ''
-    ? 'Container Identifier (0040,0512)'
+    ? describeAttribute('ContainerIdentifier')
     : undefined
 }
 

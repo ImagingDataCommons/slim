@@ -1,3 +1,4 @@
+import { describeAttribute } from './dicom/attributeName'
 import { type CodedConceptLike, isSameCodedConcept } from './dicom/codedConcept'
 
 interface CodeLike {
@@ -28,6 +29,8 @@ export interface SpecimenDescriptionLike {
 export interface SpecimenAttribute {
   name: string
   value: string
+  /** Where the value is read from, for the label's tooltip */
+  sources: string[]
 }
 
 /** TID 8001 "Specimen Preparation" concept names */
@@ -91,11 +94,28 @@ function getStainValue(item: PreparationStepItemLike): string | undefined {
   return undefined
 }
 
+/**
+ * A preparation step is a content item, so its source is the step sequence
+ * and the concept naming the item, e.g. "Tissue Fixative (SCT 430864009)"
+ */
+function stepSources(name: CodeLike | undefined): string[] {
+  const sources = [
+    describeAttribute('SpecimenPreparationStepContentItemSequence'),
+  ]
+  if (name !== undefined) {
+    sources.push(
+      `${name.CodeMeaning} (${name.CodingSchemeDesignator} ${name.CodeValue})`,
+    )
+  }
+  return sources
+}
+
 function getPreparationStepAttribute(
   item: PreparationStepItemLike,
   showStain: boolean,
 ): SpecimenAttribute | undefined {
   const name = item.ConceptNameCodeSequence?.[0]
+  const sources = stepSources(name)
   if (item.ValueType === 'CODE') {
     const value = item.ConceptCodeSequence?.[0]?.CodeMeaning
     if (value === undefined) return undefined
@@ -103,9 +123,9 @@ function getPreparationStepAttribute(
     const label = CODE_STEP_LABELS.find((entry) =>
       matchesCode(name, entry.code),
     )
-    if (label !== undefined) return { name: label.name, value }
+    if (label !== undefined) return { name: label.name, value, sources }
     if (showStain && matchesCode(name, SPECIMEN_STEP_CODES.STAIN)) {
-      return { name: 'Staining', value }
+      return { name: 'Staining', value, sources }
     }
     return undefined
   }
@@ -113,10 +133,10 @@ function getPreparationStepAttribute(
     const value = item.TextValue
     if (value === undefined) return undefined
     if (matchesCode(name, SPECIMEN_STEP_CODES.STAIN)) {
-      return showStain ? { name: 'Staining', value } : undefined
+      return showStain ? { name: 'Staining', value, sources } : undefined
     }
     if (matchesCode(name, SPECIMEN_STEP_CODES.PARENT_SPECIMEN_IDENTIFIER)) {
-      return { name: 'Parent', value }
+      return { name: 'Parent', value, sources }
     }
   }
   return undefined
@@ -133,6 +153,7 @@ export function buildSpecimenAttributes(
     attributes.push({
       name: 'Description',
       value: description.SpecimenShortDescription,
+      sources: [describeAttribute('SpecimenShortDescription')],
     })
   }
 
@@ -141,6 +162,7 @@ export function buildSpecimenAttributes(
     attributes.push({
       name: 'Anatomy',
       value: structures.map((item) => item.CodeMeaning).join(', '),
+      sources: [describeAttribute('PrimaryAnatomicStructureSequence')],
     })
     const modifiers = structures.find(
       (item) => item.PrimaryAnatomicStructureModifierSequence !== undefined,
@@ -149,6 +171,9 @@ export function buildSpecimenAttributes(
       attributes.push({
         name: 'Modifier',
         value: modifiers.map((item) => item.CodeMeaning).join(', '),
+        sources: [
+          describeAttribute('PrimaryAnatomicStructureModifierSequence'),
+        ],
       })
     }
   }

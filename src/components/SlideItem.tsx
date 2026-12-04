@@ -25,7 +25,7 @@ import {
   getSlideStainInfo,
   getSlideStainInfoSource,
 } from '../utils/slideDisplay'
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
+import { AttributeTooltip } from './ui/attribute-tooltip'
 import ValidationWarning from './ValidationWarning'
 
 export interface SlideItemProps {
@@ -155,12 +155,6 @@ function useOverviewViewer(
 }
 
 /**
- * Opens sooner than the app's other tooltips: the cards are scanned one
- * after another, and a value cut short is read here
- */
-const DETAIL_TOOLTIP_DELAY_MS = 150
-
-/**
  * A detail of the slide with a tooltip naming the DICOM attribute it came
  * from, above the full value
  */
@@ -177,21 +171,12 @@ function SlideDetail({
   children: React.ReactNode
 }): React.ReactElement {
   return (
-    <Tooltip delayDuration={DETAIL_TOOLTIP_DELAY_MS}>
-      <TooltipTrigger asChild>
-        <span className={className}>{children}</span>
-      </TooltipTrigger>
-      <TooltipContent
-        side="top"
-        align="start"
-        className="flex max-w-[280px] flex-col gap-0.5 px-2.5 py-1.5"
-      >
-        {source !== undefined && (
-          <span className="text-11 font-normal text-ink-muted">{source}</span>
-        )}
-        <span className="break-words text-12 leading-[1.4]">{value}</span>
-      </TooltipContent>
-    </Tooltip>
+    <AttributeTooltip
+      attributes={source === undefined ? [] : [source]}
+      value={value}
+    >
+      <span className={className}>{children}</span>
+    </AttributeTooltip>
   )
 }
 
