@@ -1,10 +1,12 @@
-import { render } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import type React from 'react'
 
 import type DicomWebManager from '../../DicomWebManager'
 import type { Slide } from '../../data/slides'
 import { StorageClasses } from '../../data/uids'
 import { logger } from '../../utils/logger'
 import SlideItem from '../SlideItem'
+import { TooltipProvider } from '../ui/tooltip'
 
 const viewer = vi.hoisted(() => ({
   created: 0,
@@ -91,7 +93,29 @@ describe('SlideItem', () => {
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(64)
   })
 
-  it('names the DICOM attribute of each value on hover', () => {
+  /** The tooltip of the detail showing `text`, as assistive tech reads it */
+  const tooltipOf = (text: string): HTMLElement => {
+    act(() => {
+      fireEvent.focus(screen.getByText(text))
+    })
+    return screen.getByRole('tooltip')
+  }
+
+  const renderCard = (
+    props: Partial<React.ComponentProps<typeof SlideItem>> = {},
+  ) =>
+    render(
+      <TooltipProvider>
+        <SlideItem
+          clients={{}}
+          slide={overviewSlide}
+          onSelect={() => {}}
+          {...props}
+        />
+      </TooltipProvider>,
+    )
+
+  it('names the DICOM attribute of each value in its tooltip', () => {
     Object.assign(display, {
       idSource: 'Container Identifier',
       stain: 'H&E',
@@ -99,39 +123,40 @@ describe('SlideItem', () => {
       magnification: '40×',
       magnificationSource: 'Objective Lens Power',
     })
-    const { getByText } = render(
-      <SlideItem clients={{}} slide={overviewSlide} onSelect={() => {}} />,
-    )
-    expect(getByText('S-1')).toHaveAttribute(
-      'title',
-      'Container Identifier: S-1',
-    )
-    expect(getByText('H&E')).toHaveAttribute(
-      'title',
-      'Specimen Description: H&E',
-    )
-    expect(getByText('40×')).toHaveAttribute('title', 'Objective Lens Power')
+    const { unmount } = renderCard()
+    expect(tooltipOf('S-1')).toHaveTextContent('Container IdentifierS-1')
+    unmount()
+    renderCard()
+    expect(tooltipOf('H&E')).toHaveTextContent('Specimen DescriptionH&E')
+    expect(screen.getByText('40×')).not.toHaveAttribute('title')
+  })
+
+  it('names the source of the magnification', () => {
+    Object.assign(display, {
+      magnification: '40×',
+      magnificationSource: 'Objective Lens Power',
+    })
+    renderCard()
+    expect(tooltipOf('40×')).toHaveTextContent('Objective Lens Power40×')
   })
 
   it('shows the bare value when its source is unknown', () => {
     display.stain = 'H&E'
-    const { getByText } = render(
-      <SlideItem clients={{}} slide={overviewSlide} onSelect={() => {}} />,
-    )
-    expect(getByText('S-1')).toHaveAttribute('title', 'S-1')
-    expect(getByText('H&E')).toHaveAttribute('title', 'H&E')
+    renderCard()
+    expect(tooltipOf('H&E')).toHaveTextContent(/^H&E$/)
+  })
+
+  it('keeps the magnification at the right, after a stain that can shrink', () => {
+    Object.assign(display, { stain: 'H&E', magnification: '40×' })
+    renderCard()
+    expect(screen.getByText('H&E')).toHaveClass('min-w-0', 'flex-1', 'truncate')
+    expect(screen.getByText('40×')).toHaveClass('ml-auto', 'flex-none')
   })
 
   it('sizes the overview for the screen, and redraws only a box with a size', () => {
     vi.stubGlobal('devicePixelRatio', 2)
     vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
-    render(
-      <SlideItem
-        clients={overviewClients}
-        slide={overviewSlide}
-        onSelect={() => {}}
-      />,
-    )
+    renderCard({ clients: overviewClients })
     const [onResize] = resizeCallbacks
     onResize([], {} as ResizeObserver)
     /** The visible 64 px box at 2 device pixels per CSS pixel */
@@ -181,7 +206,7 @@ describe('SlideItem', () => {
       [StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]: {} as DicomWebManager,
     }
 
-    render(<SlideItem clients={clients} slide={slide} onSelect={() => {}} />)
+    renderCard({ clients, slide })
     const [onResize] = resizeCallbacks
     expect(() => {
       onResize([], {} as ResizeObserver)
@@ -212,9 +237,7 @@ describe('SlideItem', () => {
       [StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]: {} as DicomWebManager,
     }
 
-    const { unmount } = render(
-      <SlideItem clients={clients} slide={slide} onSelect={() => {}} />,
-    )
+    const { unmount } = renderCard({ clients, slide })
     resizeCallbacks[0]([], {} as ResizeObserver)
     expect(() => frame?.(0)).not.toThrow()
 

@@ -25,6 +25,7 @@ import {
   getSlideStainInfo,
   getSlideStainInfoSource,
 } from '../utils/slideDisplay'
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip'
 import ValidationWarning from './ValidationWarning'
 
 export interface SlideItemProps {
@@ -153,6 +154,47 @@ function useOverviewViewer(
   return containerRef
 }
 
+/**
+ * Opens sooner than the app's other tooltips: the cards are scanned one
+ * after another, and a value cut short is read here
+ */
+const DETAIL_TOOLTIP_DELAY_MS = 150
+
+/**
+ * A detail of the slide with a tooltip naming the DICOM attribute it came
+ * from, above the full value
+ */
+function SlideDetail({
+  value,
+  source,
+  className,
+  children,
+}: {
+  value: string
+  /** DICOM attribute the value came from, if known */
+  source: string | undefined
+  className: string
+  children: React.ReactNode
+}): React.ReactElement {
+  return (
+    <Tooltip delayDuration={DETAIL_TOOLTIP_DELAY_MS}>
+      <TooltipTrigger asChild>
+        <span className={className}>{children}</span>
+      </TooltipTrigger>
+      <TooltipContent
+        side="top"
+        align="start"
+        className="flex max-w-[280px] flex-col gap-0.5 px-2.5 py-1.5"
+      >
+        {source !== undefined && (
+          <span className="text-11 font-normal opacity-70">{source}</span>
+        )}
+        <span className="break-words text-12 leading-[1.4]">{value}</span>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
 /** Slide card with an overview thumbnail, stain and magnification. */
 function SlideItem({
   clients,
@@ -211,39 +253,38 @@ function SlideItem({
 
       <span className="flex min-w-0 flex-col gap-[3px] px-0.5">
         <span className="flex items-center gap-1.5 text-13 font-semibold text-ink">
-          <span
+          <SlideDetail
+            value={slideId}
+            source={slideIdSource}
             className="truncate"
-            title={
-              slideIdSource === undefined
-                ? slideId
-                : `${slideIdSource}: ${slideId}`
-            }
           >
             {slideId}
-          </span>
+          </SlideDetail>
           <ValidationWarning slide={slide} size={15} interactive={false} />
         </span>
         {(stainInfo !== '' || magnification !== '') && (
+          /**
+           * The stain takes the room left and is cut short with an ellipsis;
+           * the magnification keeps the right edge
+           */
           <span className="flex min-w-0 items-center gap-1.5">
             {stainInfo !== '' && (
-              <span
-                className="min-w-0 truncate text-12 text-ink-secondary"
-                title={
-                  stainInfoSource === undefined
-                    ? stainInfo
-                    : `${stainInfoSource}: ${stainInfo}`
-                }
+              <SlideDetail
+                value={stainInfo}
+                source={stainInfoSource}
+                className="min-w-0 flex-1 truncate text-12 text-ink-secondary"
               >
                 {stainInfo}
-              </span>
+              </SlideDetail>
             )}
             {magnification !== '' && (
-              <span
-                className="flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
-                title={getMagnificationSource(slide)}
+              <SlideDetail
+                value={magnification}
+                source={getMagnificationSource(slide)}
+                className="ml-auto flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
               >
                 {magnification}
-              </span>
+              </SlideDetail>
             )}
           </span>
         )}
