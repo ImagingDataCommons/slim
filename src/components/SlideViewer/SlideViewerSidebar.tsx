@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 
 import { SLIDE_PANEL_ID } from '../../features/viewer/utils/panelIds'
 import { cn } from '../../lib/utils'
+import { SidePanelRail } from '../slim/SidePanelRail'
 import { SlimCollapsibleSection } from '../slim/SlimCollapsibleSection'
 
 export interface SlideViewerSidebarProps {
@@ -52,7 +53,7 @@ const SlideViewerSidebar = ({
     requestAnimationFrame(() => labelViewer?.resize())
   }, [labelViewer])
 
-  return (
+  const panel = (
     <aside
       id={SLIDE_PANEL_ID}
       aria-label="Slide panel"
@@ -60,7 +61,6 @@ const SlideViewerSidebar = ({
         'flex min-h-0 flex-col bg-panel',
         className === undefined &&
           'w-sidebar-right flex-none border-l border-line',
-        className === undefined && !isOpen && 'hidden',
         className,
       )}
     >
@@ -87,6 +87,13 @@ const SlideViewerSidebar = ({
         {parametricMapMenu}
       </div>
     </aside>
+  )
+  /** In a sheet the sheet opens and closes it; in the layout, the rail */
+  if (className !== undefined) return panel
+  return (
+    <SidePanelRail side="right" isOpen={isOpen}>
+      {panel}
+    </SidePanelRail>
   )
 }
 

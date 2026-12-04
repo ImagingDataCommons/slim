@@ -8,17 +8,25 @@ import {
   SlimDialogFooter,
   SlimDialogHeader,
 } from '../../../components/ui/dialog'
+import { Icon } from '../../../components/ui/icon'
 import { useLayoutMode } from '../../../contexts/LayoutModeContext'
 import { cn } from '../../../lib/utils'
+import {
+  resolveToolbarTools,
+  type ToolbarToolsConfig,
+  withoutHiddenTools,
+} from '../../viewer/utils/toolbarTools'
 import {
   type PreferencesTab,
   usePreferencesDraft,
 } from '../hooks/usePreferencesDraft'
 import { useRuntimeInfo } from '../hooks/useRuntimeInfo'
 import {
+  isResettableTab,
   loadPreferences,
   previewAnnotationPreferences,
   previewDrawStylePreferences,
+  type UserPreferences,
 } from '../utils/preferences'
 import {
   ALL_TABS,
@@ -47,6 +55,33 @@ export interface PreferencesDialogProps {
   runtimeInfo?: RuntimeInfo
 }
 
+/** Stands in for a missing or malformed config: every tool, as the viewer */
+const NO_CONFIG: DeploymentLimits = {}
+
+/** The config keys that bound what preferences can change */
+type DeploymentLimits = ToolbarToolsConfig & { disableWorklist?: boolean }
+
+function deploymentLimitsOf(config: unknown): DeploymentLimits {
+  return config !== null && typeof config === 'object'
+    ? (config as DeploymentLimits)
+    : NO_CONFIG
+}
+
+/** Shows `preferences` on open slides without saving them */
+function previewOnSlide(preferences: UserPreferences): void {
+  previewAnnotationPreferences({
+    markupLabelColor: preferences.markupLabelColor,
+    markupLabelFontSize: preferences.markupLabelFontSize,
+    units: preferences.units,
+  })
+  previewDrawStylePreferences({
+    strokeColor: preferences.strokeColor,
+    strokeWidth: preferences.strokeWidth,
+    roiFill: preferences.roiFill,
+    roiFillOpacity: preferences.roiFillOpacity,
+  })
+}
+
 export function PreferencesDialog({
   open,
   onOpenChange,
@@ -62,10 +97,14 @@ export function PreferencesDialog({
     setDraftTheme,
     draft,
     update,
-    resetAnnotationDefaults,
+    resetTab,
+    isTabAtDefaults,
     save,
   } = usePreferencesDraft(open, initialTab)
   const runtime = useRuntimeInfo(runtimeInfo)
+  /** Preferences work within the deployment's tools, never beyond them */
+  const limits = deploymentLimitsOf(runtime.config)
+  const deploymentTools = resolveToolbarTools(limits)
   const baseId = useId()
   const tabRefs = useRef(new Map<PreferencesTab, HTMLButtonElement>())
 
@@ -79,20 +118,14 @@ export function PreferencesDialog({
        * Closing (Save, Cancel, or dismiss) re-syncs the viewer to whatever is
        * persisted — after Save that is the new draft; after Cancel the old one.
        */
-      const saved = loadPreferences()
-      previewAnnotationPreferences({
-        markupLabelColor: saved.markupLabelColor,
-        markupLabelFontSize: saved.markupLabelFontSize,
-        units: saved.units,
-      })
-      previewDrawStylePreferences({
-        strokeColor: saved.strokeColor,
-        strokeWidth: saved.strokeWidth,
-        roiFill: saved.roiFill,
-        roiFillOpacity: saved.roiFillOpacity,
-      })
+      previewOnSlide(loadPreferences())
     }
     onOpenChange(nextOpen)
+  }
+
+  const handleReset = (): void => {
+    if (!isResettableTab(activeTab)) return
+    previewOnSlide(resetTab(activeTab))
   }
 
   const handleSave = (): void => {
@@ -181,16 +214,25 @@ export function PreferencesDialog({
                     onThemeChange={setDraftTheme}
                     draft={draft}
                     onChange={update}
+                    deploymentTools={deploymentTools}
+                    hasWorklist={limits.disableWorklist !== true}
                   />
                 )}
                 {activeTab === 'annotations' && (
                   <AnnotationsTab
                     draft={draft}
                     onChange={update}
-                    onResetDefaults={resetAnnotationDefaults}
+                    deploymentTools={deploymentTools}
                   />
                 )}
-                {activeTab === 'keys' && <KeysTab />}
+                {activeTab === 'keys' && (
+                  <KeysTab
+                    tools={withoutHiddenTools(
+                      deploymentTools,
+                      draft.hiddenToolbarTools,
+                    )}
+                  />
+                )}
               </div>
             )}
             {activeTab === 'config' && (
@@ -205,6 +247,21 @@ export function PreferencesDialog({
 
         {activeDefinition.isEditable && (
           <SlimDialogFooter>
+            {/**
+             * Resets the open tab only, in the draft: Save keeps the
+             * defaults and Cancel undoes them
+             */}
+            {isResettableTab(activeTab) && (
+              <Button
+                variant="ghost"
+                onClick={handleReset}
+                disabled={isTabAtDefaults(activeTab)}
+                className="mr-auto gap-1.5"
+              >
+                <Icon name="undo" size={16} aria-hidden />
+                Reset {activeDefinition.label}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>

@@ -2,8 +2,13 @@ import type * as React from 'react'
 
 import {
   groupShortcuts,
+  KEYBOARD_SHORTCUTS,
   SHORTCUT_MODIFIER,
 } from '../../../../utils/keyboardShortcuts'
+import {
+  type ToolbarTool,
+  toolForShortcut,
+} from '../../../viewer/utils/toolbarTools'
 import { SectionLabel } from '../PreferenceRow'
 
 function Kbd({ children }: { children: React.ReactNode }): React.ReactElement {
@@ -14,12 +19,30 @@ function Kbd({ children }: { children: React.ReactNode }): React.ReactElement {
   )
 }
 
-const SHORTCUT_GROUPS = groupShortcuts()
+export interface KeysTabProps {
+  /**
+   * Toolbar tools in use: the deployment's less the ones turned off. A tool
+   * not in use has no working shortcut, so none is listed.
+   */
+  tools: readonly ToolbarTool[]
+}
 
-export function KeysTab(): React.ReactElement {
+export function KeysTab({ tools }: KeysTabProps): React.ReactElement {
+  const groups = groupShortcuts(
+    KEYBOARD_SHORTCUTS.filter((shortcut) =>
+      tools.includes(toolForShortcut(shortcut.action)),
+    ),
+  )
+  if (groups.length === 0) {
+    return (
+      <p className="m-0 py-6 text-12.5 text-ink-muted">
+        No toolbar tools are in use, so no shortcuts apply.
+      </p>
+    )
+  }
   return (
     <>
-      {SHORTCUT_GROUPS.map(({ group, label, shortcuts }) => (
+      {groups.map(({ group, label, shortcuts }) => (
         <section key={group}>
           <SectionLabel>{label}</SectionLabel>
           {shortcuts.map((shortcut) => (

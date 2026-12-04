@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import type React from 'react'
 import { MemoryRouter } from 'react-router'
+import { StorageClasses } from '../../data/uids'
 import { ViewerPanelChromeProvider } from '../../features/viewer/contexts/ViewerPanelChromeContext'
 import {
   fakeDmvInstances,
@@ -11,6 +12,7 @@ import {
   createTestSlide as createSlide,
   TEST_STUDY_UID as STUDY_UID,
 } from '../../features/viewer/testing/fixtures'
+import { TOOLBAR_TOOLS } from '../../features/viewer/utils/toolbarTools'
 import type { AnnotationSettings } from '../../types/annotations'
 import SlideViewer from '../SlideViewer'
 
@@ -50,7 +52,7 @@ function viewerElement(
             uid: '1.2',
           }}
           annotations={ANNOTATIONS}
-          enableAnnotationTools
+          toolbarTools={TOOLBAR_TOOLS}
           enableMemoryMonitoring={false}
           preload={false}
           {...overrides}
@@ -166,7 +168,7 @@ describe('SlideViewer', () => {
     )
     const iccSwitch = (): HTMLElement =>
       within(panel).getByRole('switch', { name: 'ICC profiles' })
-    expect(iccSwitch()).toBeDisabled()
+    expect(iccSwitch()).toHaveAttribute('aria-disabled', 'true')
 
     vi.spyOn(volumeViewer, 'getICCProfiles').mockReturnValue([{}])
     act(() => {
@@ -175,7 +177,38 @@ describe('SlideViewer', () => {
       })
     })
 
-    expect(iccSwitch()).toBeEnabled()
+    expect(iccSwitch()).not.toHaveAttribute('aria-disabled')
+  })
+
+  it('windows a monochrome channel to the pixel range of its first frames', async () => {
+    const slide = createSlide('1.2.3.4')
+    Object.assign(slide, { areVolumeImagesMonochrome: true })
+    await renderViewer({ slide })
+    const [volumeViewer] = fakeDmvInstances.volumeViewers
+
+    act(() => {
+      dispatchDmvEvent('dicommicroscopyviewer_frame_loading_ended', {
+        frameNumber: 1,
+        sopInstanceUID: '1.2.3.4.1',
+        sopClassUID: StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE,
+        channelIdentifier: '1',
+        pixelArray: new Uint16Array([40, 5, 900, 120]),
+      })
+    })
+
+    expect(volumeViewer.getOpticalPathStyle('1').limitValues).toEqual([5, 900])
+
+    /** A later frame of the sample widens the window */
+    act(() => {
+      dispatchDmvEvent('dicommicroscopyviewer_frame_loading_ended', {
+        frameNumber: 2,
+        sopInstanceUID: '1.2.3.4.1',
+        sopClassUID: StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE,
+        channelIdentifier: '1',
+        pixelArray: new Uint16Array([2, 1800]),
+      })
+    })
+    expect(volumeViewer.getOpticalPathStyle('1').limitValues).toEqual([2, 1800])
   })
 
   it('cleans up the viewers on unmount', async () => {
@@ -225,7 +258,8 @@ describe('SlideViewer', () => {
 
     expect(volumeViewer.navigate).toHaveBeenCalledWith({
       position: [10, 20],
-      level: expect.any(Number),
+      /** 10× at 10 µm per screen pixel at 1× */
+      resolution: expect.closeTo(0.001, 12),
     })
     expect(volumeViewer.rois).toHaveLength(1)
     expect(await screen.findByText('ROI 1')).toBeInTheDocument()
@@ -285,9 +319,18 @@ describe('SlideViewer', () => {
     await renderViewer()
     const panel = screen.getByRole('complementary', { name: 'Slide panel' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Toggle slide panel' }))
+    const rail = panel.parentElement
+    const toggle = screen.getByRole('button', { name: 'Toggle slide panel' })
 
-    expect(panel).toHaveClass('hidden')
+    fireEvent.click(toggle)
+    expect(rail).toHaveAttribute('data-state', 'closed')
+    expect(rail).toHaveAttribute('inert')
+
+    /** Kept mounted, so it comes back as it was */
+    fireEvent.click(toggle)
+    expect(rail).toHaveAttribute('data-state', 'open')
+    expect(rail).not.toHaveAttribute('inert')
+    expect(rail).toContainElement(panel)
   })
 
   it('toggles the modify tool from the toolbar', async () => {

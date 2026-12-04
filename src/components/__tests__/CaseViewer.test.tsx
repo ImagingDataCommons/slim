@@ -124,7 +124,7 @@ function renderAt(path: string, studyInstanceUID = '1.2.3'): void {
                 uid: '1.2',
               }}
               annotations={[]}
-              enableAnnotationTools={false}
+              toolbarTools={['goTo']}
               enableMemoryMonitoring={false}
               preload={false}
             />

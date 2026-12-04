@@ -2,6 +2,7 @@ import {
   buildSpecimenAttributes,
   getSpecimenStains,
   type PreparationStepItemLike,
+  type SpecimenAttribute,
   type SpecimenDescriptionLike,
 } from '../specimen'
 
@@ -71,8 +72,14 @@ const description: SpecimenDescriptionLike = {
 }
 
 describe('buildSpecimenAttributes', () => {
+  /** Names and values only; sources have their own test */
+  const shown = (attributes: SpecimenAttribute[]) =>
+    attributes.map(({ name, value }) => ({ name, value }))
+
   it('builds attributes in display order with stains', () => {
-    expect(buildSpecimenAttributes(description, { showStain: true })).toEqual([
+    expect(
+      shown(buildSpecimenAttributes(description, { showStain: true })),
+    ).toEqual([
       { name: 'Description', value: 'Core biopsy' },
       { name: 'Anatomy', value: 'Kidney, Breast' },
       { name: 'Modifier', value: 'Right' },
@@ -82,6 +89,28 @@ describe('buildSpecimenAttributes', () => {
       { name: 'Embedding', value: 'Paraffin wax' },
       { name: 'Staining', value: 'hematoxylin stain' },
       { name: 'Staining', value: 'eosin' },
+    ])
+  })
+
+  it('names where each value is read from', () => {
+    const sources = Object.fromEntries(
+      buildSpecimenAttributes(description, { showStain: true }).map(
+        (attribute) => [attribute.name, attribute.sources],
+      ),
+    )
+    expect(sources.Description).toEqual([
+      'Specimen Short Description (0040,0600)',
+    ])
+    expect(sources.Anatomy).toEqual([
+      'Primary Anatomic Structure Sequence (0008,2228)',
+    ])
+    expect(sources.Modifier).toEqual([
+      'Primary Anatomic Structure Modifier Sequence (0008,2230)',
+    ])
+    /** A step is a content item: the step sequence, then the concept it names */
+    expect(sources.Fixation).toEqual([
+      'Specimen Preparation Step Content Item Sequence (0040,0612)',
+      'Tissue fixative (SCT 430864009)',
     ])
   })
 
@@ -99,8 +128,8 @@ describe('buildSpecimenAttributes', () => {
           PrimaryAnatomicStructureSequence: [code('1', 'SCT', 'Liver')],
         },
         { showStain: true },
-      ),
-    ).toEqual([{ name: 'Anatomy', value: 'Liver' }])
+      ).map((attribute) => attribute.name),
+    ).toEqual(['Anatomy'])
   })
 
   it('requires both code value and scheme to match', () => {

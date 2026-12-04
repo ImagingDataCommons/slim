@@ -12,9 +12,9 @@ import type { AnnotationDraft } from '../utils/annotationDraft'
 import { planToolMode } from '../utils/annotationToolModes'
 import { applyToolModePlan } from '../utils/applyToolModePlan'
 import {
-  choosePyramidLevel,
   type GoToField,
   type GoToRanges,
+  goToResolution,
   validateGoToInput,
 } from '../utils/goTo'
 import type { ViewerShortcutAction } from '../utils/keyboardShortcuts'
@@ -95,7 +95,7 @@ export function useAnnotationTools({
   confirmRoiRemoval: boolean
   goToRanges: GoToRanges
   onSave: () => void
-  /** False when `disableAnnotationTools` is set: Go to navigates only */
+  /** False without the Draw tool: Go to navigates only */
   canWriteRois?: boolean
 }): AnnotationToolsApi {
   const viewerOf = (): dmv.viewer.VolumeImageViewer | undefined =>
@@ -256,13 +256,10 @@ export function useAnnotationTools({
         `select slide position (${target.x}, ${target.y}) ` +
           `at ${target.magnification}x magnification`,
       )
-      const pixelSpacings = Array.from(
-        { length: viewer.numLevels },
-        (_, level) => viewer.getPixelSpacing(level)[0],
-      )
+      /** `resolution` lands on the exact magnification */
       viewer.navigate({
         position: [target.x, target.y],
-        level: choosePyramidLevel(target.magnification, pixelSpacings),
+        resolution: goToResolution(target.magnification),
       })
       if (canWriteRois) {
         const point = new dmv.scoord3d.Point({

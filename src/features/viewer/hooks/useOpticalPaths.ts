@@ -19,6 +19,17 @@ function markUserDisplayChange(session: ViewerSession | undefined): void {
   if (session !== undefined) session.hasUserDisplayChanges = true
 }
 
+/** A window the user set is kept when the channel's first frames arrive */
+function markUserWindow(
+  session: ViewerSession | undefined,
+  opticalPathIdentifier: string,
+  styleOptions: { limitValues?: number[] },
+): void {
+  if (session !== undefined && styleOptions.limitValues !== undefined) {
+    session.userWindowedOpticalPaths.add(opticalPathIdentifier)
+  }
+}
+
 function toggleOpticalPathFlag({
   id,
   enable,
@@ -78,10 +89,14 @@ export interface OpticalPathsApi {
     opticalPathIdentifier: string
     styleOptions: { opacity?: number; color?: number[]; limitValues?: number[] }
   }) => void
+  /**
+   * Returns the tile loader swap of an ICC toggle, so callers can tell when
+   * the redraw can begin
+   */
   onDisplaySettingsChange: (
     settings: OpticalPathDisplaySettings,
     previous?: OpticalPathDisplaySettings,
-  ) => void
+  ) => PromiseLike<unknown> | undefined
 }
 
 /** Which optical paths are shown and blended, and how colors are managed */
@@ -122,6 +137,8 @@ export function useOpticalPaths(
     },
     showDefault: (session) => {
       const { volumeViewer } = session
+      session.isPresentationStateShown = false
+      session.userWindowedOpticalPaths.clear()
       showIdentifiers(
         applyDefaultPresentationState(
           volumeViewer,
@@ -131,6 +148,7 @@ export function useOpticalPaths(
       )
     },
     showPresentationState: (session, presentationState) => {
+      session.isPresentationStateShown = true
       showIdentifiers(
         applyPresentationState(session.volumeViewer, presentationState),
       )
@@ -194,6 +212,7 @@ export function useOpticalPaths(
       const viewer = sessionRef.current?.volumeViewer
       if (viewer === undefined) return
       markUserDisplayChange(sessionRef.current)
+      markUserWindow(sessionRef.current, opticalPathIdentifier, styleOptions)
       logger.log(`change style of optical path ${opticalPathIdentifier}`)
       viewer.setOpticalPathStyle(opticalPathIdentifier, styleOptions)
       refreshSnapshot()
@@ -202,22 +221,33 @@ export function useOpticalPaths(
       const viewer = sessionRef.current?.volumeViewer
       if (viewer === undefined) return
       markUserDisplayChange(sessionRef.current)
+      markUserWindow(sessionRef.current, opticalPathIdentifier, styleOptions)
       viewer.setOpticalPathStyle(opticalPathIdentifier, styleOptions)
     },
     onDisplaySettingsChange: (settings, previous = displaySettings) => {
       const viewer = sessionRef.current?.volumeViewer
-      if (viewer === undefined) return
+      if (viewer === undefined) return undefined
       /** Diff against `previous` so a toggle is never applied twice */
       const changed = changedSettingKeys(previous, settings)
+      let iccSwap: PromiseLike<unknown> | undefined
       if (changed.includes('iccProfileEnabled')) {
         setIsIccProfileEnabled(settings.iccProfileEnabled)
-        viewer.toggleICCProfiles()
+        iccSwap = viewer.toggleICCProfiles()?.then(() => {
+          /**
+           * DMV keeps its state when a toggle fails and only reports the
+           * error, so show what it applied unless the slide changed meanwhile
+           */
+          if (sessionRef.current?.volumeViewer === viewer) {
+            setIsIccProfileEnabled(viewer.isICCProfilesEnabled())
+          }
+        })
       }
       if (changed.includes('gammaEnabled')) {
         setGammaCorrection(settings.gammaEnabled)
         viewer.setPaletteDisplayGammaCorrectionEnabled(settings.gammaEnabled)
         refreshSnapshot()
       }
+      return iccSwap
     },
   }
 }

@@ -40,7 +40,7 @@ const nucleiWithMeasurements = {
 
 /**
  * Owns the measurement key like useAnnotationGroups: a measurement style sets
- * it, a flat color clears it.
+ * it, `measurement: null` clears it, and a color alone keeps it.
  */
 function Harness(props: AnnotationGroupItemProps): React.ReactElement {
   const [measurementKey, setMeasurementKey] = useState(props.measurementKey)
@@ -50,11 +50,11 @@ function Harness(props: AnnotationGroupItemProps): React.ReactElement {
       measurementKey={measurementKey}
       onStyleChange={(change) => {
         props.onStyleChange(change)
-        const { measurement, color } = change.styleOptions
-        if (measurement !== undefined) {
-          setMeasurementKey(codedConceptKey(measurement))
-        } else if (color !== undefined) {
+        const { measurement } = change.styleOptions
+        if (measurement === null) {
           setMeasurementKey(undefined)
+        } else if (measurement !== undefined) {
+          setMeasurementKey(codedConceptKey(measurement))
         }
       }}
     />
@@ -128,7 +128,23 @@ describe('AnnotationGroupItem color by measurement', () => {
 
     expect(onStyleChange).toHaveBeenLastCalledWith({
       uid,
-      styleOptions: { color: [255, 0, 0] },
+      styleOptions: { color: [255, 0, 0], measurement: null },
+    })
+    expect(
+      screen.queryByRole('img', { name: 'Colored by measurement' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('stops the measurement coloring when None is chosen without an RGB default', () => {
+    const { onStyleChange } = renderItem({
+      defaultStyle: { opacity: 1, color: [] },
+    })
+    chooseMeasurement('Area')
+    chooseMeasurement('None')
+
+    expect(onStyleChange).toHaveBeenLastCalledWith({
+      uid,
+      styleOptions: { measurement: null },
     })
     expect(
       screen.queryByRole('img', { name: 'Colored by measurement' }),
@@ -164,5 +180,32 @@ describe('AnnotationGroupItem color by measurement', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Color by measurement' }),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('AnnotationGroupItem annotation count', () => {
+  const withCount = (
+    count: number,
+  ): dmv.metadata.MicroscopyBulkSimpleAnnotations =>
+    ({
+      ...nucleiWithMeasurements,
+      AnnotationGroupSequence: [
+        {
+          ...nucleiWithMeasurements.AnnotationGroupSequence[0],
+          NumberOfAnnotations: count,
+        },
+      ],
+    }) as unknown as dmv.metadata.MicroscopyBulkSimpleAnnotations
+
+  it('names a single annotation in the singular', () => {
+    renderItem({ metadata: withCount(1) })
+    expect(screen.getByTitle('1 annotation in this group')).toBeInTheDocument()
+  })
+
+  it('names other counts in the plural', () => {
+    renderItem({ metadata: withCount(1200) })
+    expect(
+      screen.getByTitle(/^1.?200 annotations in this group$/),
+    ).toBeInTheDocument()
   })
 })

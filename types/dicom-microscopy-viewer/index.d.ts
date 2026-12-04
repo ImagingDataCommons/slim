@@ -58,7 +58,8 @@ declare module 'dicom-microscopy-viewer' {
     export class VolumeImageViewer {
       constructor (options: VolumeImageViewerOptions)
       render (options: object): void
-      navigate (options: { level?: number, position?: number[] })
+      /** `resolution` is mm per screen pixel and wins over `level` */
+      navigate (options: { level?: number, position?: number[], resolution?: number })
       cleanup (): void
       get numLevels (): number
       get frameOfReferenceUID (): string
@@ -251,7 +252,8 @@ declare module 'dicom-microscopy-viewer' {
         styleOptions: {
           opacity?: number
           color?: number[]
-          measurement?: dcmjs.sr.coding.CodedConcept
+          /** `null` stops coloring by a measurement */
+          measurement?: dcmjs.sr.coding.CodedConcept | null
         }
       ): void
       getAnnotationGroupStyle (annotationGroupUID: string): {
@@ -263,7 +265,10 @@ declare module 'dicom-microscopy-viewer' {
       getAnnotationGroupMetadata (
         annotationGroupUID: string
       ): metadata.MicroscopyBulkSimpleAnnotations
-      toggleICCProfiles (): void;
+      /** Settles once the tile loaders are swapped; never rejects */
+      toggleICCProfiles (): Promise<void>;
+      /** Whether ICC profiles are applied; unchanged by a toggle that failed */
+      isICCProfilesEnabled (): boolean;
       getICCProfiles (): any[];
       setPaletteDisplayGammaCorrectionEnabled (enabled: boolean): void;
       getPaletteDisplayGammaCorrectionEnabled (): boolean;

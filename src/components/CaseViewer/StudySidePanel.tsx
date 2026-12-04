@@ -10,6 +10,7 @@ import ClinicalTrial from '../ClinicalTrial'
 import Patient from '../Patient'
 import SlideList from '../SlideList'
 import Study from '../Study'
+import { SidePanelRail } from '../slim/SidePanelRail'
 import {
   CountBadge,
   PanelDivider,
@@ -37,14 +38,13 @@ export function StudySidePanel({
   onSeriesSelection,
   className,
 }: StudySidePanelProps): JSX.Element {
-  return (
+  const panel = (
     <aside
       id={STUDY_PANEL_ID}
       aria-label="Study panel"
       className={cn(
         'flex min-h-0 flex-col bg-panel',
         className === undefined && 'w-sidebar flex-none border-r border-line',
-        className === undefined && !isOpen && 'hidden',
         className,
       )}
     >
@@ -83,5 +83,12 @@ export function StudySidePanel({
         />
       </div>
     </aside>
+  )
+  /** In a sheet the sheet opens and closes it; in the layout, the rail */
+  if (className !== undefined) return panel
+  return (
+    <SidePanelRail side="left" isOpen={isOpen}>
+      {panel}
+    </SidePanelRail>
   )
 }

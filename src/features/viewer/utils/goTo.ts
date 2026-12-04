@@ -106,22 +106,9 @@ export function validateGoToInput(
 }
 
 /**
- * Index of the pyramid level whose pixel spacing (mm) is closest to the one
- * implied by `magnification`; the first level wins ties.
+ * Size of a screen pixel (mm) at `magnification`, with 10 µm per pixel
+ * at 1×, the convention of the magnification readout
  */
-export function choosePyramidLevel(
-  magnification: number,
-  pixelSpacings: readonly number[],
-): number {
-  const target = PIXEL_SPACING_AT_1X_MM / magnification
-  let bestLevel = 0
-  let bestDiff = Number.POSITIVE_INFINITY
-  pixelSpacings.forEach((spacing, level) => {
-    const diff = Math.abs(target - spacing)
-    if (diff < bestDiff) {
-      bestDiff = diff
-      bestLevel = level
-    }
-  })
-  return bestLevel
+export function goToResolution(magnification: number): number {
+  return PIXEL_SPACING_AT_1X_MM / magnification
 }

@@ -20,6 +20,7 @@ import { InlineOpacityRow } from './panel/InlineOpacityRow'
 import { LayerSettingsPopover } from './panel/LayerSettingsPopover'
 import { useFrameThrottledCallback } from './panel/useFrameThrottledCallback'
 import { useLayerStyle } from './panel/useLayerStyle'
+import { useShowOnAdjust } from './panel/useShowOnAdjust'
 import { VisibilityToggleButton } from './panel/VisibilityToggleButton'
 import { InfoDetailsButton } from './slim/InfoDetailsButton'
 
@@ -93,6 +94,10 @@ function SegmentItem({
   /** Listed in the Segment Sequence but no frames contain it */
   const isAbsent = segment.isAbsent === true
   const isVisible = !isAbsent && isVisibleProp
+  /** Setting the opacity of a hidden segment shows it */
+  const showOnAdjust = useShowOnAdjust(isVisible, () => {
+    onVisibilityChange({ segmentUID: segment.uid, isVisible: true })
+  })
   const segmentationType = getSegmentationType({
     SegmentationType: metadata?.[0]?.SegmentationType,
   })
@@ -113,6 +118,7 @@ function SegmentItem({
     <div className="flex flex-col gap-2.5 rounded-lg border border-line px-3 py-2.5">
       <div className="flex items-center gap-2">
         <span
+          data-slot="segment-swatch"
           className={cn(
             'h-3 w-3 flex-none rounded-[3px]',
             isAbsent && 'border border-dashed border-line-input',
@@ -195,8 +201,15 @@ function SegmentItem({
         label={label}
         opacity={style.opacity}
         disabled={isAbsent}
-        onChange={(opacity) => previewLive({ opacity })}
-        onCommit={(opacity) => updateStyle({ opacity })}
+        dimmed={!isVisible && !isAbsent}
+        onChange={(opacity) => {
+          showOnAdjust.onAdjust()
+          previewLive({ opacity })
+        }}
+        onCommit={(opacity) => {
+          showOnAdjust.onAdjustEnd()
+          updateStyle({ opacity })
+        }}
       />
     </div>
   )

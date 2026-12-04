@@ -2,10 +2,12 @@ import { useCallback, useState } from 'react'
 
 import { type Theme, useTheme } from '../../../contexts/ThemeContext'
 import {
+  hasTabDefaults,
   loadPreferences,
+  type ResettableTab,
   savePreferences,
   type UserPreferences,
-  withAnnotationDefaults,
+  withTabDefaults,
 } from '../utils/preferences'
 import type { PreferencesTab } from '../utils/preferencesTabs'
 
@@ -21,8 +23,14 @@ export interface UsePreferencesDraftReturn {
     key: K,
     value: UserPreferences[K],
   ) => void
-  /** Restore Annotations-tab fields to factory defaults (draft only) */
-  resetAnnotationDefaults: () => void
+  /**
+   * Restore the settings of `tab` to their defaults, the theme too on
+   * General, in the draft only: Save keeps them and Cancel undoes them.
+   * Returns the new draft.
+   */
+  resetTab: (tab: ResettableTab) => UserPreferences
+  /** Whether the draft already has the defaults of `tab` */
+  isTabAtDefaults: (tab: ResettableTab) => boolean
   /** Persist the draft preferences and theme */
   save: () => void
 }
@@ -36,7 +44,7 @@ export function usePreferencesDraft(
   open: boolean,
   initialTab: PreferencesTab,
 ): UsePreferencesDraftReturn {
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, defaultTheme } = useTheme()
   const [activeTab, setActiveTab] = useState<PreferencesTab>(initialTab)
   const [draftTheme, setDraftTheme] = useState<Theme>(theme)
   const [draft, setDraft] = useState<UserPreferences>(loadPreferences)
@@ -61,9 +69,19 @@ export function usePreferencesDraft(
     [],
   )
 
-  const resetAnnotationDefaults = useCallback((): void => {
-    setDraft((previous) => withAnnotationDefaults(previous))
-  }, [])
+  const resetTab = useCallback(
+    (tab: ResettableTab): UserPreferences => {
+      const next = withTabDefaults(draft, tab)
+      setDraft(next)
+      if (tab === 'general') setDraftTheme(defaultTheme)
+      return next
+    },
+    [draft, defaultTheme],
+  )
+
+  const isTabAtDefaults = (tab: ResettableTab): boolean =>
+    hasTabDefaults(draft, tab) &&
+    (tab !== 'general' || draftTheme === defaultTheme)
 
   const save = useCallback((): void => {
     savePreferences(draft)
@@ -77,7 +95,8 @@ export function usePreferencesDraft(
     setDraftTheme,
     draft,
     update,
-    resetAnnotationDefaults,
+    resetTab,
+    isTabAtDefaults,
     save,
   }
 }

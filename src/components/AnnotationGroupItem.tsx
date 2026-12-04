@@ -17,7 +17,7 @@ import {
 } from '../utils/annotationGroup'
 import { measurementOptionToConcept } from '../utils/annotationGroupMeasurement'
 import { rgbToHex, toEditableColor, toRGB } from '../utils/color'
-import { formatGroupedNumber } from '../utils/displayFormat'
+import { formatLocaleInteger } from '../utils/displayFormat'
 import { toKeyValueItems } from '../utils/keyValue'
 import { areLayerItemPropsEqual } from '../utils/styleEquality'
 import ColorSlider from './ColorSlider'
@@ -71,6 +71,11 @@ interface AnnotationGroupLocalStyle {
   color?: RGB
   fill: boolean
   fillOpacity: number
+}
+
+/** "annotation" or "annotations" for a count */
+function annotationNoun(count: number): string {
+  return count === 1 ? 'annotation' : 'annotations'
 }
 
 /** One annotation group with visibility, style and measurement coloring. */
@@ -134,10 +139,17 @@ function AnnotationGroupItem({
       })
       return
     }
+    /** None always stops the measurement coloring, with or without a color */
     const defaultColor = toRGB(defaultStyle.color)
-    if (defaultColor === undefined) return
+    if (defaultColor === undefined) {
+      onStyleChange({ uid, styleOptions: { measurement: null } })
+      return
+    }
     previewStyle({ color: toEditableColor(defaultStyle.color) })
-    onStyleChange({ uid, styleOptions: { color: defaultColor } })
+    onStyleChange({
+      uid,
+      styleOptions: { color: defaultColor, measurement: null },
+    })
   }
 
   return (
@@ -181,8 +193,12 @@ function AnnotationGroupItem({
         )}
       </div>
       {count !== undefined && (
-        <span className="flex-none font-mono text-11.5 font-medium text-ink-secondary">
-          {formatGroupedNumber(count)}
+        <span
+          className="flex-none font-mono text-11.5 font-medium text-ink-secondary"
+          title={`${formatLocaleInteger(count)} ${annotationNoun(count)} in this group`}
+        >
+          {formatLocaleInteger(count)}
+          <span className="sr-only"> {annotationNoun(count)}</span>
         </span>
       )}
       <InfoDetailsButton label={`Details for ${label}`} items={details} />

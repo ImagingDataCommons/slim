@@ -11,6 +11,11 @@ export interface DICOMwebClientRequestHookMetadata {
   method: string
   /** Combined request headers from dicomweb-client (needed to re-apply after retry open()). */
   headers?: Record<string, string>
+  /**
+   * Signal of the request, passed by dicomweb-client versions that support
+   * the `request.signal` option. Hooks must not resend an aborted request.
+   */
+  signal?: AbortSignal
 }
 
 export interface RetryRequestSettings {
@@ -117,7 +122,15 @@ export default interface AppConfig {
   gcpBaseUrl?: string
   oidc?: OidcSettings
   disableWorklist?: boolean
+  /** Shorthand for `toolbarTools: ['goTo']`; ignored when `toolbarTools` is set */
   disableAnnotationTools?: boolean
+  /**
+   * Viewer toolbar buttons to show: any of 'select', 'draw', 'modify',
+   * 'translate', 'remove', 'hide', 'save', 'goTo'. Leave it out, or set it to
+   * null, for all of them. A single name is taken as a list of one, with a
+   * warning.
+   */
+  toolbarTools?: string[] | string | null
   enableServerSelection?: boolean
   /** Default theme until the user picks one: 'light', else dark */
   mode?: string

@@ -11,14 +11,21 @@ import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from '../services/NotificationMiddleware'
 import type { CustomError } from '../utils/CustomError'
-import { computeOverviewPreviewResizeFactor } from '../utils/computeOverviewPreviewResizeFactor'
-import { logger } from '../utils/logger'
 import {
-  getIlluminationType,
+  computeOverviewPreviewResizeFactor,
+  SLIDE_PREVIEW_HEIGHT_PX,
+} from '../utils/computeOverviewPreviewResizeFactor'
+import { logger } from '../utils/logger'
+import { sizeOverviewStage } from '../utils/overviewStage'
+import {
   getMagnification,
+  getMagnificationSource,
   getSlideDisplayId,
+  getSlideDisplayIdSource,
   getSlideStainInfo,
+  getSlideStainInfoSource,
 } from '../utils/slideDisplay'
+import { AttributeTooltip } from './ui/attribute-tooltip'
 import ValidationWarning from './ValidationWarning'
 
 export interface SlideItemProps {
@@ -40,6 +47,11 @@ function runOrRecover(
   }
 }
 
+/** Device pixels per CSS pixel, at least 1 */
+function pixelRatio(): number {
+  return Math.max(1, window.devicePixelRatio || 1)
+}
+
 /**
  * Renders a DMV overview of `metadata` into the returned ref once the
  * container has a size. The thumbnail lives in a panel that may be
@@ -58,6 +70,7 @@ function useOverviewViewer(
     }
 
     let viewer: dmv.viewer.OverviewImageViewer | undefined
+    let stage: HTMLDivElement | undefined
     let resizeFrame: number | undefined
     let observer: ResizeObserver | undefined
 
@@ -84,14 +97,25 @@ function useOverviewViewer(
 
     const mount = (): void => {
       container.innerHTML = ''
+      stage = document.createElement('div')
+      stage.style.position = 'absolute'
+      stage.style.top = '0'
+      stage.style.left = '0'
+      stage.style.transformOrigin = '0 0'
+      sizeOverviewStage(stage, container)
+      container.appendChild(stage)
       viewer = new dmv.viewer.OverviewImageViewer({
         client,
         disableInteractions: true,
         metadata,
+        /**
+         * Sized for the visible box at the screen's pixel density, not the
+         * enlarged stage: the fit depends only on the image's aspect ratio
+         */
         resizeFactor: computeOverviewPreviewResizeFactor(
           metadata,
-          container.clientWidth,
-          container.clientHeight,
+          Math.round(container.clientWidth * pixelRatio()),
+          Math.round(container.clientHeight * pixelRatio()),
         ),
         errorInterceptor: (error: CustomError) => {
           NotificationMiddleware.onError(
@@ -100,7 +124,7 @@ function useOverviewViewer(
           )
         },
       })
-      viewer.render({ container })
+      viewer.render({ container: stage })
       resizeFrame = requestAnimationFrame(() => {
         runOrRecover(() => viewer?.resize(), giveUp)
       })
@@ -108,8 +132,11 @@ function useOverviewViewer(
 
     observer = new ResizeObserver(() => {
       runOrRecover(() => {
-        if (viewer !== undefined) {
+        if (viewer !== undefined && stage !== undefined) {
+          /** Render again so the slide is refitted to the new size */
+          if (!sizeOverviewStage(stage, container)) return
           viewer.resize()
+          viewer.render({ container: stage })
         } else if (container.clientWidth > 0 && container.clientHeight > 0) {
           mount()
         }
@@ -127,7 +154,33 @@ function useOverviewViewer(
   return containerRef
 }
 
-/** Slide card with an overview thumbnail, stain and acquisition details. */
+/**
+ * A detail of the slide with a tooltip naming the DICOM attribute it came
+ * from, above the full value
+ */
+function SlideDetail({
+  value,
+  source,
+  className,
+  children,
+}: {
+  value: string
+  /** DICOM attribute the value came from, if known */
+  source: string | undefined
+  className: string
+  children: React.ReactNode
+}): React.ReactElement {
+  return (
+    <AttributeTooltip
+      attributes={source === undefined ? [] : [source]}
+      value={value}
+    >
+      <span className={className}>{children}</span>
+    </AttributeTooltip>
+  )
+}
+
+/** Slide card with an overview thumbnail, stain and magnification. */
 function SlideItem({
   clients,
   slide,
@@ -143,9 +196,10 @@ function SlideItem({
     previewImages[0],
   )
   const stainInfo = getSlideStainInfo(slide)
-  const illuminationType = getIlluminationType(slide)
   const magnification = getMagnification(slide)
   const slideId = getSlideDisplayId(slide)
+  const slideIdSource = getSlideDisplayIdSource(slide)
+  const stainInfoSource = getSlideStainInfoSource(slide)
   const hasPreview = previewImages.length > 0
 
   return (
@@ -156,17 +210,24 @@ function SlideItem({
       }
       aria-pressed={isSelected}
       className={cn(
-        'flex w-full items-stretch gap-3 rounded-card border p-2 text-left transition-colors hover:border-line-hover',
+        'flex w-full flex-col gap-2 rounded-card border p-2 text-left transition-colors hover:border-line-hover',
         isSelected
           ? 'border-primary bg-selected shadow-selected-ring'
           : 'border-line bg-panel',
       )}
     >
-      <span className="flex h-16 w-16 flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-viewport">
+      {/**
+       * The preview spans the card so wide slides fit whole instead of
+       * being cropped to a square; the details sit underneath
+       */}
+      <span
+        className="flex w-full flex-none items-center justify-center overflow-hidden rounded-md border border-line bg-viewport"
+        style={{ height: SLIDE_PREVIEW_HEIGHT_PX }}
+      >
         {hasPreview ? (
           <span
             ref={thumbnailRef}
-            className="pointer-events-none block h-full w-full"
+            className="pointer-events-none relative block h-full w-full overflow-hidden"
           />
         ) : (
           <span className="font-mono text-[10.5px] font-medium text-ink-faint">
@@ -175,28 +236,43 @@ function SlideItem({
         )}
       </span>
 
-      <span className="flex min-w-0 flex-1 flex-col gap-[3px] pt-0.5">
+      <span className="flex min-w-0 flex-col gap-[3px] px-0.5">
         <span className="flex items-center gap-1.5 text-13 font-semibold text-ink">
-          <span className="truncate" title={slideId}>
+          <SlideDetail
+            value={slideId}
+            source={slideIdSource}
+            className="truncate"
+          >
             {slideId}
-          </span>
+          </SlideDetail>
           <ValidationWarning slide={slide} size={15} interactive={false} />
         </span>
-        {stainInfo !== '' && (
-          <span className="truncate text-12 text-ink-secondary">
-            {stainInfo}
+        {(stainInfo !== '' || magnification !== '') && (
+          /**
+           * The stain takes the room left and is cut short with an ellipsis;
+           * the magnification keeps the right edge
+           */
+          <span className="flex min-w-0 items-center gap-1.5">
+            {stainInfo !== '' && (
+              <SlideDetail
+                value={stainInfo}
+                source={stainInfoSource}
+                className="min-w-0 flex-1 truncate text-12 text-ink-secondary"
+              >
+                {stainInfo}
+              </SlideDetail>
+            )}
+            {magnification !== '' && (
+              <SlideDetail
+                value={magnification}
+                source={getMagnificationSource(slide)}
+                className="ml-auto flex-none rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary"
+              >
+                {magnification}
+              </SlideDetail>
+            )}
           </span>
         )}
-        <span className="mt-auto flex gap-1.5">
-          <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-            {illuminationType}
-          </span>
-          {magnification !== '' && (
-            <span className="rounded-sm bg-app px-[5px] py-0.5 font-mono text-[10.5px] font-medium text-ink-secondary">
-              {magnification}
-            </span>
-          )}
-        </span>
       </span>
     </button>
   )

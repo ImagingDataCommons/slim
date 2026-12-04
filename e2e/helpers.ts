@@ -186,7 +186,7 @@ export async function mainViewportCenter(
  * stays listed with its overlays hidden) is left out of every capture.
  */
 const HIDE_VIEWPORT_LEGEND =
-  '[aria-label="Overlay color legend"] { visibility: hidden !important; }'
+  '[data-slot="overlay-legend"] { visibility: hidden !important; }'
 
 export async function captureViewport(page: Page): Promise<Buffer> {
   return page.screenshot({
@@ -195,69 +195,86 @@ export async function captureViewport(page: Page): Promise<Buffer> {
   })
 }
 
-/** Decodes PNGs in the page, so the suite needs no image dependency */
-async function decodeAndMeasure(
-  page: Page,
-  pngs: Buffer[],
-): Promise<{ stats: ViewportStats[]; meanDiff: number; colorDiff: number }> {
-  return page.evaluate(
+/** The page's global that `decodeInPage` fills */
+export interface DecodedImages {
+  __e2eImages: ImageData[]
+}
+
+/**
+ * Decode PNG captures in the page, so the suite needs no image dependency,
+ * into `window.__e2eImages`. Measure them with a `page.evaluate` that reads
+ * that global, so the pixels never cross back into the test process.
+ */
+export async function decodeInPage(page: Page, pngs: Buffer[]): Promise<void> {
+  await page.evaluate(
     async (encoded) => {
-      const widths: number[] = []
       const images = await Promise.all(
-        encoded.map(async (base64, index) => {
+        encoded.map(async (base64) => {
           const blob = await (
             await fetch(`data:image/png;base64,${base64}`)
           ).blob()
           const bitmap = await createImageBitmap(blob)
-          widths[index] = bitmap.width
           const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
           const context = canvas.getContext('2d')
           if (context === null) throw new Error('No 2D context')
           context.drawImage(bitmap, 0, 0)
-          return context.getImageData(0, 0, bitmap.width, bitmap.height).data
+          return context.getImageData(0, 0, bitmap.width, bitmap.height)
         }),
       )
-      const luminance = (data: Uint8ClampedArray, i: number): number =>
-        0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
-      const stats = images.map((data) => {
-        let sum = 0
-        let sumSquares = 0
-        const count = data.length / 4
-        for (let i = 0; i < data.length; i += 4) {
-          const value = luminance(data, i)
-          sum += value
-          sumSquares += value * value
-        }
-        const mean = sum / count
-        return { mean, stdDev: Math.sqrt(sumSquares / count - mean * mean) }
-      })
-      let meanDiff = 0
-      let colorDiff = 0
-      /** Captures of different sizes never count as matching */
-      if (
-        images.length === 2 &&
-        (widths[0] !== widths[1] || images[0].length !== images[1].length)
-      ) {
-        meanDiff = Number.POSITIVE_INFINITY
-        colorDiff = Number.POSITIVE_INFINITY
-      } else if (images.length === 2) {
-        let total = 0
-        let colorTotal = 0
-        for (let i = 0; i < images[0].length; i += 4) {
-          total += Math.abs(luminance(images[0], i) - luminance(images[1], i))
-          for (let channel = 0; channel < 3; channel++) {
-            colorTotal += Math.abs(
-              images[0][i + channel] - images[1][i + channel],
-            )
-          }
-        }
-        meanDiff = total / (images[0].length / 4)
-        colorDiff = colorTotal / ((images[0].length / 4) * 3)
-      }
-      return { stats, meanDiff, colorDiff }
+      ;(window as unknown as DecodedImages).__e2eImages = images
     },
     pngs.map((png) => png.toString('base64')),
   )
+}
+
+async function decodeAndMeasure(
+  page: Page,
+  pngs: Buffer[],
+): Promise<{ stats: ViewportStats[]; meanDiff: number; colorDiff: number }> {
+  await decodeInPage(page, pngs)
+  return page.evaluate(() => {
+    const decoded = (window as unknown as DecodedImages).__e2eImages
+    const widths = decoded.map((image) => image.width)
+    const images = decoded.map((image) => image.data)
+    const luminance = (data: Uint8ClampedArray, i: number): number =>
+      0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+    const stats = images.map((data) => {
+      let sum = 0
+      let sumSquares = 0
+      const count = data.length / 4
+      for (let i = 0; i < data.length; i += 4) {
+        const value = luminance(data, i)
+        sum += value
+        sumSquares += value * value
+      }
+      const mean = sum / count
+      return { mean, stdDev: Math.sqrt(sumSquares / count - mean * mean) }
+    })
+    let meanDiff = 0
+    let colorDiff = 0
+    /** Captures of different sizes never count as matching */
+    if (
+      images.length === 2 &&
+      (widths[0] !== widths[1] || images[0].length !== images[1].length)
+    ) {
+      meanDiff = Number.POSITIVE_INFINITY
+      colorDiff = Number.POSITIVE_INFINITY
+    } else if (images.length === 2) {
+      let total = 0
+      let colorTotal = 0
+      for (let i = 0; i < images[0].length; i += 4) {
+        total += Math.abs(luminance(images[0], i) - luminance(images[1], i))
+        for (let channel = 0; channel < 3; channel++) {
+          colorTotal += Math.abs(
+            images[0][i + channel] - images[1][i + channel],
+          )
+        }
+      }
+      meanDiff = total / (images[0].length / 4)
+      colorDiff = colorTotal / ((images[0].length / 4) * 3)
+    }
+    return { stats, meanDiff, colorDiff }
+  })
 }
 
 export async function viewportStats(

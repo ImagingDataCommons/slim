@@ -99,8 +99,8 @@ importers:
         specifier: ^5.2.1
         version: 5.3.0
       dicom-microscopy-viewer:
-        specifier: ^0.49.5
-        version: 0.49.5
+        specifier: ^0.51.3
+        version: 0.51.3
       dicomweb-client:
         specifier: 0.10.3
         version: 0.10.3
@@ -668,8 +668,8 @@ packages:
     resolution: {integrity: sha512-qggTc0EAso+FAB4aND1wufjY/FnaVXKaJ/PAiabSksaAgf8jhCew+K3R4e3QWJI8SqcYczZFkhpVdFVwXG9ZgQ==, tarball: https://registry.npmjs.org/@cornerstonejs/codec-libjpeg-turbo-8bit/-/codec-libjpeg-turbo-8bit-1.2.8.tgz}
     engines: {node: '>=0.14'}
 
-  '@cornerstonejs/codec-libjxl@1.1.1':
-    resolution: {integrity: sha512-Gp5AXNDuqX9CggJ6VJzjEuPowL2IsKGkvUPo3I7ZmCaY1vNDTwOdJUFrHACl3RIMDm+EL9EUw0Lhsmbs5b0fvA==, tarball: https://registry.npmjs.org/@cornerstonejs/codec-libjxl/-/codec-libjxl-1.1.1.tgz}
+  '@cornerstonejs/codec-libjxl@1.2.0':
+    resolution: {integrity: sha512-k28+pfzJ6YTtF8D1hc7tRJ+fALoa0U9KbmKNCSPHIfg1M9aVbLzJkGYdVEqed7AMmllYnHFG4g+Zin+1cJSvMQ==, tarball: https://registry.npmjs.org/@cornerstonejs/codec-libjxl/-/codec-libjxl-1.2.0.tgz}
     engines: {node: '>=24'}
 
   '@cornerstonejs/codec-openjpeg@1.3.6':
@@ -2270,8 +2270,8 @@ packages:
   devlop@1.1.0:
     resolution: {integrity: sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA==}
 
-  dicom-microscopy-viewer@0.49.5:
-    resolution: {integrity: sha512-oOmIP27hpBqvBbAHevcHhLCcMEeanFM5Ba5sqDDsZmVYrSZaMAHG7rEAsA+gf4nqEJq/HLK4GemJw5e/Scz6vQ==}
+  dicom-microscopy-viewer@0.51.3:
+    resolution: {integrity: sha512-oQmLqy/J2X1GII3mms7fBIqoPOyKSgWD13SJ8ENVSJa1Ob+DZAnVB6PAwO1hZGddUcFzymBSKnihIy5H7+H6og==}
 
   dicomweb-client@0.10.3:
     resolution: {integrity: sha512-/fHNEAYiz8j+9TNOrNJ0k+hYqirbOT85B7vM7I4VkY8DeDQb4BDUeL3RX6huDVtn6ZQlR91dI+2tejLc5c99wA==}
@@ -4376,7 +4376,7 @@ snapshots:
 
   '@cornerstonejs/codec-libjpeg-turbo-8bit@1.2.8': {}
 
-  '@cornerstonejs/codec-libjxl@1.1.1': {}
+  '@cornerstonejs/codec-libjxl@1.2.0': {}
 
   '@cornerstonejs/codec-openjpeg@1.3.6': {}
 
@@ -5883,11 +5883,11 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  dicom-microscopy-viewer@0.49.5:
+  dicom-microscopy-viewer@0.51.3:
     dependencies:
       '@cornerstonejs/codec-charls': 1.2.7
       '@cornerstonejs/codec-libjpeg-turbo-8bit': 1.2.8
-      '@cornerstonejs/codec-libjxl': 1.1.1
+      '@cornerstonejs/codec-libjxl': 1.2.0
       '@cornerstonejs/codec-openjpeg': 1.3.6
       '@cornerstonejs/codec-openjph': 2.4.11
       '@imagingdatacommons/dicomicc': 0.2.3

@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from '../../../components/ui/popover'
 import { SearchInput } from '../../../components/ui/search-input'
+import { useListboxNavigation } from '../../../hooks/useListboxNavigation'
 import { cn } from '../../../lib/utils'
 import {
   CONTAINS_GROUPS,
@@ -40,14 +41,19 @@ export function ContainsPicker({
 }: ContainsPickerProps): React.ReactElement {
   const [isOpen, setIsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(0)
   const listId = useId()
   const optionIdPrefix = useId()
 
   const matches = matchContainsEntries(query)
-  const activeEntry = matches[Math.min(activeIndex, matches.length - 1)] as
-    | ContainsEntry
-    | undefined
+  const select = (entry: ContainsEntry): void => {
+    onChange(entry)
+    setIsOpen(false)
+  }
+  const {
+    active: activeEntry,
+    setActiveIndex,
+    handleKeyDown,
+  } = useListboxNavigation(matches, select)
   const optionId = (entry: ContainsEntry): string =>
     `${optionIdPrefix}-${entry.id}`
 
@@ -61,28 +67,6 @@ export function ContainsPicker({
           matchContainsEntries('').findIndex((entry) => entry.id === value?.id),
         ),
       )
-    }
-  }
-
-  const select = (entry: ContainsEntry): void => {
-    onChange(entry)
-    setIsOpen(false)
-  }
-
-  const handleKeyDown = (
-    event: React.KeyboardEvent<HTMLInputElement>,
-  ): void => {
-    if (matches.length === 0) return
-    const current = Math.min(activeIndex, matches.length - 1)
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setActiveIndex((current + 1) % matches.length)
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActiveIndex((current - 1 + matches.length) % matches.length)
-    } else if (event.key === 'Enter' && activeEntry !== undefined) {
-      event.preventDefault()
-      select(activeEntry)
     }
   }
 

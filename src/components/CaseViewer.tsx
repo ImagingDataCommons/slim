@@ -21,6 +21,7 @@ import {
   useRouteSlideResolution,
 } from '../features/viewer/hooks/useRouteSlideResolution'
 import { presentationStateUIDFromSearch } from '../features/viewer/utils/routeSlide'
+import type { ToolbarTool } from '../features/viewer/utils/toolbarTools'
 import { useSlides } from '../hooks/useSlides'
 import type { AppInfo } from '../utils/appInfo'
 import { buildStudySummary } from '../utils/displayFormat'
@@ -38,7 +39,7 @@ function ParametrizedSlideViewer({
   user,
   app,
   preload,
-  enableAnnotationTools,
+  toolbarTools,
   enableMemoryMonitoring,
   annotations,
   isLeftPanelOpen,
@@ -54,7 +55,7 @@ function ParametrizedSlideViewer({
   user?: User
   app: AppInfo
   preload: boolean
-  enableAnnotationTools: boolean
+  toolbarTools: readonly ToolbarTool[]
   enableMemoryMonitoring: boolean
   annotations: AnnotationSettings[]
   isLeftPanelOpen: boolean
@@ -97,7 +98,7 @@ function ParametrizedSlideViewer({
         slide={selectedSlide}
         preload={preload}
         annotations={annotations}
-        enableAnnotationTools={enableAnnotationTools}
+        toolbarTools={toolbarTools}
         enableMemoryMonitoring={enableMemoryMonitoring}
         app={app}
         user={user}
@@ -115,7 +116,7 @@ interface ViewerProps extends RouteComponentProps {
   studyInstanceUID: string
   app: AppInfo
   annotations: AnnotationSettings[]
-  enableAnnotationTools: boolean
+  toolbarTools: readonly ToolbarTool[]
   enableMemoryMonitoring: boolean
   preload: boolean
   user?: User
@@ -269,7 +270,7 @@ function ViewerBody(props: ViewerProps): JSX.Element | null {
                 clients={props.clients}
                 preload={props.preload}
                 annotations={props.annotations}
-                enableAnnotationTools={props.enableAnnotationTools}
+                toolbarTools={props.toolbarTools}
                 enableMemoryMonitoring={props.enableMemoryMonitoring}
                 app={props.app}
                 user={props.user}

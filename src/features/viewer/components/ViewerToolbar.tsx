@@ -12,12 +12,13 @@ import { cn } from '../../../lib/utils'
 import { formatShortcutHint } from '../../../utils/keyboardShortcuts'
 import type { ActiveRoiTool } from '../utils/activeRoiTool'
 import { SLIDE_PANEL_ID, STUDY_PANEL_ID } from '../utils/panelIds'
+import { TOOLBAR_TOOL_ICONS, type ToolbarTool } from '../utils/toolbarTools'
 
 /** Below this toolbar width the tool labels collapse to icons only. */
 export const COMPACT_TOOLBAR_WIDTH_PX = 720
 
 interface ToolDefinition {
-  key: string
+  key: ToolbarTool
   icon: IconName
   label: string
   tooltip: string
@@ -30,7 +31,8 @@ export interface ViewerToolbarProps {
   onToggleLeftPanel?: () => void
   isRightPanelOpen: boolean
   onToggleRightPanel: () => void
-  enableAnnotationTools: boolean
+  /** Buttons to show, from `toolbarTools` in the config */
+  toolbarTools: readonly ToolbarTool[]
   activeTool: ActiveRoiTool
   areRoisHidden: boolean
   onSelect: () => void
@@ -125,7 +127,7 @@ export function ViewerToolbar({
   onToggleLeftPanel,
   isRightPanelOpen,
   onToggleRightPanel,
-  enableAnnotationTools,
+  toolbarTools,
   activeTool,
   areRoisHidden,
   onSelect,
@@ -153,66 +155,67 @@ export function ViewerToolbar({
     return () => observer.disconnect()
   }, [])
 
-  const tools: ToolDefinition[] = enableAnnotationTools
-    ? [
-        {
-          key: 'select',
-          icon: 'arrow_selector_tool',
-          label: 'Select',
-          tooltip: formatShortcutHint('select'),
-          isActive: activeTool === 'select',
-          onClick: onSelect,
-        },
-        {
-          key: 'draw',
-          icon: 'polyline',
-          label: 'Draw',
-          tooltip: formatShortcutHint('draw'),
-          isActive: activeTool === 'draw',
-          onClick: onDraw,
-        },
-        {
-          key: 'modify',
-          icon: 'touch_app',
-          label: 'Modify',
-          tooltip: formatShortcutHint('modify'),
-          isActive: activeTool === 'modify',
-          onClick: onModify,
-        },
-        {
-          key: 'translate',
-          icon: 'open_with',
-          label: 'Translate',
-          tooltip: formatShortcutHint('translate'),
-          isActive: activeTool === 'translate',
-          onClick: onTranslate,
-        },
-        {
-          key: 'remove',
-          icon: 'delete',
-          label: 'Remove',
-          tooltip: formatShortcutHint('remove'),
-          isActive: false,
-          onClick: onRemove,
-        },
-        {
-          key: 'hide',
-          icon: areRoisHidden ? 'visibility' : 'visibility_off',
-          label: 'Hide',
-          tooltip: formatShortcutHint('toggleRoiVisibility'),
-          isActive: areRoisHidden,
-          onClick: onToggleRoiVisibility,
-        },
-        {
-          key: 'save',
-          icon: 'save',
-          label: 'Save',
-          tooltip: formatShortcutHint('save'),
-          isActive: false,
-          onClick: onSave,
-        },
-      ]
-    : []
+  const roiTools: ToolDefinition[] = [
+    {
+      key: 'select',
+      icon: TOOLBAR_TOOL_ICONS.select,
+      label: 'Select',
+      tooltip: formatShortcutHint('select'),
+      isActive: activeTool === 'select',
+      onClick: onSelect,
+    },
+    {
+      key: 'draw',
+      icon: TOOLBAR_TOOL_ICONS.draw,
+      label: 'Draw',
+      tooltip: formatShortcutHint('draw'),
+      isActive: activeTool === 'draw',
+      onClick: onDraw,
+    },
+    {
+      key: 'modify',
+      icon: TOOLBAR_TOOL_ICONS.modify,
+      label: 'Modify',
+      tooltip: formatShortcutHint('modify'),
+      isActive: activeTool === 'modify',
+      onClick: onModify,
+    },
+    {
+      key: 'translate',
+      icon: TOOLBAR_TOOL_ICONS.translate,
+      label: 'Translate',
+      tooltip: formatShortcutHint('translate'),
+      isActive: activeTool === 'translate',
+      onClick: onTranslate,
+    },
+    {
+      key: 'remove',
+      icon: TOOLBAR_TOOL_ICONS.remove,
+      label: 'Remove',
+      tooltip: formatShortcutHint('remove'),
+      isActive: false,
+      onClick: onRemove,
+    },
+    {
+      key: 'hide',
+      icon: areRoisHidden ? 'visibility' : TOOLBAR_TOOL_ICONS.hide,
+      label: 'Hide',
+      tooltip: formatShortcutHint('toggleRoiVisibility'),
+      isActive: areRoisHidden,
+      onClick: onToggleRoiVisibility,
+    },
+    {
+      key: 'save',
+      icon: TOOLBAR_TOOL_ICONS.save,
+      label: 'Save',
+      tooltip: formatShortcutHint('save'),
+      isActive: false,
+      onClick: onSave,
+    },
+  ]
+  /** ROI tools in the pill; Go to sits apart after them */
+  const tools = roiTools.filter((tool) => toolbarTools.includes(tool.key))
+  const showGoTo = toolbarTools.includes('goTo')
 
   const studyToggle = (
     <PanelToggle
@@ -256,7 +259,7 @@ export function ViewerToolbar({
                   pressedTool !== undefined && 'text-primary',
                 )}
               >
-                <Icon name={pressedTool?.icon ?? 'polyline'} size={19} />
+                <Icon name={pressedTool?.icon ?? tools[0].icon} size={19} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" side="top" className="w-52">
@@ -273,15 +276,17 @@ export function ViewerToolbar({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        <button
-          type="button"
-          title={formatShortcutHint('goTo')}
-          aria-label="Go to"
-          onClick={onGoTo}
-          className="grid size-11 flex-none place-items-center rounded-lg text-ink-secondary transition-colors hover:bg-app"
-        >
-          <Icon name="my_location" size={19} />
-        </button>
+        {showGoTo && (
+          <button
+            type="button"
+            title={formatShortcutHint('goTo')}
+            aria-label="Go to"
+            onClick={onGoTo}
+            className="grid size-11 flex-none place-items-center rounded-lg text-ink-secondary transition-colors hover:bg-app"
+          >
+            <Icon name={TOOLBAR_TOOL_ICONS.goTo} size={19} />
+          </button>
+        )}
         {slideToggle}
         <span className="min-w-0 flex-1" />
         {status}
@@ -297,30 +302,34 @@ export function ViewerToolbar({
       {studyToggle}
       <div className="h-5 w-px flex-none bg-line" />
       <div className="flex min-w-0 flex-1 justify-center overflow-hidden">
-        <div className="flex min-w-0 items-center gap-0.5 rounded-lg bg-app p-0.5">
-          {tools.map((tool) => (
-            <ToolButton
-              key={tool.key}
-              icon={tool.icon}
-              label={tool.label}
-              tooltip={tool.tooltip}
-              isActive={tool.isActive}
-              isCompact={isCompact}
-              onClick={tool.onClick}
-            />
-          ))}
-          {tools.length > 0 && (
-            <div className="mx-1 h-4 w-px flex-none bg-line-input" />
-          )}
-          <ToolButton
-            icon="my_location"
-            label="Go to"
-            tooltip={formatShortcutHint('goTo')}
-            isActive={false}
-            isCompact={isCompact}
-            onClick={onGoTo}
-          />
-        </div>
+        {(tools.length > 0 || showGoTo) && (
+          <div className="flex min-w-0 items-center gap-0.5 rounded-lg bg-app p-0.5">
+            {tools.map((tool) => (
+              <ToolButton
+                key={tool.key}
+                icon={tool.icon}
+                label={tool.label}
+                tooltip={tool.tooltip}
+                isActive={tool.isActive}
+                isCompact={isCompact}
+                onClick={tool.onClick}
+              />
+            ))}
+            {tools.length > 0 && showGoTo && (
+              <div className="mx-1 h-4 w-px flex-none bg-line-input" />
+            )}
+            {showGoTo && (
+              <ToolButton
+                icon={TOOLBAR_TOOL_ICONS.goTo}
+                label="Go to"
+                tooltip={formatShortcutHint('goTo')}
+                isActive={false}
+                isCompact={isCompact}
+                onClick={onGoTo}
+              />
+            )}
+          </div>
+        )}
       </div>
       <div className="h-5 w-px flex-none bg-line" />
       {slideToggle}
