@@ -82,10 +82,15 @@ jobs:
   deploy:
     name: "Deploy to Firebase"
     needs: build
+    # Runs only once the repository variable WEBSITE_DEPLOY_ENABLED is 'true':
+    # the deploy service account cannot reach the slim-website Firebase project
+    # yet, so until it can, the site is built and tested but not deployed.
     # Forked PRs cannot access the Firebase service account secret, so skip them.
     if: >
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name == github.repository
+      vars.WEBSITE_DEPLOY_ENABLED == 'true' && (
+        github.event_name != 'pull_request' ||
+        github.event.pull_request.head.repo.full_name == github.repository
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

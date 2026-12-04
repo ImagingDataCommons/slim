@@ -28,6 +28,9 @@ concurrency:
 jobs:
   deploy:
     name: "Deploy the viewer"
+    # Like the website deploy, waits for WEBSITE_DEPLOY_ENABLED: the service
+    # account cannot reach the slim-website Firebase project yet
+    if: vars.WEBSITE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
