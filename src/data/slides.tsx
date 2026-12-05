@@ -362,6 +362,9 @@ const createSlides = (
   return slides
 }
 
+/** Container Identifiers as text, with digit runs compared as numbers */
+const IDENTIFIER_COLLATOR = new Intl.Collator('en', { numeric: true })
+
 /** What slides are ordered by, read once per slide before sorting */
 interface SlideSortKey {
   slide: Slide
@@ -408,9 +411,7 @@ function compareSlideSortKeys(a: SlideSortKey, b: SlideSortKey): number {
   if (byEmbedding !== 0) return byEmbedding
   if (a.identifier === '' && b.identifier !== '') return 1
   if (a.identifier !== '' && b.identifier === '') return -1
-  const byIdentifier = a.identifier.localeCompare(b.identifier, 'en', {
-    numeric: true,
-  })
+  const byIdentifier = IDENTIFIER_COLLATOR.compare(a.identifier, b.identifier)
   if (byIdentifier !== 0) return byIdentifier
   if (a.seriesInstanceUID === b.seriesInstanceUID) return 0
   return a.seriesInstanceUID < b.seriesInstanceUID ? -1 : 1
