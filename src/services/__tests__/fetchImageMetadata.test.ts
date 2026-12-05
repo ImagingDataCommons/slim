@@ -9,15 +9,13 @@ const built: string[] = []
 vi.mock('dicom-microscopy-viewer', () => ({
   metadata: {
     formatMetadata: (raw: unknown) => ({ dataset: raw }),
-    VLWholeSlideMicroscopyImage: class {
-      constructor({
-        metadata,
-      }: {
-        metadata: { image: { SeriesInstanceUID: string } }
-      }) {
-        Object.assign(this, metadata.image)
-        built.push(metadata.image.SeriesInstanceUID)
-      }
+    /** Called with `new`: the image is the series' image attributes */
+    VLWholeSlideMicroscopyImage: function (
+      this: Record<string, unknown>,
+      { metadata }: { metadata: { image: { SeriesInstanceUID: string } } },
+    ) {
+      Object.assign(this, metadata.image)
+      built.push(metadata.image.SeriesInstanceUID)
     },
   },
 }))
@@ -71,11 +69,13 @@ async function load(
 ): Promise<{ slides: Slide[]; seriesOrder: string[]; finished: string[] }> {
   const pending = new Map<string, () => void>()
   const client = {
-    searchForSeries: vi.fn(async () =>
-      searchOrder.map(({ SeriesInstanceUID, SeriesNumber }) => ({
-        SeriesInstanceUID,
-        SeriesNumber,
-      })),
+    searchForSeries: vi.fn(() =>
+      Promise.resolve(
+        searchOrder.map(({ SeriesInstanceUID, SeriesNumber }) => ({
+          SeriesInstanceUID,
+          SeriesNumber,
+        })),
+      ),
     ),
     retrieveSeriesMetadata: vi.fn(
       ({ seriesInstanceUID }: { seriesInstanceUID: string }) =>
@@ -124,7 +124,7 @@ async function load(
 
 describe('fetchImageMetadata', () => {
   beforeEach(() => {
-    vi.spyOn(console, 'info').mockImplementation(() => {})
+    vi.spyOn(console, 'info').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

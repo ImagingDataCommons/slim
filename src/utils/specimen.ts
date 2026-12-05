@@ -68,7 +68,7 @@ export const PARAFFIN_WAX = {
 } as const satisfies CodedConceptLike
 
 /** Text naming paraffin as the medium itself, not as something absent */
-const PARAFFIN_TEXT = /^\s*paraffin\b(?!\s*-?\s*free)/i
+const PARAFFIN_TEXT = /^\s*paraffin\b(?![\s-]*free)/i
 
 function matchesCode(
   code: CodeLike | undefined,
@@ -219,7 +219,7 @@ export function getSpecimenStains(
  * ones read for diagnosis; frozen sections are not.
  */
 export function isEmbeddedInParaffin(
-  specimenDescriptions: SpecimenDescriptionLike[] | undefined,
+  specimenDescriptions?: SpecimenDescriptionLike[],
 ): boolean {
   return (specimenDescriptions ?? []).some((description) =>
     getStepItems(description).some((item) => {

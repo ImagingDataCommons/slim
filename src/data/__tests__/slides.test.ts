@@ -1,4 +1,4 @@
-import type * as dmv from 'dicom-microscopy-viewer'
+import type { metadata } from 'dicom-microscopy-viewer'
 
 import { createSlides } from '../slides'
 
@@ -47,7 +47,7 @@ function volumeImage(
   seriesInstanceUID: string,
   containerIdentifier?: string,
   specimenDescriptions?: ReturnType<typeof embeddedIn>,
-): dmv.metadata.VLWholeSlideMicroscopyImage {
+): metadata.VLWholeSlideMicroscopyImage {
   return {
     SeriesInstanceUID: seriesInstanceUID,
     ContainerIdentifier: containerIdentifier,
@@ -57,11 +57,11 @@ function volumeImage(
     SamplesPerPixel: 3,
     PhotometricInterpretation: 'RGB',
     SpecimenDescriptionSequence: specimenDescriptions,
-  } as unknown as dmv.metadata.VLWholeSlideMicroscopyImage
+  } as unknown as metadata.VLWholeSlideMicroscopyImage
 }
 
 function containersOf(
-  images: dmv.metadata.VLWholeSlideMicroscopyImage[][],
+  images: metadata.VLWholeSlideMicroscopyImage[][],
 ): Array<string | undefined> {
   return createSlides(images).map((slide) => slide.containerIdentifier)
 }
@@ -171,7 +171,7 @@ describe('createSlides', () => {
     const first = [volumeImage('1.2.1', 'SAME')]
     const second = [volumeImage('1.2.2', 'SAME')]
     const uidsOf = (
-      images: dmv.metadata.VLWholeSlideMicroscopyImage[][],
+      images: metadata.VLWholeSlideMicroscopyImage[][],
     ): string[] =>
       createSlides(images).map((slide) => slide.seriesInstanceUIDs[0])
     expect(uidsOf([second, first])).toEqual(['1.2.1', '1.2.2'])
