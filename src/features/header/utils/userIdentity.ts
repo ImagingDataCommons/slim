@@ -9,7 +9,10 @@ export interface UserIdentity {
   initials: string
   /** Profile photo URL, drawn over the initials once it loads */
   picture?: string
-  /** Menu header line: organization and sign-in state, else the email */
+  /**
+   * Menu header line: organization and sign-in state, else the email. On a
+   * deployment without sign-in, the organization alone.
+   */
   subline?: string
   /**
    * No sign-in on this deployment, so there is no one to name: the header
@@ -36,7 +39,8 @@ function nonEmpty(value: string | undefined): string | undefined {
  * - Signed in: their name or email, initials and photo.
  * - Sign-in configured but no user yet: "Guest", "Not signed in".
  * - No sign-in configured (a public server): the avatar alone, as there is
- *   nothing to sign in to; "Guest" only names it for assistive tech.
+ *   nothing to sign in to; "Guest" only names it for assistive tech. The
+ *   menu still names the organization, which belongs to the deployment.
  */
 export function getUserIdentity(
   user: User | undefined,
@@ -44,7 +48,13 @@ export function getUserIdentity(
   { hasSignIn = true }: { hasSignIn?: boolean } = {},
 ): UserIdentity {
   if (user === undefined && !hasSignIn) {
-    return { name: 'Guest', initials: '', isAnonymous: true }
+    const deployment = nonEmpty(organization)
+    return {
+      name: 'Guest',
+      initials: '',
+      isAnonymous: true,
+      ...(deployment !== undefined && { subline: deployment }),
+    }
   }
   const userName = nonEmpty(user?.name)
   const userEmail = nonEmpty(user?.email)

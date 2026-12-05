@@ -28,11 +28,25 @@ describe('getUserIdentity', () => {
   })
 
   it('is anonymous when the deployment has no sign-in', () => {
+    expect(getUserIdentity(undefined, undefined, { hasSignIn: false })).toEqual(
+      {
+        name: 'Guest',
+        initials: '',
+        isAnonymous: true,
+      },
+    )
+  })
+
+  it('keeps the organization of a deployment without sign-in', () => {
     expect(getUserIdentity(undefined, 'IDC', { hasSignIn: false })).toEqual({
       name: 'Guest',
       initials: '',
       isAnonymous: true,
+      subline: 'IDC',
     })
+    expect(
+      getUserIdentity(undefined, '  ', { hasSignIn: false }).subline,
+    ).toBeUndefined()
   })
 
   it('adds the organization for a guest', () => {
