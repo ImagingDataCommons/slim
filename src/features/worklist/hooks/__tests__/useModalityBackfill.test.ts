@@ -156,7 +156,7 @@ describe('useModalityBackfill', () => {
       return await new Promise<dwc.api.Series[]>(() => undefined)
     })
     const first = createClient(pending)
-    const second = createClient(vi.fn(async () => seriesOf('SM')))
+    const second = createClient(vi.fn(() => Promise.resolve(seriesOf('SM'))))
     const studies = [study('a')]
     const { result, rerender } = renderHook(
       ({ client }: { client: DicomWebManager }) =>

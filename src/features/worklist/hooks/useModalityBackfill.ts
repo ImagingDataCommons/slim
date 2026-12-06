@@ -134,7 +134,7 @@ export function useModalityBackfill(
         return { client, modalitiesByUid: merged }
       })
     }
-    void mapWithConcurrency(uids, SERIES_REQUEST_CONCURRENCY, async (uid) => {
+    mapWithConcurrency(uids, SERIES_REQUEST_CONCURRENCY, async (uid) => {
       if (!isCurrent()) return
       const modalities = await collectModalitiesFromSeries(
         client,
@@ -152,7 +152,7 @@ export function useModalityBackfill(
         timer = setTimeout(flush, BACKFILL_FLUSH_MS)
         flushTimers.current.add(timer)
       }
-    })
+    }).catch(() => undefined)
   }, [client, missingKey])
 
   return modalitiesByUid
