@@ -1,6 +1,7 @@
 import {
   buildSpecimenAttributes,
   getSpecimenStains,
+  isEmbeddedInParaffin,
   type PreparationStepItemLike,
   type SpecimenAttribute,
   type SpecimenDescriptionLike,
@@ -168,5 +169,77 @@ describe('getSpecimenStains', () => {
   it('returns an empty list without descriptions', () => {
     expect(getSpecimenStains(undefined)).toEqual([])
     expect(getSpecimenStains([{}])).toEqual([])
+  })
+})
+
+describe('isEmbeddedInParaffin', () => {
+  const embedded = (
+    item: PreparationStepItemLike,
+  ): SpecimenDescriptionLike[] => [
+    {
+      SpecimenPreparationSequence: [
+        { SpecimenPreparationStepContentItemSequence: [item] },
+      ],
+    },
+  ]
+
+  it('finds paraffin wax coded as the embedding medium', () => {
+    expect(isEmbeddedInParaffin([description])).toBe(true)
+  })
+
+  it('rejects a frozen section', () => {
+    expect(
+      isEmbeddedInParaffin(
+        embedded(
+          codeItem(
+            EMBEDDING,
+            code('433469005', 'SCT', 'Tissue freezing medium'),
+          ),
+        ),
+      ),
+    ).toBe(false)
+  })
+
+  it('accepts paraffin named only by code meaning or text', () => {
+    expect(
+      isEmbeddedInParaffin(
+        embedded(codeItem(EMBEDDING, code('X1', 'LOCAL', 'Paraffin'))),
+      ),
+    ).toBe(true)
+    for (const text of ['paraffin', ' Paraffin  wax ', 'Paraffin-embedded']) {
+      expect(isEmbeddedInParaffin(embedded(textItem(EMBEDDING, text)))).toBe(
+        true,
+      )
+    }
+  })
+
+  it('ignores text that names paraffin as absent', () => {
+    for (const text of [
+      'non-paraffin resin',
+      'paraffin-free medium',
+      'Paraffin free medium',
+      'paraffin substitute',
+      'Paraffin not used',
+    ]) {
+      expect(isEmbeddedInParaffin(embedded(textItem(EMBEDDING, text)))).toBe(
+        false,
+      )
+    }
+    expect(
+      isEmbeddedInParaffin(
+        embedded(codeItem(EMBEDDING, code('X2', 'LOCAL', 'Non-paraffin'))),
+      ),
+    ).toBe(false)
+  })
+
+  it('ignores paraffin outside the embedding medium step', () => {
+    expect(isEmbeddedInParaffin(embedded(textItem(STAIN, 'paraffin')))).toBe(
+      false,
+    )
+  })
+
+  it('is false without specimen details', () => {
+    expect(isEmbeddedInParaffin()).toBe(false)
+    expect(isEmbeddedInParaffin([{}])).toBe(false)
   })
 })
