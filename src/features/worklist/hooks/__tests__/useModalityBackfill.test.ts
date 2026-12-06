@@ -43,6 +43,7 @@ describe('useModalityBackfill', () => {
     expect(searchForSeries).toHaveBeenCalledTimes(1)
     expect(searchForSeries).toHaveBeenCalledWith({
       studyInstanceUID: 'without',
+      request: { signal: expect.any(AbortSignal) },
     })
   })
 
@@ -122,5 +123,51 @@ describe('useModalityBackfill', () => {
 
     releaseSlow?.()
     await waitFor(() => expect(result.current.get('slow')).toEqual(['SM']))
+  })
+
+  it('aborts the series queries in flight when it unmounts', async () => {
+    const signals: AbortSignal[] = []
+    const searchForSeries = vi.fn(
+      async (options?: dwc.api.SearchForSeriesOptions) => {
+        if (options?.request?.signal !== undefined) {
+          signals.push(options.request.signal)
+        }
+        return await new Promise<dwc.api.Series[]>(() => undefined)
+      },
+    )
+    const client = createClient(searchForSeries)
+    const { unmount } = renderHook(() =>
+      useModalityBackfill(client, [study('a'), study('b')]),
+    )
+    await waitFor(() => expect(signals).toHaveLength(2))
+    expect(signals.some((signal) => signal.aborted)).toBe(false)
+
+    unmount()
+
+    expect(signals.every((signal) => signal.aborted)).toBe(true)
+  })
+
+  it('aborts the series queries in flight when the server changes', async () => {
+    const signals: AbortSignal[] = []
+    const pending = vi.fn(async (options?: dwc.api.SearchForSeriesOptions) => {
+      if (options?.request?.signal !== undefined) {
+        signals.push(options.request.signal)
+      }
+      return await new Promise<dwc.api.Series[]>(() => undefined)
+    })
+    const first = createClient(pending)
+    const second = createClient(vi.fn(() => Promise.resolve(seriesOf('SM'))))
+    const studies = [study('a')]
+    const { result, rerender } = renderHook(
+      ({ client }: { client: DicomWebManager }) =>
+        useModalityBackfill(client, studies),
+      { initialProps: { client: first } },
+    )
+    await waitFor(() => expect(signals).toHaveLength(1))
+
+    rerender({ client: second })
+
+    expect(signals[0].aborted).toBe(true)
+    await waitFor(() => expect(result.current.get('a')).toEqual(['SM']))
   })
 })
