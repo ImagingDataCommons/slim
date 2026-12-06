@@ -99,11 +99,11 @@ importers:
         specifier: ^5.2.1
         version: 5.3.0
       dicom-microscopy-viewer:
-        specifier: ^0.51.3
-        version: 0.51.3
+        specifier: ^0.52.0
+        version: 0.52.0
       dicomweb-client:
-        specifier: 0.10.3
-        version: 0.10.3
+        specifier: 0.12.0
+        version: 0.12.0
       lucide-react:
         specifier: ^1.49.0
         version: 1.54.0(@types/react@19.3.0)(react@19.3.0)
@@ -461,6 +461,31 @@ packages:
   '@csstools/css-tokenizer@4.0.2':
     resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
     engines: {node: '>=20.19.0'}
+
+  '@dcmjs-org/core@1.1.0':
+    resolution: {integrity: sha512-bn0i7F32Taj3Hd0fvTybtkDoeDRs0ChBr0iP21aL6+BgM76BQ5IxH6z9yCHOj+r1xhx7DRuZj+bPaKdSt2um6A==}
+
+  '@dcmjs-org/dcmjs@1.1.0':
+    resolution: {integrity: sha512-Zk7Wgd/oZ/dBozB1mT7bkZ6JoUx4DpOuxLrBV3nMg2/sDey7N1Lb3NCqGT1eJgiSw62xUihj0tTdi2FjotN0Hg==}
+    engines: {node: '>=22.13'}
+
+  '@dcmjs-org/dicomdir@1.1.0':
+    resolution: {integrity: sha512-7mkI8stUdMfg1BvEcAxVF/YiHZWn+52FwZhUC8n725n0Z6KLEaARCJlVmL5l9Mh5T73ODf7YEL3aHUQT8+F4Wg==}
+
+  '@dcmjs-org/encapsulated@1.1.0':
+    resolution: {integrity: sha512-T6BHDLVQosZbQb8BwogNTMXqO457OIlAAXFYaIZcRMkH6Y1jDrTibUjNuaAwkp7MM2Rqe+K/2r7Q3nacGoWnrQ==}
+
+  '@dcmjs-org/imaging@1.1.0':
+    resolution: {integrity: sha512-m9qQs/5B7bEwIjIqEMLMRhmYPm+9tPW1jGEl46j3/JIyibiMqBfk7AGFGc30T/3gA3o3cERGKo3rZMoqiQGGaw==}
+
+  '@dcmjs-org/media@1.1.0':
+    resolution: {integrity: sha512-91N4qb2SdBCDD1EuJgku1ubiWyBVbUV4YNac/CI4wcc86BKPJn9donxfGysb0YMaFVPHMecMkVdpDmxN8OJx/Q==}
+
+  '@dcmjs-org/parser@1.1.0':
+    resolution: {integrity: sha512-gagKY9MOdHhYH+9VwhEogB43spRt+rKCE8v6VbIHCzy8rNFHLCZQHCX6D/q3hNXyXRkCTWm+b6wg2YdV0Adapg==}
+
+  '@dcmjs-org/video@1.1.0':
+    resolution: {integrity: sha512-eCL+W3fHQoSGCq0gYn88UPSKpDNUNbnOjJ5TmYHD3fmwcmRFYk3zYUzOVB+y1HGvklQEcGT5QZfSpGEdeMGAoQ==}
 
   '@exodus/bytes@1.16.0':
     resolution: {integrity: sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==}
@@ -1555,6 +1580,9 @@ packages:
     resolution: {integrity: sha512-0/mT9NACKnwnOnkUx7JAqmWxRcUr7HiCoptw1KhN2StNYE0Hy6+tmpI7CU+lJuBc4rFpcMCalvI8QO6JkJ+7Fg==}
     engines: {node: '>=22.13'}
 
+  dcmjs@1.1.0:
+    resolution: {integrity: sha512-4Fj9L1HUsoHHKDU9ZE2lyGjD6VhBEm9tFMfNiQIVM/KlF5o8ze27/m1TwDpVv50ntieLXISoXDSvLK8fNmRTOw==}
+
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
     engines: {node: '>=6.0'}
@@ -1581,14 +1609,14 @@ packages:
   detect-node-es@1.1.0:
     resolution: {integrity: sha512-ypdmJU/TbBby2Dxibuv7ZLW3Bs1QEmM7nHjEANfohJLvE0XVujisn1qPJcZxg+qDucsr+bP6fLD1rPS3AhJ7EQ==}
 
-  dicom-microscopy-viewer@0.51.3:
-    resolution: {integrity: sha512-oQmLqy/J2X1GII3mms7fBIqoPOyKSgWD13SJ8ENVSJa1Ob+DZAnVB6PAwO1hZGddUcFzymBSKnihIy5H7+H6og==}
-
-  dicomweb-client@0.10.3:
-    resolution: {integrity: sha512-/fHNEAYiz8j+9TNOrNJ0k+hYqirbOT85B7vM7I4VkY8DeDQb4BDUeL3RX6huDVtn6ZQlR91dI+2tejLc5c99wA==}
+  dicom-microscopy-viewer@0.52.0:
+    resolution: {integrity: sha512-yvCY02vgN8adpYvQqPv9WeFk3ux9SGVRtukjY1nhgElhprGAdWkygaeO+etaP31pCbkyloJnIshGvjosqWksMw==}
 
   dicomweb-client@0.11.3:
     resolution: {integrity: sha512-7t1Rc/01fyFnKlQeNPW9Pvxvmsx8R/BgB2n7BxTuWirRFwlTC5upEeLeS3vO72P+n6/SQZ3+5ij0bgaWDHQG/A==}
+
+  dicomweb-client@0.12.0:
+    resolution: {integrity: sha512-/YopLtpujdhA+ZHKkk+aoCDAYHL4Nk94fC/qBjkWIMOF/warKZyQfzx5vBdEAoLsAFXpaaGCh4U+P226RkQQpA==}
 
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
@@ -2881,6 +2909,56 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
+  '@dcmjs-org/core@1.1.0':
+    dependencies:
+      loglevel: 1.9.2
+      pako: 2.1.0
+
+  '@dcmjs-org/dcmjs@1.1.0':
+    dependencies:
+      '@babel/runtime-corejs3': 7.29.2
+      '@dcmjs-org/core': 1.1.0
+      '@dcmjs-org/encapsulated': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/media': 1.1.0
+      '@dcmjs-org/parser': 1.1.0
+      '@dcmjs-org/video': 1.1.0
+      gl-matrix: 3.4.4
+      lodash.clonedeep: 4.5.0
+      loglevel: 1.9.2
+      ndarray: 1.0.19
+      pako: 2.1.0
+
+  '@dcmjs-org/dicomdir@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/encapsulated@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/imaging@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+
+  '@dcmjs-org/media@1.1.0':
+    dependencies:
+      '@dcmjs-org/dicomdir': 1.1.0
+      '@dcmjs-org/encapsulated': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/video': 1.1.0
+
+  '@dcmjs-org/parser@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+      pako: 2.1.0
+
+  '@dcmjs-org/video@1.1.0':
+    dependencies:
+      '@dcmjs-org/core': 1.1.0
+      '@dcmjs-org/imaging': 1.1.0
+      '@dcmjs-org/parser': 1.1.0
+
   '@exodus/bytes@1.16.0(@noble/hashes@2.4.0)':
     optionalDependencies:
       '@noble/hashes': 2.4.0
@@ -3848,6 +3926,10 @@ snapshots:
       ndarray: 1.0.19
       pako: 2.1.0
 
+  dcmjs@1.1.0:
+    dependencies:
+      '@dcmjs-org/dcmjs': 1.1.0
+
   debug@4.4.3:
     dependencies:
       ms: 2.1.3
@@ -3862,7 +3944,7 @@ snapshots:
 
   detect-node-es@1.1.0: {}
 
-  dicom-microscopy-viewer@0.51.3:
+  dicom-microscopy-viewer@0.52.0:
     dependencies:
       '@cornerstonejs/codec-charls': 1.2.7
       '@cornerstonejs/codec-libjpeg-turbo-8bit': 1.2.8
@@ -3871,16 +3953,16 @@ snapshots:
       '@cornerstonejs/codec-openjph': 2.4.11
       '@imagingdatacommons/dicomicc': 0.2.3
       colormap: 2.3.2
-      dcmjs: 0.52.0(patch_hash=98e09c0286526501e5322eae7b8acb9878b1b4b104ff6b318e28ec5b5c2cb495)
+      dcmjs: 1.1.0
       dicomweb-client: 0.11.3
       image-type: 4.1.0
       mathjs: 11.12.0
       ol: 10.9.0
       uuid: 9.0.1
 
-  dicomweb-client@0.10.3: {}
-
   dicomweb-client@0.11.3: {}
+
+  dicomweb-client@0.12.0: {}
 
   dom-accessibility-api@0.5.16: {}
 
