@@ -95,13 +95,20 @@ export function UserMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={6} className="w-60">
-        {isAnonymous !== true && (
+        {isAnonymous !== true ? (
           <div className="mb-1 border-b border-line-soft px-2.5 pb-2.5 pt-2">
             <div className="font-semibold text-ink">{name}</div>
             {subline !== undefined && (
               <div className="text-12 text-ink-muted">{subline}</div>
             )}
           </div>
+        ) : (
+          /** No one to name without sign-in, but the organization still shows */
+          subline !== undefined && (
+            <div className="mb-1 border-b border-line-soft px-2.5 pb-2.5 pt-2 font-semibold text-ink">
+              {subline}
+            </div>
+          )
         )}
         <MenuItem
           icon="manage_accounts"
