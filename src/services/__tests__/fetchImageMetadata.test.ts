@@ -10,12 +10,15 @@ vi.mock('dicom-microscopy-viewer', () => ({
   metadata: {
     formatMetadata: (raw: unknown) => ({ dataset: raw }),
     /** Called with `new`: the image is the series' image attributes */
-    VLWholeSlideMicroscopyImage: function (
-      this: Record<string, unknown>,
-      { metadata }: { metadata: { image: { SeriesInstanceUID: string } } },
-    ) {
-      Object.assign(this, metadata.image)
-      built.push(metadata.image.SeriesInstanceUID)
+    VLWholeSlideMicroscopyImage: class {
+      constructor({
+        metadata,
+      }: {
+        metadata: { image: { SeriesInstanceUID: string } }
+      }) {
+        Object.assign(this, metadata.image)
+        built.push(metadata.image.SeriesInstanceUID)
+      }
     },
   },
 }))
