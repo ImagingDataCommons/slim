@@ -1,6 +1,10 @@
-import dcmjs from 'dcmjs'
-
+import { dicomLabToRgb8 } from '../cielab'
 import { getSegmentationType, getSegmentColor } from '../segmentColors'
+
+vi.mock('../cielab', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../cielab')>()
+  return { ...actual, dicomLabToRgb8: vi.fn(actual.dicomLabToRgb8) }
+})
 
 describe('getSegmentColor', () => {
   const segmentSequence = [
@@ -24,10 +28,25 @@ describe('getSegmentColor', () => {
     }
   })
 
-  it('scales and clamps the converted channels', () => {
-    vi.spyOn(dcmjs.data.Colors, 'dicomlab2RGB').mockReturnValue([1, 0.5, 1.2])
+  it('converts relative to D50, like the viewer', () => {
+    expect(
+      getSegmentColor({
+        segmentSequence: [
+          {
+            SegmentNumber: 1,
+            RecommendedDisplayCIELabValue: [34885, 53485, 50171],
+          },
+        ],
+        segmentNumber: 1,
+      }),
+    ).toEqual(dicomLabToRgb8([34885, 53485, 50171]))
+    expect(dicomLabToRgb8).toHaveBeenCalledWith([34885, 53485, 50171])
+  })
+
+  it('clamps the converted channels', () => {
+    vi.mocked(dicomLabToRgb8).mockReturnValueOnce([300, 127.6, -5])
     expect(getSegmentColor({ segmentSequence, segmentNumber: 1 })).toEqual([
-      255, 128, 255,
+      255, 128, 0,
     ])
   })
 
@@ -42,7 +61,7 @@ describe('getSegmentColor', () => {
   })
 
   it('returns null when the conversion throws', () => {
-    vi.spyOn(dcmjs.data.Colors, 'dicomlab2RGB').mockImplementation(() => {
+    vi.mocked(dicomLabToRgb8).mockImplementationOnce(() => {
       throw new Error('bad lab')
     })
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
