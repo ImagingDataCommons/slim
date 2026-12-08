@@ -61,6 +61,33 @@ export const SPECIMEN_STEP_CODES = {
   },
 } as const satisfies Record<string, CodedConceptLike>
 
+/** Embedding medium "Paraffin wax" */
+export const PARAFFIN_WAX = {
+  CodeValue: '311731000',
+  CodingSchemeDesignator: 'SCT',
+} as const satisfies CodedConceptLike
+
+/**
+ * Names of paraffin as an embedding medium, lowercase with runs of spaces
+ * and hyphens as one space. Only whole names count, so "paraffin-free
+ * medium" or "paraffin substitute" are not taken for paraffin.
+ */
+const PARAFFIN_NAMES = new Set([
+  'paraffin',
+  'paraffin wax',
+  'paraffin embedded',
+])
+
+function isParaffinName(text: string | undefined): boolean {
+  if (text === undefined) return false
+  return PARAFFIN_NAMES.has(
+    text
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, ' '),
+  )
+}
+
 function matchesCode(
   code: CodeLike | undefined,
   ref: CodedConceptLike,
@@ -200,4 +227,33 @@ export function getSpecimenStains(
     }
   }
   return stains
+}
+
+/**
+ * Whether a specimen description records paraffin as the embedding medium:
+ * coded as Paraffin wax (SCT 311731000), or with a code meaning or text
+ * that names paraffin ("Paraffin", "paraffin wax", "Paraffin-embedded"), but
+ * not "non-paraffin resin", "paraffin-free medium" or "paraffin substitute".
+ * Formalin-fixed paraffin-embedded (FFPE) sections are the ones read for
+ * diagnosis; frozen sections are not.
+ */
+export function isEmbeddedInParaffin(
+  specimenDescriptions?: SpecimenDescriptionLike[],
+): boolean {
+  return (specimenDescriptions ?? []).some((description) =>
+    getStepItems(description).some((item) => {
+      if (
+        !matchesCode(
+          item.ConceptNameCodeSequence?.[0],
+          SPECIMEN_STEP_CODES.EMBEDDING_MEDIUM,
+        )
+      )
+        return false
+      const value = item.ConceptCodeSequence?.[0]
+      if (matchesCode(value, PARAFFIN_WAX)) return true
+      const text =
+        item.ValueType === 'TEXT' ? item.TextValue : value?.CodeMeaning
+      return isParaffinName(text)
+    }),
+  )
 }

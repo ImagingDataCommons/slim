@@ -14,13 +14,20 @@ const BACKFILL_FLUSH_MS = 100
 
 const NO_MODALITIES: ReadonlyMap<string, string[]> = new Map()
 
-/** Modalities of the study's series, or undefined when the query failed */
+/**
+ * Modalities of the study's series, or undefined when the query failed or
+ * was aborted
+ */
 async function collectModalitiesFromSeries(
   client: DicomWebManager,
   studyInstanceUID: string,
+  signal: AbortSignal,
 ): Promise<string[] | undefined> {
   try {
-    const seriesList = await client.searchForSeries({ studyInstanceUID })
+    const seriesList = await client.searchForSeries({
+      studyInstanceUID,
+      request: { signal },
+    })
     return extractModalitiesFromSeries(seriesList ?? [])
   } catch {
     return undefined
@@ -49,11 +56,15 @@ export function useModalityBackfill(
   const modalitiesByUid =
     backfill.client === client ? backfill.modalitiesByUid : NO_MODALITIES
 
-  /** Studies already asked about on `client`, including those still in flight */
+  /**
+   * Studies already asked about on `client`, including those still in
+   * flight, and the controller that aborts the ones in flight
+   */
   const requested = useRef<{
     client: DicomWebManager | undefined
     uids: Set<string>
-  }>({ client, uids: new Set() })
+    controller: AbortController
+  }>({ client, uids: new Set(), controller: new AbortController() })
 
   /** Pending batch flushes, cancelled on unmount along with the requests */
   const flushTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
@@ -62,7 +73,12 @@ export function useModalityBackfill(
     return () => {
       for (const timer of timers) clearTimeout(timer)
       timers.clear()
-      requested.current = { client: undefined, uids: new Set() }
+      requested.current.controller.abort()
+      requested.current = {
+        client: undefined,
+        uids: new Set(),
+        controller: new AbortController(),
+      }
     }
   }, [])
 
@@ -79,8 +95,14 @@ export function useModalityBackfill(
           .join('|')
 
   useEffect(() => {
+    /** A server switch also aborts the requests still in flight */
     if (requested.current.client !== client) {
-      requested.current = { client, uids: new Set() }
+      requested.current.controller.abort()
+      requested.current = {
+        client,
+        uids: new Set(),
+        controller: new AbortController(),
+      }
     }
     if (client === undefined || missingKey === '') return
     const asked = requested.current
@@ -112,9 +134,13 @@ export function useModalityBackfill(
         return { client, modalitiesByUid: merged }
       })
     }
-    void mapWithConcurrency(uids, SERIES_REQUEST_CONCURRENCY, async (uid) => {
+    mapWithConcurrency(uids, SERIES_REQUEST_CONCURRENCY, async (uid) => {
       if (!isCurrent()) return
-      const modalities = await collectModalitiesFromSeries(client, uid)
+      const modalities = await collectModalitiesFromSeries(
+        client,
+        uid,
+        asked.controller.signal,
+      )
       if (modalities === undefined) {
         /** Not remembered, so the study is asked again on the next change */
         asked.uids.delete(uid)
@@ -126,7 +152,7 @@ export function useModalityBackfill(
         timer = setTimeout(flush, BACKFILL_FLUSH_MS)
         flushTimers.current.add(timer)
       }
-    })
+    }).catch(() => undefined)
   }, [client, missingKey])
 
   return modalitiesByUid

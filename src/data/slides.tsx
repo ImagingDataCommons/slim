@@ -4,6 +4,10 @@ import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from '../services/NotificationMiddleware'
 import { CustomError, errorTypes } from '../utils/CustomError'
+import {
+  isEmbeddedInParaffin,
+  type SpecimenDescriptionLike,
+} from '../utils/specimen'
 
 enum ImageFlavors {
   VOLUME = 'VOLUME',
@@ -350,16 +354,67 @@ const createSlides = (
       seriesDescription: item.seriesDescription,
     })
   })
-  slides = slides.sort((a, b) => {
-    const imgA = a.volumeImages[0]
-    const imgB = b.volumeImages[0]
-    if (imgA.ContainerIdentifier != null && imgB.ContainerIdentifier != null) {
-      return Number(imgA.ContainerIdentifier) - Number(imgB.ContainerIdentifier)
-    }
-    return 0
-  })
+  slides = slides
+    .map(slideSortKey)
+    .sort(compareSlideSortKeys)
+    .map((key) => key.slide)
 
   return slides
+}
+
+/** Container Identifiers as text, with digit runs compared as numbers */
+const IDENTIFIER_COLLATOR = new Intl.Collator('en', { numeric: true })
+
+/** What slides are ordered by, read once per slide before sorting */
+interface SlideSortKey {
+  slide: Slide
+  /** 0 for a paraffin-embedded (FFPE) specimen, 1 for any other */
+  embeddingRank: number
+  /** Trimmed Container Identifier, '' when there is none */
+  identifier: string
+  /** Lowest Series Instance UID of the slide */
+  seriesInstanceUID: string
+}
+
+function slideSortKey(slide: Slide): SlideSortKey {
+  const specimenDescriptions = slide.volumeImages[0]
+    ?.SpecimenDescriptionSequence as SpecimenDescriptionLike[] | undefined
+  return {
+    slide,
+    embeddingRank: isEmbeddedInParaffin(specimenDescriptions) ? 0 : 1,
+    identifier: String(slide.containerIdentifier ?? '').trim(),
+    seriesInstanceUID: slide.seriesInstanceUIDs.reduce(
+      (lowest, uid) => (uid < lowest ? uid : lowest),
+      slide.seriesInstanceUIDs[0] ?? '',
+    ),
+  }
+}
+
+/**
+ * Order slides so the first one, which the viewer opens, is the one most
+ * likely read for diagnosis, and the rest follow the slide labels:
+ *
+ * 1. Slides whose specimen was embedded in paraffin (FFPE) come before the
+ *    others, such as frozen sections. A study may hold both, e.g. a TCGA
+ *    case's diagnostic slide "TCGA-55-8207-01Z-00-DX1" and its frozen
+ *    section "TCGA-55-8207-01A-01-TS1".
+ * 2. Then by Container Identifier, as text with digit runs compared as
+ *    numbers ("9" before "10", "S2" before "S10", "A2" before "A10").
+ *    Slides without an identifier come last. A single collation for every
+ *    pair keeps the order consistent; mixing it with Number() would not
+ *    ("1.10", "1.5" and "1.5a" would each sort before the next).
+ * 3. Ties are broken by the lowest Series Instance UID of each slide, so the
+ *    order does not depend on the order the series were retrieved in.
+ */
+function compareSlideSortKeys(a: SlideSortKey, b: SlideSortKey): number {
+  const byEmbedding = a.embeddingRank - b.embeddingRank
+  if (byEmbedding !== 0) return byEmbedding
+  if (a.identifier === '' && b.identifier !== '') return 1
+  if (a.identifier !== '' && b.identifier === '') return -1
+  const byIdentifier = IDENTIFIER_COLLATOR.compare(a.identifier, b.identifier)
+  if (byIdentifier !== 0) return byIdentifier
+  if (a.seriesInstanceUID === b.seriesInstanceUID) return 0
+  return a.seriesInstanceUID < b.seriesInstanceUID ? -1 : 1
 }
 
 /**
