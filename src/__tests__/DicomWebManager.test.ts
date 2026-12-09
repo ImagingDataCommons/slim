@@ -75,6 +75,31 @@ const settleReports = async (): Promise<void> => {
 const httpError = (status: number): Error & { status: number } =>
   Object.assign(new Error(`request failed (${status})`), { status })
 
+/** Manager with a primary store and a `gcp` store, both stubbed */
+const createPrimaryAndGcpManager = (): {
+  manager: DicomWebManager
+  primaryStub: StubClient
+  gcpStub: StubClient
+} => {
+  const manager = new DicomWebManager({
+    baseUri,
+    settings: [
+      { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+      { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
+    ],
+  })
+  const primaryStub = makeStubClient('primary')
+  const gcpStub = makeStubClient('gcp')
+  stubManagerClients(manager, [primaryStub, gcpStub])
+  return { manager, primaryStub, gcpStub }
+}
+
+/** Records the notifications the manager shows instead of displaying them */
+const silenceNotifications = () =>
+  vi
+    .spyOn(NotificationMiddleware, 'onError')
+    .mockImplementation(() => undefined)
+
 /** Policy that treats every origin as already approved. */
 const allowAllPolicy = (
   token = 'Bearer abc',
@@ -603,21 +628,10 @@ describe('DicomWebManager - multi-store search', () => {
   })
 
   it("leaves an HTTP 500 to the app's server error notice", async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
-      ],
-    })
-    const primaryStub = makeStubClient('primary')
-    const gcpStub = makeStubClient('gcp')
-    stubManagerClients(manager, [primaryStub, gcpStub])
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
     primaryStub.searchForSeries.mockResolvedValue([])
     gcpStub.searchForSeries.mockRejectedValue(httpError(500))
-    const onError = vi
-      .spyOn(NotificationMiddleware, 'onError')
-      .mockImplementation(() => undefined)
+    const onError = silenceNotifications()
 
     await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
     await settleReports()
@@ -626,22 +640,48 @@ describe('DicomWebManager - multi-store search', () => {
     onError.mockRestore()
   })
 
+  it('does not report a store whose search was cancelled', async () => {
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
+    primaryStub.searchForStudies.mockResolvedValue([])
+    const controller = new AbortController()
+    controller.abort()
+    gcpStub.searchForStudies.mockRejectedValue(controller.signal.reason)
+    const onError = silenceNotifications()
+
+    await manager.searchForStudies({ request: { signal: controller.signal } })
+    await settleReports()
+
+    expect(onError).not.toHaveBeenCalled()
+    onError.mockRestore()
+  })
+
+  it('leaves a rejected study query to callers that ignore it', async () => {
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
+    primaryStub.searchForStudies.mockResolvedValue([])
+    gcpStub.searchForStudies.mockRejectedValue(httpError(400))
+    const onError = silenceNotifications()
+
+    await manager.searchForStudies(
+      { queryParams: { StudyID: 'S-1' } },
+      { ignoreRejectedQuery: true },
+    )
+    await settleReports()
+    expect(onError).not.toHaveBeenCalled()
+
+    await manager.searchForStudies({ queryParams: { StudyID: 'S-1' } })
+    await settleReports()
+    const messages = onError.mock.calls.map(([, error]) => error.message)
+    expect(messages).toEqual([
+      expect.stringMatching(/could not be searched \(HTTP 400\)/),
+    ])
+    onError.mockRestore()
+  })
+
   it('leaves an unauthorized search to the sign-in handling', async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
-      ],
-    })
-    const primaryStub = makeStubClient('primary')
-    const gcpStub = makeStubClient('gcp')
-    stubManagerClients(manager, [primaryStub, gcpStub])
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
     primaryStub.searchForSeries.mockResolvedValue([])
     gcpStub.searchForSeries.mockRejectedValue(httpError(403))
-    const onError = vi
-      .spyOn(NotificationMiddleware, 'onError')
-      .mockImplementation(() => undefined)
+    const onError = silenceNotifications()
 
     await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
     await settleReports()

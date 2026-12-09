@@ -9,7 +9,7 @@ import type { IdTokenCrypto, SignatureScheme } from './idTokenCrypto'
 import { jwkFromX5c } from './x509'
 
 /** Leeway for ID token expiry, as in oidc-client 1.x */
-const CLOCK_SKEW_SECONDS = 300
+export const CLOCK_SKEW_SECONDS = 300
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)

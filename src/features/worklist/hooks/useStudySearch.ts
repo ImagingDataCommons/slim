@@ -63,14 +63,19 @@ export function useStudySearch({
     const isCurrent = (): boolean => generation === searchGeneration.current
     setResult(NO_RESULT)
     const stages = buildStudySearchQueries(query)
-    if (client === undefined || stages.length === 0) return
+    if (client === undefined || stages.length === 0) return undefined
+    /** Cancels the requests of a superseded search, not just its results */
+    const controller = new AbortController()
 
     const runQuery = async (
       queryParams: StudyQueryParams,
     ): Promise<{ studies: dwc.api.Study[]; failed: boolean }> => {
       try {
         return {
-          studies: await client.searchForStudies({ queryParams }),
+          studies: await client.searchForStudies(
+            { queryParams, request: { signal: controller.signal } },
+            { ignoreRejectedQuery: true },
+          ),
           failed: false,
         }
       } catch (error: unknown) {
@@ -118,6 +123,7 @@ export function useStudySearch({
     }, SEARCH_DEBOUNCE_MS)
     return () => {
       clearTimeout(timer)
+      controller.abort()
       searchGeneration.current += 1
     }
   }, [client, query])

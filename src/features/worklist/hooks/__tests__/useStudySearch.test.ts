@@ -175,6 +175,29 @@ describe('useStudySearch', () => {
     expect(search.mock.calls[0]?.[0].limit).toBe(100)
   })
 
+  it('cancels the requests of a superseded search', async () => {
+    const signals: AbortSignal[] = []
+    const clients = createClients(() => Promise.resolve([]))
+    const manager = clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
+    manager.searchForStudies = (options, settings) => {
+      expect(settings).toEqual({ ignoreRejectedQuery: true })
+      const signal = options.request?.signal
+      if (signal !== undefined) signals.push(signal)
+      return new Promise<dwc.api.Study[]>(() => undefined)
+    }
+    const { rerender } = renderHook(
+      ({ searchText }: { searchText: string }) =>
+        useStudySearch({ clients, searchText }),
+      { initialProps: { searchText: 'P-1' } },
+    )
+    await waitFor(() => expect(signals.length).toBeGreaterThan(0))
+    const first = [...signals]
+
+    rerender({ searchText: 'P-12' })
+
+    expect(first.every((signal) => signal.aborted)).toBe(true)
+  })
+
   it('sends the wildcard queries only when the exact ones find nothing', async () => {
     const search = vi.fn(async (params: QueryParams) =>
       params.PatientID === '*P-9*' ? [studyJson('9.9', 'P-90')] : [],

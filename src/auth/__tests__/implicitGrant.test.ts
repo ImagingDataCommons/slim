@@ -1,6 +1,6 @@
 import { InMemoryWebStorage, type UserManagerSettings } from 'oidc-client-ts'
 import type { Mock } from 'vitest'
-
+import { CLOCK_SKEW_SECONDS } from '../idToken'
 import { type IdTokenCrypto, webIdTokenCrypto } from '../idTokenCrypto'
 import {
   buildImplicitAuthorizeUrl,
@@ -364,6 +364,41 @@ describe('ImplicitGrant', () => {
       expect(user.expired).toBe(false)
       expect(oidc.storeUser).toHaveBeenCalledWith(user)
       expect(await stateStore.getAllKeys()).toEqual([])
+    })
+
+    it('expires with the ID token when the provider omits expires_in', async () => {
+      const authorizeUrl = await redirect({ returnUrl: '/studies/1' })
+      const callback = new URL(await callbackFor(authorizeUrl))
+      const fragment = new URLSearchParams(callback.hash.slice(1))
+      fragment.delete('expires_in')
+      callback.hash = fragment.toString()
+      const exp = Number(
+        decodeJwtClaims(fragment.get('id_token') ?? '')?.exp ?? Number.NaN,
+      )
+
+      const user = await createGrant().signinRedirectCallback(
+        callback.toString(),
+      )
+
+      expect(user.expires_at).toBe(exp + CLOCK_SKEW_SECONDS)
+      expect(user.expired).toBe(false)
+    })
+
+    it('does not expire at once when the ID token is within the clock skew', async () => {
+      const authorizeUrl = await redirect({ returnUrl: '/studies/1' })
+      const now = Math.floor(Date.now() / 1000)
+      const callback = new URL(
+        await callbackFor(authorizeUrl, { exp: now - 60 }),
+      )
+      const fragment = new URLSearchParams(callback.hash.slice(1))
+      fragment.delete('expires_in')
+      callback.hash = fragment.toString()
+
+      const user = await createGrant().signinRedirectCallback(
+        callback.toString(),
+      )
+
+      expect(user.expired).toBe(false)
     })
 
     it('rejects a replayed response', async () => {
