@@ -15,6 +15,9 @@ on:
       - "vite.config.ts"
       - "tsconfig*.json"
       - "scripts/**"
+      - "types/**"
+      - "patches/**"
+      - "firebase.json"
       - ".github/workflows/deploy-viewer.yml"
   workflow_dispatch:
 
@@ -89,7 +92,7 @@ jobs:
       - name: Deploy to Firebase
         uses: FirebaseExtended/action-hosting-deploy@500ac625ca2dd40cbd15f7659af953801858032a # v0.11.0
         with:
-          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_SLIM }}"
+          firebaseServiceAccount: "${{ secrets.FIREBASE_SERVICE_ACCOUNT_SLIM_WEBSITE }}"
           projectId: slim-website
           entryPoint: ${{ runner.temp }}/viewer
           channelId: live
