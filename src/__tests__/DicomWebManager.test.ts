@@ -626,6 +626,65 @@ describe('DicomWebManager - multi-store search', () => {
     onError.mockRestore()
   })
 
+  it('does not report a store whose search was cancelled', async () => {
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
+      ],
+    })
+    const primaryStub = makeStubClient('primary')
+    const gcpStub = makeStubClient('gcp')
+    stubManagerClients(manager, [primaryStub, gcpStub])
+    primaryStub.searchForStudies.mockResolvedValue([])
+    const controller = new AbortController()
+    controller.abort()
+    gcpStub.searchForStudies.mockRejectedValue(controller.signal.reason)
+    const onError = vi
+      .spyOn(NotificationMiddleware, 'onError')
+      .mockImplementation(() => undefined)
+
+    await manager.searchForStudies({ request: { signal: controller.signal } })
+    await settleReports()
+
+    expect(onError).not.toHaveBeenCalled()
+    onError.mockRestore()
+  })
+
+  it('leaves a rejected study query to callers that ignore it', async () => {
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
+      ],
+    })
+    const primaryStub = makeStubClient('primary')
+    const gcpStub = makeStubClient('gcp')
+    stubManagerClients(manager, [primaryStub, gcpStub])
+    primaryStub.searchForStudies.mockResolvedValue([])
+    gcpStub.searchForStudies.mockRejectedValue(httpError(400))
+    const onError = vi
+      .spyOn(NotificationMiddleware, 'onError')
+      .mockImplementation(() => undefined)
+
+    await manager.searchForStudies(
+      { queryParams: { StudyID: 'S-1' } },
+      { ignoreRejectedQuery: true },
+    )
+    await settleReports()
+    expect(onError).not.toHaveBeenCalled()
+
+    await manager.searchForStudies({ queryParams: { StudyID: 'S-1' } })
+    await settleReports()
+    const messages = onError.mock.calls.map(([, error]) => error.message)
+    expect(messages).toEqual([
+      expect.stringMatching(/could not be searched \(HTTP 400\)/),
+    ])
+    onError.mockRestore()
+  })
+
   it('leaves an unauthorized search to the sign-in handling', async () => {
     const manager = new DicomWebManager({
       baseUri,

@@ -30,6 +30,7 @@ declare module 'dicomweb-client' {
 
     export interface SearchForStudiesOptions {
       queryParams?: {}
+      request?: RequestOptions
     }
 
     /** Options of a single request */

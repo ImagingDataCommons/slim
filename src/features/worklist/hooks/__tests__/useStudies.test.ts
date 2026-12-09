@@ -98,6 +98,24 @@ describe('useStudies', () => {
     expect(uids(result.current.studies)).toEqual(['new'])
   })
 
+  it('cancels the request of a superseded search', async () => {
+    let signal: AbortSignal | undefined
+    const oldClients = createClients((options) => {
+      signal = options.request?.signal
+      return new Promise<dwc.api.Study[]>(() => undefined)
+    })
+    const newClients = createClients(async () => [])
+    const { rerender } = renderHook(
+      ({ clients }: { clients: Clients }) => useStudies({ clients }),
+      { initialProps: { clients: oldClients } },
+    )
+    expect(signal?.aborted).toBe(false)
+
+    rerender({ clients: newClients })
+
+    expect(signal?.aborted).toBe(true)
+  })
+
   it("never shows the previous server's studies for the new one", async () => {
     const oldClients = createClients(async () => [studyJson('old', ['SM'])])
     const newClients = createClients(

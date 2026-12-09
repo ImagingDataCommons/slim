@@ -19,9 +19,8 @@ export interface UseStudiesReturn {
 }
 
 /**
- * Searches the slide microscopy studies of the current server. In-flight
- * requests cannot be aborted through dicomweb-client, so superseded responses
- * are dropped instead.
+ * Searches the slide microscopy studies of the current server. A superseded
+ * search is aborted and its response, if one still arrives, is dropped.
  */
 const NO_STUDIES: dmv.metadata.Study[] = []
 
@@ -47,8 +46,12 @@ export function useStudies({ clients }: UseStudiesOptions): UseStudiesReturn {
     if (client === undefined) return
 
     setIsLoading(true)
+    const controller = new AbortController()
     client
-      .searchForStudies({ queryParams: buildStudyQueryParams() })
+      .searchForStudies({
+        queryParams: buildStudyQueryParams(),
+        request: { signal: controller.signal },
+      })
       .then((results) => {
         if (!isCurrent()) return
         setLoaded({
@@ -76,6 +79,7 @@ export function useStudies({ clients }: UseStudiesOptions): UseStudiesReturn {
       })
 
     return () => {
+      controller.abort()
       searchGeneration.current += 1
     }
   }, [clients])
