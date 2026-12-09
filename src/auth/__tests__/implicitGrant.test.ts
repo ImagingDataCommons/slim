@@ -1,6 +1,6 @@
 import { InMemoryWebStorage, type UserManagerSettings } from 'oidc-client-ts'
 import type { Mock } from 'vitest'
-
+import { CLOCK_SKEW_SECONDS } from '../idToken'
 import { type IdTokenCrypto, webIdTokenCrypto } from '../idTokenCrypto'
 import {
   buildImplicitAuthorizeUrl,
@@ -380,7 +380,24 @@ describe('ImplicitGrant', () => {
         callback.toString(),
       )
 
-      expect(user.expires_at).toBe(exp)
+      expect(user.expires_at).toBe(exp + CLOCK_SKEW_SECONDS)
+      expect(user.expired).toBe(false)
+    })
+
+    it('does not expire at once when the ID token is within the clock skew', async () => {
+      const authorizeUrl = await redirect({ returnUrl: '/studies/1' })
+      const now = Math.floor(Date.now() / 1000)
+      const callback = new URL(
+        await callbackFor(authorizeUrl, { exp: now - 60 }),
+      )
+      const fragment = new URLSearchParams(callback.hash.slice(1))
+      fragment.delete('expires_in')
+      callback.hash = fragment.toString()
+
+      const user = await createGrant().signinRedirectCallback(
+        callback.toString(),
+      )
+
       expect(user.expired).toBe(false)
     })
 

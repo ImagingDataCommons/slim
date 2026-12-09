@@ -10,6 +10,7 @@ import {
 } from 'oidc-client-ts'
 import { v4 as generateUuid } from 'uuid'
 import {
+  CLOCK_SKEW_SECONDS,
   decodeJwtClaims,
   decodeJwtKeyId,
   validateIdTokenClaims,
@@ -295,12 +296,13 @@ export class ImplicitGrant {
       profile,
       /**
        * `expires_in` is only recommended (RFC 6749); without it the access
-       * token would never expire here, so the ID token's expiry stands in
+       * token would never expire here, so the ID token's expiry stands in,
+       * with the clock skew the token was accepted under
        */
       expires_at:
         callback.expiresIn !== undefined
           ? now + callback.expiresIn
-          : idTokenClaims.exp,
+          : idTokenClaims.exp + CLOCK_SKEW_SECONDS,
       userState: pending.data,
     })
     await this.oidc.storeUser(user)
