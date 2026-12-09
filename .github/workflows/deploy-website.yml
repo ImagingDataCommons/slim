@@ -1,8 +1,10 @@
 name: website/deploy
 
 on:
+  # feat/slim-modern-redesign is included while the website PR is stacked on the
+  # redesign branch; drop it once #451 and #452 are merged to master.
   pull_request:
-    branches: [master]
+    branches: [master, feat/slim-modern-redesign]
     paths:
       - "website/**"
       - "src/styles/tokens.css"
@@ -16,7 +18,7 @@ on:
       - "pnpm-workspace.yaml"
       - ".github/workflows/deploy-website.yml"
   push:
-    branches: [master]
+    branches: [master, feat/slim-modern-redesign]
     paths:
       - "website/**"
       - "src/styles/tokens.css"
