@@ -12,7 +12,8 @@ describe('isAbortError', () => {
     expect(isAbortError(Object.assign(new Error('x'), { status: 400 }))).toBe(
       false,
     )
-    expect(isAbortError(undefined)).toBe(false)
+    expect(isAbortError(null)).toBe(false)
+    expect(isAbortError({})).toBe(false)
     expect(isAbortError('AbortError')).toBe(false)
   })
 })

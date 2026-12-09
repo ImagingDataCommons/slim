@@ -63,7 +63,7 @@ export function useStudySearch({
     const isCurrent = (): boolean => generation === searchGeneration.current
     setResult(NO_RESULT)
     const stages = buildStudySearchQueries(query)
-    if (client === undefined || stages.length === 0) return
+    if (client === undefined || stages.length === 0) return undefined
     /** Cancels the requests of a superseded search, not just its results */
     const controller = new AbortController()
 

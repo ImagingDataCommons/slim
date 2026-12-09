@@ -43,7 +43,7 @@ export function useStudies({ clients }: UseStudiesOptions): UseStudiesReturn {
     const isCurrent = (): boolean => generation === searchGeneration.current
     const client = clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
     /** Nothing to load or store; the return below says so directly */
-    if (client === undefined) return
+    if (client === undefined) return undefined
 
     setIsLoading(true)
     const controller = new AbortController()

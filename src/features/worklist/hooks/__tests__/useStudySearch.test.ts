@@ -177,7 +177,7 @@ describe('useStudySearch', () => {
 
   it('cancels the requests of a superseded search', async () => {
     const signals: AbortSignal[] = []
-    const clients = createClients(async () => [])
+    const clients = createClients(() => Promise.resolve([]))
     const manager = clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
     manager.searchForStudies = (options, settings) => {
       expect(settings).toEqual({ ignoreRejectedQuery: true })
