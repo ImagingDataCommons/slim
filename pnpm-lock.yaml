@@ -93,7 +93,7 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       dcmjs:
-        specifier: ^0.52.0
+        specifier: 0.52.0
         version: 0.52.0(patch_hash=98e09c0286526501e5322eae7b8acb9878b1b4b104ff6b318e28ec5b5c2cb495)
       detect-browser:
         specifier: ^5.2.1
