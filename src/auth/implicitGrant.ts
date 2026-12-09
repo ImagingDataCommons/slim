@@ -293,8 +293,14 @@ export class ImplicitGrant {
       scope: callback.scope ?? settings.scope,
       session_state: callback.sessionState,
       profile,
+      /**
+       * `expires_in` is only recommended (RFC 6749); without it the access
+       * token would never expire here, so the ID token's expiry stands in
+       */
       expires_at:
-        callback.expiresIn !== undefined ? now + callback.expiresIn : undefined,
+        callback.expiresIn !== undefined
+          ? now + callback.expiresIn
+          : idTokenClaims.exp,
       userState: pending.data,
     })
     await this.oidc.storeUser(user)

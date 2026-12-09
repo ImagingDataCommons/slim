@@ -366,6 +366,24 @@ describe('ImplicitGrant', () => {
       expect(await stateStore.getAllKeys()).toEqual([])
     })
 
+    it('expires with the ID token when the provider omits expires_in', async () => {
+      const authorizeUrl = await redirect({ returnUrl: '/studies/1' })
+      const callback = new URL(await callbackFor(authorizeUrl))
+      const fragment = new URLSearchParams(callback.hash.slice(1))
+      fragment.delete('expires_in')
+      callback.hash = fragment.toString()
+      const exp = Number(
+        decodeJwtClaims(fragment.get('id_token') ?? '')?.exp ?? Number.NaN,
+      )
+
+      const user = await createGrant().signinRedirectCallback(
+        callback.toString(),
+      )
+
+      expect(user.expires_at).toBe(exp)
+      expect(user.expired).toBe(false)
+    })
+
     it('rejects a replayed response', async () => {
       const authorizeUrl = await redirect(undefined)
       const callbackUrl = await callbackFor(authorizeUrl)
