@@ -133,7 +133,7 @@ export default function ProductPreview({ tabs }: ProductPreviewProps) {
             <a
               href={active.href}
               target="_blank"
-              rel="noopener"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-13 font-medium text-primary hover:underline"
             >
               Open this in the demo
