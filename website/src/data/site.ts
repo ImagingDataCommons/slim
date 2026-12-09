@@ -5,11 +5,8 @@
 
 const repo = 'https://github.com/ImagingDataCommons/slim'
 
-/**
- * Git ref for docs links. Slim v2 docs live on this stack until the redesign
- * PR merges; switch back to `master` after that.
- */
-const docsRef = 'feat/slim-website'
+/** Git ref for docs links: the default branch, which the site deploys from */
+const docsRef = 'master'
 
 /**
  * Slim deployment that loads data from the IDC public proxy, hosted in the

@@ -54,7 +54,7 @@ const configExample = `window.config = {
       <CodeBlock
         code={`git clone https://github.com/ImagingDataCommons/slim.git
 cd slim
-docker-compose up -d`}
+docker compose up -d`}
       />
       <p class="text-13 text-ink-muted">Then store slides in the archive with STOW-RS, for example:</p>
       <CodeBlock
@@ -67,7 +67,7 @@ dicomweb_client --url http://localhost:8008/dcm4chee-arc/aets/DCM4CHEE/rs \\
       <p class="text-ink-secondary">
         Slim builds to plain static files, so any web server or bucket can host it. Download the
         source of a <a href={site.links.releases} class="text-primary underline underline-offset-2 hover:text-primary-hover">release</a>,
-        then build with Node.js 24 and pnpm:
+        then build with Node.js 22.22 or newer (24 recommended) and pnpm:
       </p>
       <CodeBlock
         code={`pnpm install
@@ -131,7 +131,7 @@ pnpm run start`}
     <p class="flex gap-2 rounded-card border border-line bg-subtle px-4 py-3 text-13 text-ink-secondary">
       <Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
       <span>
-        The worklist's Slides column reads <code class="font-mono text-12">NumberOfStudyRelatedSeries</code>.
+        The worklist's Series column reads <code class="font-mono text-12">NumberOfStudyRelatedSeries</code>.
         Servers that don't return it in study searches leave the column empty.
       </span>
     </p>
