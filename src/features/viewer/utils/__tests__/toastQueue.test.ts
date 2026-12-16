@@ -39,6 +39,14 @@ describe('toToastNotification', () => {
 })
 
 describe('enqueueToast', () => {
+  it('drops the oldest beyond the limit', () => {
+    expect(
+      enqueueToast([toast(1), toast(2), toast(3)], toast(4), 3).map(
+        (item) => item.id,
+      ),
+    ).toEqual([2, 3, 4])
+  })
+
   it('always keeps the newest toast', () => {
     expect(enqueueToast([toast(1)], toast(2), 0)).toEqual([toast(2)])
   })

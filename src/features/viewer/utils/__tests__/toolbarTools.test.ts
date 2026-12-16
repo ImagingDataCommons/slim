@@ -1,5 +1,6 @@
 import { logger } from '../../../../utils/logger'
 import {
+  canCreateRois,
   resolveToolbarTools,
   shortcutForTool,
   TOOLBAR_TOOLS,
@@ -10,6 +11,13 @@ import {
 describe('resolveToolbarTools', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('shows every tool by default', () => {
+    expect(resolveToolbarTools({})).toEqual(TOOLBAR_TOOLS)
+    expect(resolveToolbarTools({ disableAnnotationTools: false })).toEqual(
+      TOOLBAR_TOOLS,
+    )
   })
 
   it('shows the listed tools in toolbar order', () => {
@@ -58,6 +66,13 @@ describe('resolveToolbarTools', () => {
       resolveToolbarTools({ toolbarTools: ['goto', 'pan', 'goTo'] }),
     ).toEqual(['goTo'])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('goto, pan'))
+  })
+})
+
+describe('canCreateRois', () => {
+  it('needs the Draw tool', () => {
+    expect(canCreateRois(TOOLBAR_TOOLS)).toBe(true)
+    expect(canCreateRois(['select', 'translate', 'goTo'])).toBe(false)
   })
 })
 

@@ -1,4 +1,16 @@
-import { describeAttribute, describeAttributes } from '../attributeName'
+import {
+  describeAttribute,
+  describeAttributes,
+  spellKeyword,
+} from '../attributeName'
+
+describe('spellKeyword', () => {
+  it('splits a keyword into words, keeping acronyms whole', () => {
+    expect(spellKeyword('PatientBirthDate')).toBe('Patient Birth Date')
+    expect(spellKeyword('SOPInstanceUID')).toBe('SOP Instance UID')
+    expect(spellKeyword('StudyID')).toBe('Study ID')
+  })
+})
 
 describe('describeAttribute', () => {
   it('keeps the words alone for a keyword the dictionary lacks', () => {

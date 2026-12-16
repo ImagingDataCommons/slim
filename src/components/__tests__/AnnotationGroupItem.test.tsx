@@ -93,6 +93,15 @@ function chooseMeasurement(name: string): void {
 }
 
 describe('AnnotationGroupItem color by measurement', () => {
+  it('lists each measurement of the group', () => {
+    renderItem()
+    fireEvent.keyDown(measurementPicker(), { key: 'Enter' })
+
+    expect(
+      screen.getAllByRole('option').map((option) => option.textContent),
+    ).toEqual(['None', 'Area', 'Eccentricity'])
+  })
+
   it('colors the group by the chosen measurement', () => {
     const { onStyleChange } = renderItem()
     chooseMeasurement('Area')

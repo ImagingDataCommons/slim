@@ -53,4 +53,9 @@ describe('formatCodedConceptSequence', () => {
       ]),
     ).toBe('Carcinoma, Adenoma')
   })
+
+  it('returns an empty string for non-arrays', () => {
+    expect(formatCodedConceptSequence(undefined)).toBe('')
+    expect(formatCodedConceptSequence({ CodeMeaning: 'x' })).toBe('')
+  })
 })

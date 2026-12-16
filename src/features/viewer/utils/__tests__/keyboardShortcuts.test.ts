@@ -1,4 +1,5 @@
 import { isShortcutEnabled, shortcutForKeyEvent } from '../keyboardShortcuts'
+import { TOOLBAR_TOOLS } from '../toolbarTools'
 
 const keyEvent = (
   overrides: Partial<Parameters<typeof shortcutForKeyEvent>[0]>,
@@ -38,6 +39,26 @@ describe('shortcutForKeyEvent', () => {
 })
 
 describe('isShortcutEnabled', () => {
+  it('allows every shortcut while every tool is shown', () => {
+    expect(isShortcutEnabled('draw', TOOLBAR_TOOLS)).toBe(true)
+    expect(isShortcutEnabled('save', TOOLBAR_TOOLS)).toBe(true)
+  })
+
+  it('keeps only Escape and Go to with the Go to button alone', () => {
+    expect(isShortcutEnabled('cancel', ['goTo'])).toBe(true)
+    expect(isShortcutEnabled('goTo', ['goTo'])).toBe(true)
+    for (const action of [
+      'draw',
+      'modify',
+      'translate',
+      'remove',
+      'toggleRoiVisibility',
+      'save',
+    ] as const) {
+      expect(isShortcutEnabled(action, ['goTo'])).toBe(false)
+    }
+  })
+
   it('follows the tools shown, Hide included', () => {
     const tools = ['select', 'hide'] as const
     expect(isShortcutEnabled('toggleRoiVisibility', tools)).toBe(true)

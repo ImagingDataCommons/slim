@@ -79,6 +79,13 @@ describe('clampOverviewMapInViewport', () => {
     expect(mapEl.style.padding).toBe('0px')
   })
 
+  it('keeps the slide aspect ratio inside the card width', () => {
+    const { container, mapEl } = buildContainer('400px', '100px')
+    clampOverviewMapInViewport(container)
+    expect(mapEl.style.width).toBe('186px')
+    expect(mapEl.style.height).toBe('46.5px')
+  })
+
   it('does nothing without the overview elements', () => {
     const container = document.createElement('div')
     expect(() => clampOverviewMapInViewport(container)).not.toThrow()

@@ -19,6 +19,20 @@ const descriptor = (
 describe('bindDisplayOptions', () => {
   const settings = { iccProfileEnabled: false, gammaEnabled: true }
 
+  it('keeps descriptor fields', () => {
+    const [option] = bindDisplayOptions(
+      [descriptor({ shortLabel: 'ICC', disabled: true })],
+      settings,
+      { icc: 'iccProfileEnabled' },
+      vi.fn(),
+    )
+    expect(option).toMatchObject({
+      id: 'icc',
+      shortLabel: 'ICC',
+      disabled: true,
+    })
+  })
+
   it('builds toggles made before the next render on each other', () => {
     const onChange = vi.fn()
     const options = bindDisplayOptions(

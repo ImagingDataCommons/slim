@@ -90,6 +90,16 @@ describe('createSlides', () => {
     expect(containersOf([bs1, ts1, dx1])).toEqual(expected)
   })
 
+  it('puts paraffin-embedded slides before slides without specimen details', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1', 'A1')],
+        [volumeImage('1.2', 'B1', PARAFFIN)],
+        [volumeImage('1.3', 'A2', FROZEN)],
+      ]),
+    ).toEqual(['B1', 'A1', 'A2'])
+  })
+
   it('recognizes paraffin named by code meaning or text', () => {
     const byMeaning = embeddedIn({ code: '999', meaning: 'Paraffin' })
     const byText = embeddedIn({ meaning: 'paraffin wax', text: true })

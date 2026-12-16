@@ -34,6 +34,18 @@ describe('evaluateMemoryWarning', () => {
     expect(decision.state).toBe(INITIAL_MEMORY_WARNING_STATE)
   })
 
+  it('warns when usage becomes high', () => {
+    const decision = evaluateMemoryWarning(
+      high,
+      INITIAL_MEMORY_WARNING_STATE,
+      0,
+    )
+    expect(decision.message).toBe(
+      'High memory usage: 82.3% used. 700 MB remaining.',
+    )
+    expect(decision.state.level).toBe('high')
+  })
+
   it('warns and records the time when usage becomes critical', () => {
     const decision = evaluateMemoryWarning(
       critical,

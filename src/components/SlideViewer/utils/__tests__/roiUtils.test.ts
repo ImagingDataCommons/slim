@@ -23,6 +23,15 @@ describe('formatRoiRemovalMessage', () => {
 })
 
 describe('roiStrokeToCssColor', () => {
+  it('converts RGB and RGBA strokes, ignoring alpha', () => {
+    expect(roiStrokeToCssColor([255, 234, 0], 'fallback')).toBe(
+      'rgb(255, 234, 0)',
+    )
+    expect(roiStrokeToCssColor([0, 153, 255, 0.4], 'fallback')).toBe(
+      'rgb(0, 153, 255)',
+    )
+  })
+
   it('rounds and clamps channels', () => {
     expect(roiStrokeToCssColor([12.6, -4, 300], 'fallback')).toBe(
       'rgb(13, 0, 255)',

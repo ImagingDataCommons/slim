@@ -31,4 +31,9 @@ describe('withChannel', () => {
     expect(withChannel(color, 1, 200)).toEqual([1, 200, 3])
     expect(color).toEqual([1, 2, 3])
   })
+
+  it('clamps the new channel value', () => {
+    expect(withChannel([0, 0, 0], 0, 999)).toEqual([255, 0, 0])
+    expect(withChannel([0, 0, 0], 2, -1)).toEqual([0, 0, 0])
+  })
 })

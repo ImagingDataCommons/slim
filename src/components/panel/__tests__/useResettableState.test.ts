@@ -16,4 +16,14 @@ describe('useResettableState', () => {
     act(() => result.current[1]((previous) => previous * 2))
     expect(result.current[0]).toBe(10)
   })
+
+  it('never resets without a reset key', () => {
+    const { result, rerender } = renderHook(
+      ({ initial }) => useResettableState(initial),
+      { initialProps: { initial: 'x' } },
+    )
+    act(() => result.current[1](() => 'y'))
+    rerender({ initial: 'z' })
+    expect(result.current[0]).toBe('y')
+  })
 })

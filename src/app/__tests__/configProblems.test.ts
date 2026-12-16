@@ -81,6 +81,12 @@ describe('findConfigProblems', () => {
         'The DICOMweb server "ann" has no URL.',
       ])
     })
+
+    it('reports the default server on other routes', () => {
+      expect(
+        findConfigProblems({ servers: [server({})] }, 'gcp', '/studies/1.2.3'),
+      ).toHaveLength(1)
+    })
   })
 
   describe('with server selection enabled', () => {

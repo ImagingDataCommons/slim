@@ -29,4 +29,10 @@ describe('UserAvatar', () => {
     rerender(<UserAvatar initials="AL" picture={`${PHOTO}-2`} />)
     expect(photo(container)).toHaveAttribute('src', `${PHOTO}-2`)
   })
+
+  it('shows initials alone without a photo', () => {
+    const { container } = render(<UserAvatar initials="AL" />)
+    expect(photo(container)).toBeNull()
+    expect(screen.getByText('AL')).toBeInTheDocument()
+  })
 })

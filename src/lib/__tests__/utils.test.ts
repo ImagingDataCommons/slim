@@ -20,6 +20,12 @@ describe('cn', () => {
     expect(cn('h-9', 'h-control')).toBe('h-control')
   })
 
+  it('treats control as a spacing token for every spacing utility', () => {
+    expect(cn('w-8', 'w-control')).toBe('w-control')
+    expect(cn('size-control', 'size-6')).toBe('size-6')
+    expect(cn('min-h-control', 'min-h-0')).toBe('min-h-0')
+  })
+
   it.each([
     'segmented',
     'tool',

@@ -21,6 +21,10 @@ describe('buildStudySearchQueries', () => {
     limit: STUDY_SEARCH_RESULT_LIMIT,
   }
 
+  it('sends nothing for blank text', () => {
+    expect(buildStudySearchQueries('   ')).toEqual([])
+  })
+
   it('queries each attribute exactly, then with wildcards', () => {
     expect(buildStudySearchQueries(' C3L-00965 ')).toEqual([
       [

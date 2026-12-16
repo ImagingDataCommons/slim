@@ -815,6 +815,37 @@ describe('DicomWebManager - multi-store search', () => {
 })
 
 describe('DicomWebManager - multi-store retrieve fallback', () => {
+  it('returns the primary store result when it succeeds without falling back', async () => {
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+        {
+          id: 'secondary',
+          url: 'https://secondary.test/dicomWeb',
+          write: false,
+        },
+      ],
+    })
+
+    const primaryStub = makeStubClient('primary')
+    const secondaryStub = makeStubClient('secondary')
+    stubManagerClients(manager, [primaryStub, secondaryStub])
+
+    primaryStub.retrieveInstanceFrames.mockResolvedValue(['frame-from-primary'])
+
+    const frames = await manager.retrieveInstanceFrames({
+      studyInstanceUID: '1.2.3',
+      seriesInstanceUID: '1.2.3.A',
+      sopInstanceUID: '1.2.3.A.1',
+      frameNumbers: [1],
+    } as dwc.api.RetrieveInstanceFramesOptions)
+
+    expect(primaryStub.retrieveInstanceFrames).toHaveBeenCalledTimes(1)
+    expect(secondaryStub.retrieveInstanceFrames).not.toHaveBeenCalled()
+    expect(frames).toEqual(['frame-from-primary'])
+  })
+
   it('throws the last error when every store fails', async () => {
     const manager = new DicomWebManager({
       baseUri,

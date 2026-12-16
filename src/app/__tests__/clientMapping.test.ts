@@ -73,6 +73,15 @@ describe('createClientMapping', () => {
     vi.restoreAllMocks()
   })
 
+  it('maps every storage class to the default server', () => {
+    const mapping = createMapping([primary()])
+
+    expect(mapping.default.baseURL).toBe(PRIMARY_URL)
+    for (const sopClassUID of Object.values(StorageClasses)) {
+      expect(mapping[sopClassUID]).toBe(mapping.default)
+    }
+  })
+
   it('reads derived data from both the default and the specialty store', () => {
     const config = { servers: [primary()] }
     addGcpSecondaryAnnotationServer(config, `?gcp=${SECONDARY_URL}`)

@@ -22,6 +22,12 @@ describe('formatStudyDateTime', () => {
 })
 
 describe('formatStudyLabel', () => {
+  it('combines the study ID and date', () => {
+    expect(formatStudyLabel('S24-01542', 'ACC1', '20260912')).toBe(
+      'S24-01542 · 12 Sep 2026',
+    )
+  })
+
   it('falls back to the accession number', () => {
     expect(formatStudyLabel('', 'ACC1', '20260912')).toBe('ACC1 · 12 Sep 2026')
     expect(formatStudyLabel(undefined, 'ACC1', undefined)).toBe('ACC1')

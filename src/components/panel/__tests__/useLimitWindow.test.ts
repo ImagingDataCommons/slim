@@ -41,6 +41,13 @@ describe('useLimitWindow', () => {
     expect(onCommit).toHaveBeenCalledWith([20, 100])
   })
 
+  it('commits clamped values', () => {
+    const { result, onCommit } = setup()
+    act(() => result.current.commit([20, 100]))
+    expect(result.current.values).toEqual([20, 100])
+    expect(onCommit).toHaveBeenCalledWith([20, 100])
+  })
+
   it('keeps lower <= upper when one side is typed', () => {
     const { result, onCommit } = setup()
     act(() => result.current.commitUpper(40))

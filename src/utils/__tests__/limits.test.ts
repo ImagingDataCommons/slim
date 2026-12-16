@@ -8,6 +8,10 @@ describe('clampLimitValues', () => {
   it('pushes the edited upper limit up to the lower limit', () => {
     expect(clampLimitValues([150, 100], 0, 255, 'upper')).toEqual([150, 150])
   })
+
+  it('supports fractional limits', () => {
+    expect(clampLimitValues([0.25, 1.75], 0, 1)).toEqual([0.25, 1])
+  })
 })
 
 describe('parseLimitInput', () => {

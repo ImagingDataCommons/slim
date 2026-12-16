@@ -68,6 +68,14 @@ describe('loadMeasurementReports', () => {
     vi.mocked(notifyVisualizationError).mockClear()
   })
 
+  it('settles when the study has no SR instances', async () => {
+    const { context, registerRoi, retrieveInstance } = setup([])
+    await expect(
+      loadMeasurementReports(context, registerRoi),
+    ).resolves.toBeUndefined()
+    expect(retrieveInstance).not.toHaveBeenCalled()
+  })
+
   it('settles when every SR is the wrong SOP class', async () => {
     const { context, registerRoi, retrieveInstance } = setup([
       srInstance(StorageClasses.COMPREHENSIVE_SR, 'sr-1'),

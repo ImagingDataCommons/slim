@@ -2,6 +2,7 @@ import {
   constrainBoundsToCard,
   fitOverviewMapSize,
   MAX_OVERVIEW_BOX_PX,
+  MAX_OVERVIEW_FRACTION,
   overviewMapSizeBounds,
   PREFERRED_OVERVIEW_BOX_PX,
 } from '../fitOverviewMapSize'
@@ -16,6 +17,41 @@ describe('fitOverviewMapSize', () => {
     expect(Math.max(fitted.width, fitted.height)).toBeLessThanOrEqual(
       PREFERRED_OVERVIEW_BOX_PX + 0.01,
     )
+  })
+
+  it('grows wide maps toward the min side then respects the max box', () => {
+    const bounds = overviewMapSizeBounds(1000, 800)
+    /** Aspect 6: min-side growth wants 48×288, then max width 200 scales it down. */
+    const fitted = fitOverviewMapSize(600, 100, bounds)
+    expect(fitted.width).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
+    expect(fitted.height).toBeCloseTo(MAX_OVERVIEW_BOX_PX / 6)
+    expect(fitted.width / fitted.height).toBeCloseTo(6)
+  })
+
+  it('caps extremely wide maps at the absolute OL-inspired max box', () => {
+    const bounds = overviewMapSizeBounds(1000, 800)
+    const fitted = fitOverviewMapSize(4000, 40, bounds)
+    expect(fitted.width).toBeLessThanOrEqual(bounds.maxMapWidth + 0.01)
+    expect(fitted.width).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
+    expect(fitted.width / fitted.height).toBeCloseTo(100)
+    expect(fitted.width).toBeLessThanOrEqual(1000 * MAX_OVERVIEW_FRACTION)
+  })
+
+  it('grows tall maps toward the min side then respects the max box', () => {
+    const bounds = overviewMapSizeBounds(1000, 800)
+    /** Aspect 1/5: min-side growth wants 48×240, then max height 200 scales it down. */
+    const fitted = fitOverviewMapSize(100, 500, bounds)
+    expect(fitted.height).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
+    expect(fitted.width).toBeCloseTo(MAX_OVERVIEW_BOX_PX / 5)
+    expect(fitted.width / fitted.height).toBeCloseTo(1 / 5)
+  })
+
+  it('caps extremely tall maps at the absolute OL-inspired max box', () => {
+    const bounds = overviewMapSizeBounds(1000, 800)
+    const fitted = fitOverviewMapSize(40, 4000, bounds)
+    expect(fitted.height).toBeLessThanOrEqual(bounds.maxMapHeight + 0.01)
+    expect(fitted.height).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
+    expect(fitted.width / fitted.height).toBeCloseTo(40 / 4000)
   })
 
   it('treats wide and tall extremes with matching absolute box caps', () => {

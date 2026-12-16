@@ -22,6 +22,15 @@ function level(spacing: Array<number | string>): {
 }
 
 describe('readPixelSpacing', () => {
+  it('reads numeric and string spacing', () => {
+    expect(readPixelSpacing(level([0.00025, 0.00025]))).toEqual([
+      0.00025, 0.00025,
+    ])
+    expect(readPixelSpacing(level(['0.0005', '0.0004']))).toEqual([
+      0.0005, 0.0004,
+    ])
+  })
+
   it('returns undefined for missing or invalid spacing', () => {
     expect(readPixelSpacing({})).toBeUndefined()
     expect(readPixelSpacing(level([0.1]))).toBeUndefined()

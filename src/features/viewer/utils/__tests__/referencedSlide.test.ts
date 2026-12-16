@@ -5,6 +5,12 @@ import {
 } from '../referencedSlide'
 
 describe('isReferencingInstance', () => {
+  it('accepts datasets with series and SOP instance UIDs', () => {
+    expect(
+      isReferencingInstance({ SeriesInstanceUID: 's', SOPInstanceUID: 'i' }),
+    ).toBe(true)
+  })
+
   it('rejects datasets missing or mistyping either UID', () => {
     expect(isReferencingInstance({})).toBe(false)
     expect(isReferencingInstance({ SeriesInstanceUID: 's' })).toBe(false)

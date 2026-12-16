@@ -101,6 +101,16 @@ describe('matchSlideForSeriesRoute', () => {
       correctedSeriesUID: undefined,
     })
   })
+
+  it('asks for a derived lookup when no image slide matches', () => {
+    expect(
+      matchSlideForSeriesRoute({
+        slides,
+        seriesInstanceUID: 'derived',
+        selectedSlide: undefined,
+      }),
+    ).toEqual({ kind: 'lookupDerived' })
+  })
 })
 
 describe('canonicalSeriesPathname', () => {
