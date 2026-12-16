@@ -51,7 +51,7 @@ function createFakeMap(): FakeMap {
 }
 
 /** DMV's pointer event, which bubbles up from the viewer to the body */
-function movePointer(coordinates: [number, number] | undefined): void {
+function movePointer(coordinates?: [number, number]): void {
   document.body.dispatchEvent(
     new CustomEvent('dicommicroscopyviewer_pointer_move', {
       detail: { payload: { features: [], coordinates } },
@@ -113,7 +113,7 @@ describe('useViewportMetrics', () => {
     const { result } = renderHook(() => useViewportMetrics(getMap))
     act(() => movePointer([1, 2]))
     flushFrames()
-    act(() => movePointer(undefined))
+    act(() => movePointer())
     flushFrames()
     expect(result.current.cursor).toBeUndefined()
   })

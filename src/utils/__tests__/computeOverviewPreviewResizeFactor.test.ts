@@ -5,7 +5,7 @@ import {
 } from '../computeOverviewPreviewResizeFactor'
 
 describe('computeOverviewPreviewResizeFactor', () => {
-  it('scales down large matrices to integer viewport dimensions', () => {
+  it('scales down large matrices to the size of the tile', () => {
     const cols = 50_000
     const rows = 40_000
     const factor = computeOverviewPreviewResizeFactor(

@@ -244,7 +244,7 @@ IDC v25 slide studies hold no examples of these, so neither this plan nor Playwr
 
 - **Slides in HTJ2K, JPEG-LS or JPEG XL.** IDC slides use uncompressed, JPEG baseline and JPEG 2000 (lossy and lossless) tiles only. The RMS fractional SEG is JPEG-LS lossless (S2, S3), which exercises that decoder.
 - **ANN measurements** (see A4).
-- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1–L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
+- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1, L2, L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
 - **Comprehensive SR (not 3D).** Every IDC slide SR is Comprehensive 3D SR.
 - **Grayscale, Color and Pseudocolor Softcopy presentation states.** Every IDC slide PR is an Advanced Blending presentation state, which is the only kind Slim applies, and only on monochrome slides. Opening a link to any other presentation state series, or to a Comprehensive SR, shows the referenced slide and nothing else.
 

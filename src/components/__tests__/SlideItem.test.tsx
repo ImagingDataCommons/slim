@@ -154,16 +154,16 @@ describe('SlideItem', () => {
   })
 
   it('sizes the overview for the screen, and redraws only a box with a size', () => {
-    vi.stubGlobal('devicePixelRatio', 2)
+    vi.stubGlobal('devicePixelRatio', 3)
     vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
     renderCard({ clients: overviewClients })
     const [onResize] = resizeCallbacks
     onResize([], {} as ResizeObserver)
-    /** The visible 64 px box at 2 device pixels per CSS pixel */
+    /** The visible 64 px box at 3 device pixels per CSS pixel */
     expect(resizeFactor).toHaveBeenCalledWith(
       overviewSlide.overviewImages[0],
-      128,
-      128,
+      192,
+      192,
     )
     expect(viewer.render).toHaveBeenCalledTimes(1)
     const stage = viewer.render.mock.calls[0][0].container as HTMLElement
@@ -185,6 +185,18 @@ describe('SlideItem', () => {
     expect(viewer.render).toHaveBeenCalledTimes(2)
     expect(stage.style.width).toBe('1280px')
     expect(stage.style.height).toBe('256px')
+  })
+
+  it('keeps the overview sharp for a denser screen than the current one', () => {
+    vi.stubGlobal('devicePixelRatio', 1)
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    renderCard({ clients: overviewClients })
+    resizeCallbacks[0]([], {} as ResizeObserver)
+    expect(resizeFactor).toHaveBeenCalledWith(
+      overviewSlide.overviewImages[0],
+      128,
+      128,
+    )
   })
 
   afterEach(() => {
