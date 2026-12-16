@@ -350,6 +350,8 @@ declare module 'dicom-microscopy-viewer' {
 
     export interface PointerMovePayload {
       features: PointerMoveFeature[]
+      /** Slide coordinates (x, y) in millimeter */
+      coordinates: [number, number] | undefined
       event: { originalEvent: MouseEvent }
     }
 

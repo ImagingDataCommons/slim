@@ -1,13 +1,10 @@
-import type { Coordinate } from 'ol/coordinate'
 import type OlMap from 'ol/Map'
-import type MapBrowserEvent from 'ol/MapBrowserEvent'
 import { useEffect, useState } from 'react'
 
+import { type DmvEventPayload, subscribeDmvEvents } from '../services/dmvEvents'
 import { micronsPerScreenPixel } from '../utils/scaleBar'
-import {
-  imageToSlideCoordinates,
-  type SlideAffine,
-} from '../utils/slideCoordinates'
+
+type PointerMovePayload = DmvEventPayload<'dicommicroscopyviewer_pointer_move'>
 
 export interface ViewportMetrics {
   micronsPerPixel: number | undefined
@@ -27,13 +24,13 @@ function readMicronsPerPixel(map: OlMap): number | undefined {
 }
 
 /**
- * Subscribes to the viewer's OpenLayers map for the scale card. Remount the
- * caller when DMV rebuilds the viewer, since `getMap` is read once. Cursor
- * updates are coalesced to one per animation frame.
+ * Resolution and cursor position for the scale card. DMV reports the cursor
+ * in slide coordinates; updates are coalesced to one per animation frame.
+ * Remount the caller when DMV rebuilds the viewer, since `getMap` is read
+ * once.
  */
 export function useViewportMetrics(
   getMap: () => OlMap | undefined,
-  slideAffine: SlideAffine | undefined,
 ): ViewportMetrics {
   const [micronsPerPixel, setMicronsPerPixel] = useState<number | undefined>()
   const [cursor, setCursor] = useState<[number, number] | undefined>()
@@ -41,16 +38,12 @@ export function useViewportMetrics(
   useEffect(() => {
     const map = getMap()
     if (map === undefined) return
-    let latestCoordinate: Coordinate | undefined
+    let latestPosition: [number, number] | undefined
     let frameId: number | undefined
 
     const flushCursor = (): void => {
       frameId = undefined
-      setCursor(
-        slideAffine !== undefined && latestCoordinate !== undefined
-          ? imageToSlideCoordinates(latestCoordinate, slideAffine)
-          : undefined,
-      )
+      setCursor(latestPosition)
     }
     const cancelPendingCursor = (): void => {
       if (frameId !== undefined) cancelAnimationFrame(frameId)
@@ -59,27 +52,29 @@ export function useViewportMetrics(
     const updateResolution = (): void => {
       setMicronsPerPixel(readMicronsPerPixel(map))
     }
-    const updateCursor = (event: MapBrowserEvent): void => {
-      latestCoordinate = event.coordinate
+    const updateCursor = ({ coordinates }: PointerMovePayload): void => {
+      latestPosition = coordinates
       if (frameId === undefined) frameId = requestAnimationFrame(flushCursor)
     }
     const clearCursor = (): void => {
       cancelPendingCursor()
-      latestCoordinate = undefined
+      latestPosition = undefined
       setCursor(undefined)
     }
     const viewport = map.getViewport()
     updateResolution()
     map.on('moveend', updateResolution)
-    map.on('pointermove', updateCursor)
+    const unsubscribe = subscribeDmvEvents(document.body, {
+      dicommicroscopyviewer_pointer_move: updateCursor,
+    })
     viewport.addEventListener('pointerleave', clearCursor)
     return () => {
       cancelPendingCursor()
       map.un('moveend', updateResolution)
-      map.un('pointermove', updateCursor)
+      unsubscribe()
       viewport.removeEventListener('pointerleave', clearCursor)
     }
-  }, [getMap, slideAffine])
+  }, [getMap])
 
   return { micronsPerPixel, cursor }
 }

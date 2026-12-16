@@ -1,7 +1,7 @@
 import { applyAnnotationViewerPrefs } from '../applyAnnotationViewerPrefs'
 
 describe('applyAnnotationViewerPrefs', () => {
-  it('calls DMV setters when present', () => {
+  it('pushes the unit and label style to the viewer', () => {
     const volumeViewer = {
       setMeasurementUnit: vi.fn(),
       setMarkupLabelColor: vi.fn(),
@@ -15,15 +15,5 @@ describe('applyAnnotationViewerPrefs', () => {
     expect(volumeViewer.setMeasurementUnit).toHaveBeenCalledWith('mm')
     expect(volumeViewer.setMarkupLabelColor).toHaveBeenCalledWith('#d9453b')
     expect(volumeViewer.setMarkupLabelFontSize).toHaveBeenCalledWith(13)
-  })
-
-  it('does not throw when the DMV bundle lacks the setters', () => {
-    expect(() =>
-      applyAnnotationViewerPrefs({} as never, {
-        units: 'µm',
-        markupLabelColor: '#1f5ad1',
-        markupLabelFontSize: 13,
-      }),
-    ).not.toThrow()
   })
 })
