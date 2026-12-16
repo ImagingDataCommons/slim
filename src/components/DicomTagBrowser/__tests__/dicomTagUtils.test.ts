@@ -98,6 +98,18 @@ describe('filterTagTree', () => {
       '00400560',
     ])
   })
+
+  it('keeps all children of a matching sequence', () => {
+    const { tree: filtered } = filterTagTree(tree, 'specimendescription')
+    expect(filtered[0].children?.[0].children).toHaveLength(2)
+  })
+
+  it('matches on VR and returns nothing when nothing matches', () => {
+    expect(filterTagTree(tree, 'cs').tree.map((node) => node.keyword)).toEqual([
+      'Modality',
+    ])
+    expect(filterTagTree(tree, 'zzz').tree).toEqual([])
+  })
 })
 
 describe('collectExpandableKeys / countRows', () => {

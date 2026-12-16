@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react'
 import type * as React from 'react'
 
 import { ThemeProvider } from '../../../../contexts/ThemeContext'
-import { DEFAULT_PREFERENCES, loadPreferences } from '../../utils/preferences'
+import {
+  DEFAULT_PREFERENCES,
+  loadPreferences,
+  savePreferences,
+} from '../../utils/preferences'
 import type { PreferencesTab } from '../../utils/preferencesTabs'
 import { usePreferencesDraft } from '../usePreferencesDraft'
 
@@ -46,6 +50,16 @@ describe('usePreferencesDraft', () => {
       DEFAULT_PREFERENCES.strokeWidth,
     )
     expect(result.current.activeTab).toBe('about')
+  })
+
+  it('reloads preferences saved elsewhere when reopened', () => {
+    const { result, rerender } = renderDraft({
+      open: false,
+      initialTab: 'general',
+    })
+    savePreferences({ ...DEFAULT_PREFERENCES, units: 'mm' })
+    rerender({ open: true, initialTab: 'general' })
+    expect(result.current.draft.units).toBe('mm')
   })
 
   it('saves the draft and the theme', () => {

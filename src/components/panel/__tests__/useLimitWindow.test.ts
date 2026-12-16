@@ -24,6 +24,13 @@ describe('useLimitWindow', () => {
     expect(setup({ initial: [3] }).result.current.values).toBeUndefined()
   })
 
+  it('previews clamped values without committing', () => {
+    const { result, onCommit } = setup()
+    act(() => result.current.preview([-5, 300]))
+    expect(result.current.values).toEqual([0, 255])
+    expect(onCommit).not.toHaveBeenCalled()
+  })
+
   it('reports clamped preview values to onPreview only', () => {
     const onPreview = vi.fn()
     const { result, onCommit } = setup({ onPreview })

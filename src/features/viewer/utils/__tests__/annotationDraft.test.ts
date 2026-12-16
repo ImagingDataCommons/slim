@@ -12,11 +12,37 @@ const concept = (
 ): dcmjs.sr.coding.CodedConcept =>
   new dcmjs.sr.coding.CodedConcept({ value, meaning, schemeDesignator: 'SCT' })
 
+const tumor = concept('108369006', 'Tumor')
 const grade = concept('1', 'Grade')
 const low = concept('2', 'Low')
 const high = concept('3', 'High')
 
 describe('annotationDraftReducer', () => {
+  it('resets evaluations and keeps an allowed geometry type on a new finding', () => {
+    const draft: AnnotationDraft = {
+      evaluations: [{ name: grade, value: low }],
+      geometryType: 'polygon',
+    }
+
+    const kept = annotationDraftReducer(draft, {
+      type: 'selectFinding',
+      finding: tumor,
+      allowedGeometryTypes: ['point', 'polygon'],
+    })
+    expect(kept).toEqual({
+      finding: tumor,
+      evaluations: [],
+      geometryType: 'polygon',
+    })
+
+    const dropped = annotationDraftReducer(draft, {
+      type: 'selectFinding',
+      finding: tumor,
+      allowedGeometryTypes: ['point'],
+    })
+    expect(dropped.geometryType).toBe('point')
+  })
+
   it('replaces the value of an evaluation with the same name', () => {
     const first = annotationDraftReducer(EMPTY_ANNOTATION_DRAFT, {
       type: 'selectEvaluation',

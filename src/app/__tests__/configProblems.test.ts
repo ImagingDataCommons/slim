@@ -92,5 +92,21 @@ describe('findConfigProblems', () => {
         ),
       ).toEqual([])
     })
+
+    it('still reports a storage-class server without a URL', () => {
+      const problems = findConfigProblems(
+        {
+          servers: [
+            server({
+              id: 'ann',
+              storageClasses: ['1.2.840.10008.5.1.4.1.1.91.1'],
+            }),
+          ],
+          enableServerSelection: true,
+        },
+        'custom',
+      )
+      expect(problems).toHaveLength(1)
+    })
   })
 })

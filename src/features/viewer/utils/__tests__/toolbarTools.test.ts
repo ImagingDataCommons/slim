@@ -12,6 +12,21 @@ describe('resolveToolbarTools', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows the listed tools in toolbar order', () => {
+    expect(
+      resolveToolbarTools({ toolbarTools: ['goTo', 'hide', 'select'] }),
+    ).toEqual(['select', 'hide', 'goTo'])
+  })
+
+  it('prefers toolbarTools over disableAnnotationTools', () => {
+    expect(
+      resolveToolbarTools({
+        toolbarTools: ['select', 'goTo'],
+        disableAnnotationTools: true,
+      }),
+    ).toEqual(['select', 'goTo'])
+  })
+
   it('takes a single name as a list of one, with a warning', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     expect(resolveToolbarTools({ toolbarTools: 'goTo' })).toEqual(['goTo'])

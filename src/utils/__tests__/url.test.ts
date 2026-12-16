@@ -33,6 +33,17 @@ describe('normalizeServerUrl', () => {
     ).toBe(expectedUrl)
   })
 
+  it('deduplicates repeated /dicomWeb segments', () => {
+    expect(normalizeServerUrl(`${storePath}/dicomWeb/dicomWeb`)).toBe(
+      expectedUrl,
+    )
+    expect(
+      normalizeServerUrl(
+        `https://healthcare.googleapis.com/v1${storePath}/dicomWeb/dicomWeb`,
+      ),
+    ).toBe(expectedUrl)
+  })
+
   it('normalizes /dicomWeb casing to the canonical GCP suffix', () => {
     expect(normalizeServerUrl(`${storePath}/dicomweb`)).toBe(expectedUrl)
     expect(normalizeServerUrl(`${storePath}/DICOMWEB`)).toBe(expectedUrl)

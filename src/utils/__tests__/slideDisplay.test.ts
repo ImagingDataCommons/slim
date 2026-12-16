@@ -102,6 +102,19 @@ describe('readObjectiveLensPower', () => {
 })
 
 describe('getMagnification', () => {
+  it('prefers the objective lens power from the metadata', () => {
+    expect(
+      getMagnification({
+        volumeImages: [
+          { ...level([0.0002527, 0.0002527]), ...opticalPaths(20) },
+        ],
+      }),
+    ).toBe('20×')
+    expect(getMagnification({ volumeImages: [opticalPaths('2.5')] })).toBe(
+      '2.5×',
+    )
+  })
+
   it('falls back to the pixel spacing when the lens power is not positive', () => {
     expect(
       getMagnification({
@@ -131,6 +144,16 @@ describe('getSlideStainInfo', () => {
 })
 
 describe('getMagnificationSource', () => {
+  it('names the objective lens power when the metadata has one', () => {
+    expect(
+      getMagnificationSource({
+        volumeImages: [
+          { ...level([0.0002527, 0.0002527]), ...opticalPaths(40) },
+        ],
+      }),
+    ).toBe('Objective Lens Power (0048,0112): 40')
+  })
+
   it('names the pixel spacing the magnification was estimated from', () => {
     expect(
       getMagnificationSource({

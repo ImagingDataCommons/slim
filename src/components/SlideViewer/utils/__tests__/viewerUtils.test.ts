@@ -90,6 +90,17 @@ describe('describesSpecimenSubject', () => {
     ).toBe(true)
   })
 
+  it('is false for other subject classes', () => {
+    expect(
+      describesSpecimenSubject({ ContentSequence: [subjectClass('121025')] }),
+    ).toBe(false)
+    expect(
+      describesSpecimenSubject({
+        ContentSequence: [subjectClass('121027', 'SCT')],
+      }),
+    ).toBe(false)
+  })
+
   it('is false without a usable subject class item', () => {
     expect(describesSpecimenSubject({ ContentSequence: [] })).toBe(false)
     expect(

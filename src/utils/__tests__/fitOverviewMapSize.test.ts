@@ -32,6 +32,17 @@ describe('fitOverviewMapSize', () => {
 describe('constrainBoundsToCard', () => {
   const card = { width: 186, height: 120 }
 
+  it('caps the width and preferred height to the card box', () => {
+    const bounds = constrainBoundsToCard(
+      overviewMapSizeBounds(2000, 1200),
+      card,
+    )
+    expect(bounds.maxMapWidth).toBe(186)
+    expect(bounds.preferredMaxWidth).toBe(186)
+    expect(bounds.preferredMaxHeight).toBe(120)
+    expect(bounds.maxMapHeight).toBe(MAX_OVERVIEW_BOX_PX)
+  })
+
   it('keeps tighter viewport bounds on small viewports', () => {
     const base = overviewMapSizeBounds(300, 200)
     const bounds = constrainBoundsToCard(base, card)

@@ -559,6 +559,38 @@ describe('DicomWebManager - multi-store search', () => {
     onError.mockRestore()
   })
 
+  it('reports a later failure of another kind for the same server', async () => {
+    const manager = new DicomWebManager({
+      baseUri,
+      settings: [
+        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+        { id: 'gcp', url: 'https://gcp.test/flaky', write: false },
+      ],
+    })
+    const primaryStub = makeStubClient('primary')
+    const gcpStub = makeStubClient('gcp')
+    stubManagerClients(manager, [primaryStub, gcpStub])
+    primaryStub.searchForSeries.mockResolvedValue([])
+    gcpStub.searchForSeries
+      .mockRejectedValueOnce(httpError(0))
+      .mockRejectedValueOnce(httpError(0))
+      .mockRejectedValue(httpError(503))
+    const onError = vi
+      .spyOn(NotificationMiddleware, 'onError')
+      .mockImplementation(() => undefined)
+
+    for (let i = 0; i < 3; i++) {
+      await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
+    }
+    await settleReports()
+
+    const messages = onError.mock.calls.map(([, error]) => error.message)
+    expect(messages).toHaveLength(2)
+    expect(messages[0]).toMatch(/could not be reached/)
+    expect(messages[1]).toMatch(/could not be searched \(HTTP 503\)/)
+    onError.mockRestore()
+  })
+
   it("leaves an HTTP 500 to the app's server error notice", async () => {
     const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
     primaryStub.searchForSeries.mockResolvedValue([])

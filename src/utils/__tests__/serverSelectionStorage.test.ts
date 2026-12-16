@@ -22,7 +22,7 @@ describe('parseServerSelection', () => {
   })
 })
 
-describe('loadServerSelection / saveServerSelection', () => {
+describe('saveServerSelection', () => {
   beforeEach(() => {
     window.localStorage.clear()
   })

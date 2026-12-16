@@ -102,6 +102,37 @@ describe('createSlides', () => {
     ).toEqual(['A2', 'A3', 'A1'])
   })
 
+  it('compares digit runs inside Container Identifiers as numbers', () => {
+    expect(
+      containersOf([
+        [volumeImage('1.1', 'S10')],
+        [volumeImage('1.2', 'S2')],
+        [volumeImage('1.3', '3')],
+      ]),
+    ).toEqual(['3', 'S2', 'S10'])
+  })
+
+  it.each([
+    [['1.10', '1.5', '1.5a']],
+    [['200', '1e5', '1f']],
+    [['007', '7', '7a', '10']],
+  ])('sorts %j the same from every input order', (ids) => {
+    const permutations = (items: string[]): string[][] =>
+      items.length <= 1
+        ? [items]
+        : items.flatMap((item, index) =>
+            permutations(items.filter((_, other) => other !== index)).map(
+              (rest) => [item, ...rest],
+            ),
+          )
+    const orders = permutations(ids).map((order) =>
+      containersOf(
+        order.map((id) => [volumeImage(`1.${ids.indexOf(id)}`, id)]),
+      ).join(' '),
+    )
+    expect(new Set(orders).size).toBe(1)
+  })
+
   it('puts slides without a Container Identifier last', () => {
     expect(
       containersOf([

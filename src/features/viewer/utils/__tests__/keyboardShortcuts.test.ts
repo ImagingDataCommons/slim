@@ -11,6 +11,14 @@ const keyEvent = (
 })
 
 describe('shortcutForKeyEvent', () => {
+  it('cancels on Escape, even inside a field', () => {
+    const input = document.createElement('input')
+    expect(shortcutForKeyEvent(keyEvent({ key: 'Escape' }))).toBe('cancel')
+    expect(
+      shortcutForKeyEvent(keyEvent({ key: 'Escape', target: input })),
+    ).toBe('cancel')
+  })
+
   it('ignores Alt shortcuts while typing in a field', () => {
     for (const tag of ['input', 'textarea', 'select']) {
       const target = document.createElement(tag)

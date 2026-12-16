@@ -14,6 +14,11 @@ describe('recoverSeriesInstanceUID', () => {
     expect(recoverSeriesInstanceUID(uids[1], uids)).toBe(uids[1])
   })
 
+  it('stops stripping at the first existing UID', () => {
+    /** "...2.0.0" → "...2.0" exists in candidates, do not strip further to "...2" */
+    expect(recoverSeriesInstanceUID(`${uids[0]}.0.0`, uids)).toBe(uids[1])
+  })
+
   it('strips multiple trailing .0 when intermediates are absent', () => {
     expect(recoverSeriesInstanceUID(`${uids[0]}.0.0`, [uids[0]])).toBe(uids[0])
   })

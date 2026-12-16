@@ -5,6 +5,7 @@ import {
   PREFERENCES_STORAGE_KEY,
   parsePreferences,
   savePreferences,
+  TAB_PREFERENCE_KEYS,
   withTabDefaults,
 } from '../preferences'
 
@@ -135,10 +136,37 @@ describe('withTabDefaults', () => {
     expect(reset.hiddenToolbarTools).toEqual(['save'])
   })
 
+  it('restores the General settings and leaves the rest alone', () => {
+    const reset = withTabDefaults(customized, 'general')
+    expect(reset.compactRows).toBe(false)
+    expect(reset.showOverviewMap).toBe(true)
+    expect(reset.hiddenToolbarTools).toEqual([])
+    expect(reset.strokeWidth).toBe(6)
+  })
+
+  it('never resets the worklist columns, which the worklist sets', () => {
+    for (const tab of ['general', 'annotations'] as const) {
+      expect(withTabDefaults(customized, tab).worklistHiddenColumnIds).toEqual([
+        'StudyID',
+      ])
+    }
+  })
+
   it('copies default lists, so editing the result leaves the defaults alone', () => {
     const reset = withTabDefaults(customized, 'general')
     expect(reset.hiddenToolbarTools).not.toBe(
       DEFAULT_PREFERENCES.hiddenToolbarTools,
+    )
+  })
+
+  it('gives every preference but the worklist columns to one tab', () => {
+    const keys = [
+      ...TAB_PREFERENCE_KEYS.general,
+      ...TAB_PREFERENCE_KEYS.annotations,
+    ]
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(new Set([...keys, 'worklistHiddenColumnIds'])).toEqual(
+      new Set(Object.keys(DEFAULT_PREFERENCES)),
     )
   })
 })

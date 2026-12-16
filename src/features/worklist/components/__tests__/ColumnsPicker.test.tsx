@@ -43,4 +43,13 @@ describe('ColumnsPicker', () => {
     expect(name).toBeDisabled()
     expect(name).toBeChecked()
   })
+
+  it('disables columns the current width cannot fit', () => {
+    render(<ColumnsPicker tier="base" hiddenColumnIds={[]} />)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Choose worklist columns' }),
+    )
+    expect(screen.getByRole('checkbox', { name: 'Accession #' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Study date' })).toBeEnabled()
+  })
 })

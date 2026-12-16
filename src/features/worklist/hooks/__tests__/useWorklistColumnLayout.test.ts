@@ -28,6 +28,25 @@ describe('tierForWidth', () => {
     expect(columnVisibilityForTier('lg').StudyID).toBe(true)
     expect(columnVisibilityForTier('lg').ReferringPhysicianName).toBe(false)
   })
+
+  it('shows the full set around a typical laptop width', () => {
+    expect(tierForWidth(1400)).toBe('xl')
+    expect(columnVisibilityForTier('xl').PatientBirthDate).toBe(true)
+    expect(columnVisibilityForTier('xl').ReferringPhysicianName).toBe(true)
+    expect(WORKLIST_COLUMNS_BY_TIER.xl).toEqual([
+      'PatientName',
+      'PatientID',
+      'PatientBirthDate',
+      'PatientSex',
+      'ModalitiesInStudy',
+      'StudyDate',
+      'StudyTime',
+      'AccessionNumber',
+      'StudyID',
+      'ReferringPhysicianName',
+      'Slides',
+    ])
+  })
 })
 
 describe('resolveVisibleColumnIds', () => {

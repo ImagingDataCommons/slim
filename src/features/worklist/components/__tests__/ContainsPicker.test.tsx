@@ -74,6 +74,14 @@ describe('ContainsPicker', () => {
     ).toContain('w-11')
   })
 
+  it('keeps the Contains label in compact mode', () => {
+    render(<ContainsPicker compact onChange={() => {}} />)
+
+    expect(screen.getByRole('button', { name: 'Contains' })).toHaveTextContent(
+      'Contains',
+    )
+  })
+
   it('marks the picked entry in the list', () => {
     render(
       <ContainsPicker value={findContainsEntry('ann')} onChange={() => {}} />,

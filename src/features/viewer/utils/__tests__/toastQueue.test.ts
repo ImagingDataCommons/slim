@@ -65,4 +65,9 @@ describe('toastDurationMs', () => {
     expect(toastDurationMs({ duration: 5 })).toBe(5000)
     expect(toastDurationMs({ duration: 0.5 })).toBe(500)
   })
+
+  it('keeps toasts open for zero or negative durations', () => {
+    expect(toastDurationMs({ duration: 0 })).toBeUndefined()
+    expect(toastDurationMs({ duration: -1 })).toBeUndefined()
+  })
 })

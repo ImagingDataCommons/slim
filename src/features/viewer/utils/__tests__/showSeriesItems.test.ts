@@ -9,6 +9,35 @@ afterEach(() => {
 })
 
 describe('showMatchingSeriesItems', () => {
+  it('shows matching items and updates visibility', () => {
+    const shown: string[] = []
+    const show = vi.fn((id: string) => {
+      shown.push(id)
+    })
+    let nextVisible: Set<string> | undefined
+    const setVisible = vi.fn((update: SetUpdate) => {
+      nextVisible = update(new Set(['keep']))
+    })
+
+    showMatchingSeriesItems({
+      items: [
+        { seriesInstanceUID: 's1', uid: 'a' },
+        { seriesInstanceUID: 's2', uid: 'x' },
+        { seriesInstanceUID: 's1', uid: 'b' },
+      ],
+      seriesInstanceUID: 's1',
+      label: 'Test',
+      getSeriesInstanceUID: (item) => item.seriesInstanceUID,
+      getId: (item) => item.uid,
+      show,
+      setVisible,
+    })
+
+    expect(shown).toEqual(['a', 'b'])
+    expect(setVisible).toHaveBeenCalledTimes(1)
+    expect([...(nextVisible ?? [])]).toEqual(['keep', 'a', 'b'])
+  })
+
   it('skips items and continues after a show failure', () => {
     const show = vi.fn((id: string) => {
       if (id === 'bad') throw new Error('boom')

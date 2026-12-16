@@ -61,7 +61,7 @@ describe('getCategories', () => {
   })
 })
 
-describe('collectCategoryUids / getCategoryVisibility', () => {
+describe('getCategoryVisibility', () => {
   const category = getCategories(annotations)['SCT:85756007']
 
   it('reports partial visibility as some', () => {

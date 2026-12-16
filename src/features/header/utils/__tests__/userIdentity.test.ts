@@ -64,6 +64,15 @@ describe('getUserIdentity', () => {
     })
   })
 
+  it('treats blank names and organizations as missing', () => {
+    const identity = getUserIdentity(
+      { name: ' ', email: 'elena@example.org' },
+      '',
+    )
+    expect(identity.name).toBe('elena@example.org')
+    expect(identity.subline).toBe('elena@example.org')
+  })
+
   it('passes the profile photo along', () => {
     const picture = 'https://example.com/me.png'
     expect(

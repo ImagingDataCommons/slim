@@ -59,6 +59,17 @@ describe('getRealWorldValueRange', () => {
     ).toEqual({ first: 1.5, last: 2.5 })
   })
 
+  it('takes min/max across every mapping item in the sequence', () => {
+    expect(
+      getRealWorldValueRange({
+        RealWorldValueMappingSequence: [
+          mappingItem(10, 20, { slope: 1, intercept: 0 }),
+          mappingItem(0, 5, { slope: 2, intercept: -1 }),
+        ],
+      }),
+    ).toEqual({ first: -1, last: 20 })
+  })
+
   it('returns undefined for missing or invalid values', () => {
     expect(getRealWorldValueRange(undefined)).toBeUndefined()
     expect(getRealWorldValueRange({})).toBeUndefined()

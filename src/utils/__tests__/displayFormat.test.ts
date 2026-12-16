@@ -83,6 +83,11 @@ describe('formatDisplayTime', () => {
 })
 
 describe('formatPersonName', () => {
+  it('accepts DICOM JSON PN objects and arrays', () => {
+    expect(formatPersonName({ Alphabetic: 'Okafor^R' })).toBe('Okafor, R')
+    expect(formatPersonName([{ Alphabetic: 'Doe^Jane' }])).toBe('Doe, Jane')
+  })
+
   it('keeps prefix and suffix around the name', () => {
     expect(formatPersonName('Tanaka^Hiro^^Dr.^PhD')).toBe(
       'Dr. Tanaka, Hiro PhD',
@@ -151,6 +156,12 @@ describe('formatMultiValue', () => {
     expect(formatMultiValue(3)).toBe('3')
     expect(formatMultiValue(true)).toBe('true')
     expect(formatMultiValue(['', null, 'a'])).toBe('a')
+  })
+
+  it('returns an empty string for missing or object values', () => {
+    expect(formatMultiValue(undefined)).toBe('')
+    expect(formatMultiValue(null)).toBe('')
+    expect(formatMultiValue({ a: 1 })).toBe('')
   })
 })
 

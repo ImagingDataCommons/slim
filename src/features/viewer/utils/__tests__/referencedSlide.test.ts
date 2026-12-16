@@ -56,6 +56,18 @@ function imageLibrary(sopInstanceUID: string): ReferencingInstance {
 }
 
 describe('resolveReferencedSlide', () => {
+  it('follows the Referenced Series Sequence', () => {
+    expect(
+      resolveReferencedSlide(slides, {
+        ...base,
+        ReferencedSeriesSequence: [
+          { SeriesInstanceUID: 'unknown' },
+          { SeriesInstanceUID: 'sb2' },
+        ],
+      })?.id,
+    ).toBe('slide-b')
+  })
+
   it('falls back to the SR image library', () => {
     expect(resolveReferencedSlide(slides, imageLibrary('ib2'))?.id).toBe(
       'slide-b',

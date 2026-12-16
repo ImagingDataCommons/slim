@@ -7,6 +7,18 @@ import {
 describe('shouldApplyClusteringSettings', () => {
   const enabled = { isEnabled: true, thresholdInput: '' }
 
+  it('applies when clustering is toggled, whatever the threshold', () => {
+    expect(
+      shouldApplyClusteringSettings(enabled, { ...enabled, isEnabled: false }),
+    ).toBe(true)
+    expect(
+      shouldApplyClusteringSettings(
+        { isEnabled: false, thresholdInput: '0.' },
+        { isEnabled: true, thresholdInput: '0.' },
+      ),
+    ).toBe(true)
+  })
+
   it('applies a valid threshold edit while enabled', () => {
     expect(
       shouldApplyClusteringSettings(enabled, {

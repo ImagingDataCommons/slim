@@ -137,6 +137,18 @@ describe('PreferencesDialog', () => {
     })
   }
 
+  it("lists only the deployment's toolbar tools, and saves those turned off", () => {
+    renderForDeployment('general', { toolbarTools: ['draw', 'save', 'goTo'] })
+    expect(
+      screen.queryByRole('switch', { name: 'Select ROI' }),
+    ).not.toBeInTheDocument()
+    const save = screen.getByRole('switch', { name: 'Save ROIs' })
+    expect(save).toBeChecked()
+    fireEvent.click(save)
+    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }))
+    expect(loadPreferences().hiddenToolbarTools).toEqual(['save'])
+  })
+
   it('says so when the deployment shows no toolbar tools', () => {
     renderForDeployment('general', { toolbarTools: [] })
     expect(

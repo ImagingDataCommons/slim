@@ -161,6 +161,16 @@ describe('usePresentationStates', () => {
     expect(result.current.presentationStates).toHaveLength(1)
   })
 
+  it('still applies a state the URL names after user changes', () => {
+    const { load, receive, opticalPaths, session } = setup('ps-1')
+
+    load()
+    session.hasUserDisplayChanges = true
+    receive(presentationState('ps-1'), 0)
+
+    expect(opticalPaths.showPresentationState).toHaveBeenCalledTimes(1)
+  })
+
   it('applies the state named in the URL', () => {
     const { result, load, receive, opticalPaths } = setup('ps-2')
 

@@ -94,6 +94,15 @@ describe('NotificationMiddleware', () => {
     }
   })
 
+  it('still applies config.messages to OnInfo toasts', () => {
+    toastStore.configure({ disabled: ['success'] })
+    NotificationMiddleware.publish(NotificationMiddlewareEvents.OnInfo, {
+      message: 'Saved',
+      tone: 'success',
+    })
+    expect(toastStore.getSnapshot()).toHaveLength(0)
+  })
+
   it('forwards OnInfo payloads to the toast queue', () => {
     NotificationMiddleware.publish(NotificationMiddlewareEvents.OnInfo, {
       message: 'Saved',

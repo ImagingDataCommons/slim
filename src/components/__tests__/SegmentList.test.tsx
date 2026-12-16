@@ -71,4 +71,13 @@ describe('SegmentList', () => {
       screen.getByRole('button', { name: 'Show all segments' }),
     ).toBeDisabled()
   })
+
+  it('keeps the visibility controls for a single segment', () => {
+    renderList({ segments: [makeSegment('tumor', 'Tumor')] })
+
+    expect(screen.getByText('0 of 1 visible')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Show all segments' }),
+    ).toBeEnabled()
+  })
 })
