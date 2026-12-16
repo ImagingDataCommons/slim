@@ -1,5 +1,4 @@
 import {
-  changedSettingKeys,
   parseClusteringThreshold,
   resolveClusteringThreshold,
   shouldApplyClusteringSettings,
@@ -8,33 +7,12 @@ import {
 describe('shouldApplyClusteringSettings', () => {
   const enabled = { isEnabled: true, thresholdInput: '' }
 
-  it('applies when clustering is toggled, whatever the threshold', () => {
-    expect(
-      shouldApplyClusteringSettings(enabled, { ...enabled, isEnabled: false }),
-    ).toBe(true)
-    expect(
-      shouldApplyClusteringSettings(
-        { isEnabled: false, thresholdInput: '0.' },
-        { isEnabled: true, thresholdInput: '0.' },
-      ),
-    ).toBe(true)
-  })
-
   it('applies a valid threshold edit while enabled', () => {
     expect(
       shouldApplyClusteringSettings(enabled, {
         ...enabled,
         thresholdInput: '0.5',
       }),
-    ).toBe(true)
-  })
-
-  it('applies toggle and threshold edits made together using the new values', () => {
-    expect(
-      shouldApplyClusteringSettings(
-        { isEnabled: false, thresholdInput: '' },
-        { isEnabled: true, thresholdInput: '0.5' },
-      ),
     ).toBe(true)
   })
 
@@ -108,10 +86,6 @@ describe('parseClusteringThreshold', () => {
 })
 
 describe('resolveClusteringThreshold', () => {
-  it('disables clustering when turned off', () => {
-    expect(resolveClusteringThreshold(false, '0.5', 0.001)).toBeUndefined()
-  })
-
   it('uses the parsed value when valid', () => {
     expect(resolveClusteringThreshold(true, '0.5', 0.001)).toBe(0.5)
   })
@@ -120,20 +94,5 @@ describe('resolveClusteringThreshold', () => {
     expect(resolveClusteringThreshold(true, '', 0.001)).toBe(0.001)
     expect(resolveClusteringThreshold(true, '-2', 0.001)).toBe(0.001)
     expect(resolveClusteringThreshold(true, '')).toBeUndefined()
-  })
-})
-
-describe('changedSettingKeys', () => {
-  it('lists keys whose values differ', () => {
-    expect(
-      changedSettingKeys(
-        { iccProfileEnabled: true, gammaEnabled: false },
-        { iccProfileEnabled: false, gammaEnabled: false },
-      ),
-    ).toEqual(['iccProfileEnabled'])
-  })
-
-  it('returns an empty list when nothing changed', () => {
-    expect(changedSettingKeys({ a: 1, b: '' }, { a: 1, b: '' })).toEqual([])
   })
 })

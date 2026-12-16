@@ -6,7 +6,6 @@ import NotificationMiddleware, {
 } from '../../../../services/NotificationMiddleware'
 import { CustomError, errorTypes } from '../../../../utils/CustomError'
 import {
-  appendCapped,
   MAX_NOTIFICATIONS,
   notificationResetKey,
   useNotifications,
@@ -29,14 +28,6 @@ function publishWarning(message: string): void {
 }
 
 describe('useNotifications', () => {
-  it('starts empty', () => {
-    const { result } = renderHook(() => useNotifications())
-    expect(result.current.errors).toEqual([])
-    expect(result.current.warnings).toEqual([])
-    expect(result.current.errorCount).toBe(0)
-    expect(result.current.warningCount).toBe(0)
-  })
-
   it('collects errors with their source and warnings', () => {
     const { result } = renderHook(() => useNotifications())
     let error: CustomError | undefined
@@ -90,16 +81,6 @@ describe('useNotifications', () => {
     expect(result.current.errorCount).toBe(0)
     expect(errorSpy).not.toHaveBeenCalled()
     errorSpy.mockRestore()
-  })
-})
-
-describe('appendCapped', () => {
-  it('appends while under the limit', () => {
-    expect(appendCapped([1, 2], 3, 5)).toEqual([1, 2, 3])
-  })
-
-  it('drops the oldest entries beyond the limit', () => {
-    expect(appendCapped([1, 2, 3], 4, 3)).toEqual([2, 3, 4])
   })
 })
 

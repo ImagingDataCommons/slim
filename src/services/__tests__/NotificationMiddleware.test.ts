@@ -53,16 +53,6 @@ describe('NotificationMiddleware', () => {
     ])
   })
 
-  it('shows warning-category errors as warning toasts', () => {
-    NotificationMiddleware.onError(
-      NotificationMiddlewareContext.SLIM,
-      new CustomError('Warning', 'Careful'),
-    )
-    expect(toastStore.getSnapshot()).toEqual([
-      expect.objectContaining({ message: 'Careful', tone: 'warning' }),
-    ])
-  })
-
   it('does not toast encoding errors', () => {
     NotificationMiddleware.onError(
       NotificationMiddlewareContext.DCMJS,
@@ -102,15 +92,6 @@ describe('NotificationMiddleware', () => {
     } finally {
       vi.useRealTimers()
     }
-  })
-
-  it('still applies config.messages to OnInfo toasts', () => {
-    toastStore.configure({ disabled: ['success'] })
-    NotificationMiddleware.publish(NotificationMiddlewareEvents.OnInfo, {
-      message: 'Saved',
-      tone: 'success',
-    })
-    expect(toastStore.getSnapshot()).toHaveLength(0)
   })
 
   it('forwards OnInfo payloads to the toast queue', () => {

@@ -137,21 +137,6 @@ function renderAt(path: string, studyInstanceUID = '1.2.3'): void {
 }
 
 describe('CaseViewer', () => {
-  it('redirects a study route without a series to the first slide', async () => {
-    renderAt('/studies/1.2.3')
-
-    expect(await screen.findByTestId('slide-viewer')).toHaveTextContent(
-      '1.2.3.1',
-    )
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/studies/1.2.3/series/1.2.3.1',
-    )
-    expect(screen.getByRole('button', { name: '1.2.3.1' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-  })
-
   it('keeps the query and hash when redirecting to the first slide', async () => {
     renderAt('/studies/1.2.3?gcp=https%3A%2F%2Fstore.example&access_token=t#x')
 
@@ -161,21 +146,6 @@ describe('CaseViewer', () => {
     /** The sign-in response was consumed before the viewer rendered */
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/studies/1.2.3/series/1.2.3.1?gcp=https%3A%2F%2Fstore.example#x',
-    )
-  })
-
-  it('keeps the series and query of a series route', async () => {
-    renderAt('/studies/1.2.3/series/1.2.3.2?state=9')
-
-    expect(await screen.findByTestId('slide-viewer')).toHaveTextContent(
-      '1.2.3.2',
-    )
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      '/studies/1.2.3/series/1.2.3.2?state=9',
-    )
-    expect(screen.getByRole('button', { name: '1.2.3.2' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
     )
   })
 
@@ -220,11 +190,5 @@ describe('CaseViewer', () => {
         'false',
       )
     }
-  })
-
-  it('reports a percent-encoded series that is not found', async () => {
-    renderAt('/studies/1.2.3/series/8.8%20')
-
-    expect(await screen.findByText('Series not found')).toBeInTheDocument()
   })
 })

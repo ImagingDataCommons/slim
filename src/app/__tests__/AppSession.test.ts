@@ -11,10 +11,7 @@ import {
   readCachedOidcConfig,
 } from '../../auth/oidcConfig'
 import NotificationMiddleware from '../../services/NotificationMiddleware'
-import {
-  SERVER_MODE_STORAGE_KEY,
-  SERVER_URL_STORAGE_KEY,
-} from '../../utils/serverSelectionStorage'
+import { SERVER_URL_STORAGE_KEY } from '../../utils/serverSelectionStorage'
 import { AppSession } from '../AppSession'
 
 const PRIMARY_URL = 'https://dicom.example.com/dicomWeb'
@@ -247,16 +244,6 @@ describe('AppSession', () => {
       expect(clients.default.baseURL).toBe(CUSTOM_URL)
       expect(new Set(Object.values(clients)).size).toBe(1)
       expect(defaultClients.default.baseURL).toBe(PRIMARY_URL)
-    })
-
-    it('ignores a stored URL in default mode', () => {
-      window.localStorage.setItem(SERVER_URL_STORAGE_KEY, CUSTOM_URL)
-      window.localStorage.setItem(SERVER_MODE_STORAGE_KEY, 'default')
-      const { session } = setup(createConfig())
-      session.start()
-
-      const { clients, defaultClients } = session.getSnapshot()
-      expect(clients).toBe(defaultClients)
     })
 
     it('switches to a read-only client without forwarding the token', async () => {

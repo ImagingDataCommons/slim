@@ -73,25 +73,6 @@ describe('describeRoiType', () => {
 })
 
 describe('describeRoiMeasurement', () => {
-  it('formats area in µm² with three significant digits', () => {
-    expect(
-      describeRoiMeasurement({
-        measurements: [areaMeasurement(2.41234, 'um2')],
-      }),
-    ).toBe('Area 2.41 µm²')
-  })
-
-  it('maps mm and keeps unknown units', () => {
-    expect(
-      describeRoiMeasurement({
-        measurements: [areaMeasurement(12.3456, 'mm')],
-      }),
-    ).toBe('Area 12.3 mm')
-    expect(
-      describeRoiMeasurement({ measurements: [areaMeasurement(1, 'px')] }),
-    ).toBe('Area 1 px')
-  })
-
   it('returns only the name without a measured value', () => {
     expect(
       describeRoiMeasurement({

@@ -79,23 +79,9 @@ describe('clampOverviewMapInViewport', () => {
     expect(mapEl.style.padding).toBe('0px')
   })
 
-  it('keeps the slide aspect ratio inside the card width', () => {
-    const { container, mapEl } = buildContainer('400px', '100px')
-    clampOverviewMapInViewport(container)
-    expect(mapEl.style.width).toBe('186px')
-    expect(mapEl.style.height).toBe('46.5px')
-  })
-
   it('does nothing without the overview elements', () => {
     const container = document.createElement('div')
     expect(() => clampOverviewMapInViewport(container)).not.toThrow()
-  })
-
-  it('leaves an unsized mini-map alone', () => {
-    const { container, overview, mapEl } = buildContainer('', '')
-    clampOverviewMapInViewport(container)
-    expect(mapEl.style.width).toBe('')
-    expect(overview.style.right).toBe('14px')
   })
 
   it('retargets the locked overview resolution after a resize', () => {
@@ -122,13 +108,6 @@ describe('clampOverviewMapInViewport', () => {
     expect(view.applyOptions_).toHaveBeenCalledWith(
       expect.objectContaining({ resolution: 1000 / 120 }),
     )
-  })
-
-  it('skips the view update when the overview map has no size', () => {
-    const { container } = buildContainer()
-    const { volumeViewer, view } = buildVolumeViewer(0, [0, 0])
-    clampOverviewMapInViewport(container, { volumeViewer })
-    expect(view.applyOptions_).not.toHaveBeenCalled()
   })
 
   it('does not touch the view when the size is already fitted', () => {

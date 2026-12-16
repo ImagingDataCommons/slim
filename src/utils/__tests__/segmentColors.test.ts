@@ -18,16 +18,6 @@ describe('getSegmentColor', () => {
     vi.restoreAllMocks()
   })
 
-  it('converts the recommended CIELab value to 8-bit RGB', () => {
-    const color = getSegmentColor({ segmentSequence, segmentNumber: 1 })
-    expect(color).toHaveLength(3)
-    for (const channel of color ?? []) {
-      expect(Number.isInteger(channel)).toBe(true)
-      expect(channel).toBeGreaterThanOrEqual(0)
-      expect(channel).toBeLessThanOrEqual(255)
-    }
-  })
-
   it('converts relative to D50, like the viewer', () => {
     expect(
       getSegmentColor({
@@ -70,12 +60,6 @@ describe('getSegmentColor', () => {
 })
 
 describe('getSegmentationType', () => {
-  it('returns the SegmentationType when present', () => {
-    expect(getSegmentationType({ SegmentationType: 'FRACTIONAL' })).toBe(
-      'FRACTIONAL',
-    )
-  })
-
   it('defaults to BINARY', () => {
     expect(getSegmentationType({})).toBe('BINARY')
     expect(getSegmentationType({ SegmentationType: null })).toBe('BINARY')

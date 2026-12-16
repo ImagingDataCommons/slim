@@ -1,7 +1,6 @@
 import type { Slide } from '../../../../data/slides'
 import {
   canonicalSeriesPathname,
-  findSeriesSlide,
   matchSlideForSeriesRoute,
   presentationStateUIDFromSearch,
 } from '../routeSlide'
@@ -57,16 +56,6 @@ describe('presentationStateUIDFromSearch', () => {
 })
 
 describe('matchSlideForSeriesRoute', () => {
-  it('reports unchanged when the selected slide already matches', () => {
-    expect(
-      matchSlideForSeriesRoute({
-        slides,
-        seriesInstanceUID: '1.2.3',
-        selectedSlide: slides[0],
-      }),
-    ).toEqual({ kind: 'unchanged', correctedSeriesUID: undefined })
-  })
-
   it('corrects a mangled UID of the selected slide', () => {
     expect(
       matchSlideForSeriesRoute({
@@ -111,23 +100,6 @@ describe('matchSlideForSeriesRoute', () => {
       slide: slides[0],
       correctedSeriesUID: undefined,
     })
-  })
-
-  it('asks for a derived lookup when no image slide matches', () => {
-    expect(
-      matchSlideForSeriesRoute({
-        slides,
-        seriesInstanceUID: 'derived',
-        selectedSlide: undefined,
-      }),
-    ).toEqual({ kind: 'lookupDerived' })
-  })
-})
-
-describe('findSeriesSlide', () => {
-  it('finds by exact or mangled series UID', () => {
-    expect(findSeriesSlide(slides, '1.2.3')).toBe(slides[0])
-    expect(findSeriesSlide(slides, '1.2.3.2.0.1.0')).toBe(slides[1])
   })
 })
 

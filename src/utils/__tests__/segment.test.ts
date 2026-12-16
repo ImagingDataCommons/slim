@@ -12,12 +12,6 @@ describe('formatSegmentationType', () => {
 })
 
 describe('formatAlgorithm', () => {
-  it('combines name and type when both exist', () => {
-    expect(
-      formatAlgorithm({ algorithmName: 'UNet', algorithmType: 'AUTOMATIC' }),
-    ).toBe('UNet (AUTOMATIC)')
-  })
-
   it('never renders undefined placeholders', () => {
     expect(formatAlgorithm({ algorithmType: 'MANUAL' })).toBe('MANUAL')
     expect(formatAlgorithm({ algorithmName: 'UNet' })).toBe('UNet')

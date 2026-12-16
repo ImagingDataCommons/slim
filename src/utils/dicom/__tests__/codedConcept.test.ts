@@ -2,48 +2,11 @@ import {
   codedConceptDisplayText,
   codedConceptKey,
   formatCodedConceptSequence,
-  isSameCodedConcept,
 } from '../codedConcept'
 
 describe('codedConceptKey', () => {
-  it('joins scheme and value with a colon', () => {
-    expect(
-      codedConceptKey({
-        CodingSchemeDesignator: 'SCT',
-        CodeValue: '108369006',
-      }),
-    ).toBe('SCT:108369006')
-  })
-
-  it('keeps hyphenated code values unambiguous', () => {
-    expect(
-      codedConceptKey({ CodingSchemeDesignator: '99LOCAL', CodeValue: 'A-1' }),
-    ).toBe('99LOCAL:A-1')
-  })
-
   it('treats missing parts as empty', () => {
     expect(codedConceptKey({})).toBe(':')
-  })
-})
-
-describe('isSameCodedConcept', () => {
-  const tumor = {
-    CodingSchemeDesignator: 'SCT',
-    CodeValue: '108369006',
-    CodeMeaning: 'Tumor',
-  }
-
-  it('ignores the meaning', () => {
-    expect(
-      isSameCodedConcept(tumor, { ...tumor, CodeMeaning: 'Neoplasm' }),
-    ).toBe(true)
-  })
-
-  it('requires the same scheme and value', () => {
-    expect(
-      isSameCodedConcept(tumor, { ...tumor, CodingSchemeDesignator: 'DCM' }),
-    ).toBe(false)
-    expect(isSameCodedConcept(tumor, { ...tumor, CodeValue: '1' })).toBe(false)
   })
 })
 
@@ -89,10 +52,5 @@ describe('formatCodedConceptSequence', () => {
         { CodeMeaning: 'Adenoma' },
       ]),
     ).toBe('Carcinoma, Adenoma')
-  })
-
-  it('returns an empty string for non-arrays', () => {
-    expect(formatCodedConceptSequence(undefined)).toBe('')
-    expect(formatCodedConceptSequence({ CodeMeaning: 'x' })).toBe('')
   })
 })

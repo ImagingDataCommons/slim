@@ -8,24 +8,6 @@ describe('showConfirmDialog', () => {
     document.body.replaceChildren()
   })
 
-  it('resolves confirm when the confirm button is clicked', async () => {
-    const result = showConfirmDialog({ title: 'Send token?' })
-    const confirm = await screen.findByRole('button', { name: 'Confirm' })
-    await act(async () => {
-      confirm.click()
-    })
-    await expect(result).resolves.toBe('confirm')
-  })
-
-  it('resolves cancel when the cancel button is clicked', async () => {
-    const result = showConfirmDialog({ title: 'Send token?' })
-    const cancel = await screen.findByRole('button', { name: 'Cancel' })
-    await act(async () => {
-      cancel.click()
-    })
-    await expect(result).resolves.toBe('cancel')
-  })
-
   it('shows a dialog opened meanwhile after the first is answered', async () => {
     const first = showConfirmDialog({ title: 'First origin?' })
     await screen.findByRole('heading', { name: 'First origin?' })

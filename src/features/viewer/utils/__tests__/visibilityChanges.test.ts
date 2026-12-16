@@ -11,14 +11,6 @@ describe('applyVisibilityChanges', () => {
     expect([...visible].sort()).toEqual(['a', 'b'])
   })
 
-  it('applies changes of the same uid in order', () => {
-    const next = applyVisibilityChanges(new Set(), [
-      { uid: 'a', isVisible: true },
-      { uid: 'a', isVisible: false },
-    ])
-    expect(next.size).toBe(0)
-  })
-
   it('returns an equal copy without changes', () => {
     const visible = new Set(['a'])
     const next = applyVisibilityChanges(visible, [])

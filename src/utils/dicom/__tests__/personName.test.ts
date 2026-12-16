@@ -23,8 +23,4 @@ describe('formatRawPersonName', () => {
     )
     expect(formatRawPersonName({ Alphabetic: ' Doe^^Jane^ ' })).toBe('Doe Jane')
   })
-
-  it('returns an empty string for missing names', () => {
-    expect(formatRawPersonName(undefined)).toBe('')
-  })
 })

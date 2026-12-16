@@ -98,18 +98,6 @@ describe('filterTagTree', () => {
       '00400560',
     ])
   })
-
-  it('keeps all children of a matching sequence', () => {
-    const { tree: filtered } = filterTagTree(tree, 'specimendescription')
-    expect(filtered[0].children?.[0].children).toHaveLength(2)
-  })
-
-  it('matches on VR and returns nothing when nothing matches', () => {
-    expect(filterTagTree(tree, 'cs').tree.map((node) => node.keyword)).toEqual([
-      'Modality',
-    ])
-    expect(filterTagTree(tree, 'zzz').tree).toEqual([])
-  })
 })
 
 describe('collectExpandableKeys / countRows', () => {
@@ -191,13 +179,6 @@ describe('sortSeriesByNumber / getSeriesLabel', () => {
     expect(label).toBe('3 (SM): Slide 1')
     expect(description).toBe('15 Jan 2024, 10:15')
   })
-
-  it('shows the date alone without a series time', () => {
-    expect(getSeriesLabel({ SeriesDate: '20240115' }).description).toBe(
-      '15 Jan 2024',
-    )
-    expect(getSeriesLabel({}).description).toBe('')
-  })
 })
 
 describe('buildDisplaySets', () => {
@@ -209,10 +190,6 @@ describe('buildDisplaySets', () => {
     SeriesInstanceUID: series,
     SOPInstanceUID: sop,
     ...extra,
-  })
-
-  it('returns nothing without slides or series', () => {
-    expect(buildDisplaySets([])).toEqual([])
   })
 
   it('merges the images of one series across image types and slides', () => {

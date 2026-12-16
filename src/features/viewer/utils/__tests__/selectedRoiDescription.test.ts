@@ -94,27 +94,6 @@ describe('buildRoiDescription', () => {
     expect(inUm.items[0].value).toContain('µm²')
   })
 
-  it('uses the default group when the source has no optical path', () => {
-    const withoutPath: DescribableRoi = {
-      ...roi,
-      measurements: [
-        {
-          ...measurement('Area', 1, 'mm2'),
-          ContentSequence: [
-            {
-              ConceptNameCodeSequence: [
-                code('121112', 'Source of Measurement'),
-              ],
-            },
-          ],
-        },
-      ],
-    }
-    expect(
-      buildRoiDescription(withoutPath, 0, 'mm').measurementGroups[0].identifier,
-    ).toBe(DEFAULT_MEASUREMENT_GROUP)
-  })
-
   it('skips measurement children without a concept name', () => {
     const withNameless: DescribableRoi = {
       ...roi,

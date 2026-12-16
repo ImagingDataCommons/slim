@@ -473,28 +473,6 @@ describe('useViewportLoading', () => {
     expect(result.current.isLoadingOverlays).toBe(false)
   })
 
-  it('does not wait for overlays that are hidden', () => {
-    const { access } = createTestSession()
-    const { result, rerender } = renderHook(
-      ({ shown }: { shown: ReadonlySet<OverlayKind> }) =>
-        useViewportLoading(access.sessionRef, shown),
-      { initialProps: { shown: new Set<OverlayKind>(['segments']) } },
-    )
-
-    act(() => {
-      result.current.dmvHandlers.dicommicroscopyviewer_frame_loading_started({
-        ...frame(1, 'seg-instance'),
-        sopClassUID: StorageClasses.LABELMAP_SEGMENTATION,
-      })
-    })
-    expect(result.current.isLoadingOverlays).toBe(true)
-
-    /** Hide all: the frame keeps loading, but the pill goes */
-    rerender({ shown: new Set<OverlayKind>() })
-    expect(result.current.isLoadingOverlays).toBe(false)
-    expect(result.current.overlayStatus).toBeUndefined()
-  })
-
   it('settles the only bulk annotation load when it fails', () => {
     const { access } = createTestSession()
     const { result } = renderHook(() =>

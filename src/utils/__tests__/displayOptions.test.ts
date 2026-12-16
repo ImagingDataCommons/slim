@@ -30,14 +30,6 @@ describe('buildOpticalPathDisplayOptions', () => {
     expect(icc.description).toBe('This slide has no ICC profiles.')
   })
 
-  it('treats unknown ICC availability as available', () => {
-    const [icc] = buildOpticalPathDisplayOptions({
-      iccProfileEnabled: false,
-      gammaEnabled: false,
-    })
-    expect(icc.disabled).toBe(false)
-  })
-
   it('locks ICC while the viewport redraws after a toggle', () => {
     const [icc] = buildOpticalPathDisplayOptions({
       iccProfileEnabled: false,

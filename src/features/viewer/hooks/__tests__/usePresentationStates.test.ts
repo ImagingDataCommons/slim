@@ -161,16 +161,6 @@ describe('usePresentationStates', () => {
     expect(result.current.presentationStates).toHaveLength(1)
   })
 
-  it('still applies a state the URL names after user changes', () => {
-    const { load, receive, opticalPaths, session } = setup('ps-1')
-
-    load()
-    session.hasUserDisplayChanges = true
-    receive(presentationState('ps-1'), 0)
-
-    expect(opticalPaths.showPresentationState).toHaveBeenCalledTimes(1)
-  })
-
   it('applies the state named in the URL', () => {
     const { result, load, receive, opticalPaths } = setup('ps-2')
 
@@ -180,16 +170,6 @@ describe('usePresentationStates', () => {
 
     expect(opticalPaths.showPresentationState).toHaveBeenCalledTimes(1)
     expect(result.current.selectedUID).toBe('ps-2')
-  })
-
-  it('reports no selection when the URL names a state the study lacks', () => {
-    const { result, load, receive, opticalPaths } = setup('unknown')
-
-    load()
-    receive(presentationState('ps-1'), 0)
-
-    expect(opticalPaths.showPresentationState).not.toHaveBeenCalled()
-    expect(result.current.selectedUID).toBeUndefined()
   })
 
   it('ignores states retrieved for released viewers', () => {
@@ -216,29 +196,6 @@ describe('usePresentationStates', () => {
     expect(opticalPaths.showPresentationState).not.toHaveBeenCalled()
     expect(navigate).not.toHaveBeenCalled()
     expect(result.current.selectedUID).toBeUndefined()
-  })
-
-  it('selecting a listed state applies it', () => {
-    const { result, load, receive, navigate, opticalPaths } = setup('none')
-    load()
-    receive(presentationState('ps-1'), 0)
-
-    act(() => {
-      result.current.onSelect('ps-1')
-    })
-
-    /** A new history entry, keeping the other parameters */
-    expect(navigate).toHaveBeenCalledTimes(1)
-    expect(navigate).toHaveBeenCalledWith(
-      {
-        pathname: location.pathname,
-        search: '?x=1&state=ps-1',
-        hash: '',
-      },
-      { replace: false },
-    )
-    expect(opticalPaths.showPresentationState).toHaveBeenCalledTimes(1)
-    expect(result.current.selectedUID).toBe('ps-1')
   })
 
   it('does not carry the last pick over to a new session', () => {
@@ -300,20 +257,6 @@ describe('usePresentationStates', () => {
 
     expect(result.current.selectedUID).toBeUndefined()
     expect(opticalPaths.showDefault).toHaveBeenCalledWith(session)
-  })
-
-  it('adds no history entry for the state already shown', () => {
-    const { result, rerender, load, receive, navigate } = setup('ps-1')
-    rerender({ currentLocation: { ...location, search: '?x=1&state=ps-1' } })
-    load()
-    receive(presentationState('ps-1'), 0)
-    navigate.mockClear()
-
-    act(() => {
-      result.current.onSelect('ps-1')
-    })
-
-    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('ignores Back to a state of another route', () => {

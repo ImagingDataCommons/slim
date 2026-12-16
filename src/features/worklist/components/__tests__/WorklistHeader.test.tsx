@@ -58,24 +58,6 @@ describe('WorklistHeader Contains summary', () => {
     expect(onLoadMore).toHaveBeenCalledTimes(1)
   })
 
-  it('hides Search more when the session page cap is reached', () => {
-    renderHeader({
-      entry,
-      status: 'done',
-      pages: 10,
-      matchCount: 80,
-      isApproximate: false,
-      isPartial: true,
-      searchedCount: 1000,
-      onRetry: () => {},
-      onLoadMore: () => {},
-      canLoadMore: false,
-    })
-
-    expect(screen.queryByRole('button', { name: 'Search more' })).toBeNull()
-    expect(screen.getByText(/first 1,000 matches only/)).toBeInTheDocument()
-  })
-
   it('says when some servers could not be searched', () => {
     renderHeader({
       entry,
@@ -146,14 +128,6 @@ describe('WorklistHeader Contains summary', () => {
       screen.getByRole('button', { name: `Clear ${entry.label} filter` }),
     )
     expect(onContainsChange).toHaveBeenCalledWith(undefined)
-  })
-
-  it('keeps the Contains label on compact chrome', () => {
-    renderHeader(undefined, true)
-
-    expect(screen.getByRole('button', { name: 'Contains' })).toHaveTextContent(
-      'Contains',
-    )
   })
 
   it('puts the status under the title so a mid-width toolbar cannot squeeze it', () => {

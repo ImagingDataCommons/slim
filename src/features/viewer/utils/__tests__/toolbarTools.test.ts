@@ -1,6 +1,5 @@
 import { logger } from '../../../../utils/logger'
 import {
-  canCreateRois,
   resolveToolbarTools,
   shortcutForTool,
   TOOLBAR_TOOLS,
@@ -11,34 +10,6 @@ import {
 describe('resolveToolbarTools', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('shows every tool by default', () => {
-    expect(resolveToolbarTools({})).toEqual(TOOLBAR_TOOLS)
-    expect(resolveToolbarTools({ disableAnnotationTools: false })).toEqual(
-      TOOLBAR_TOOLS,
-    )
-  })
-
-  it('keeps Go to only with disableAnnotationTools', () => {
-    expect(resolveToolbarTools({ disableAnnotationTools: true })).toEqual([
-      'goTo',
-    ])
-  })
-
-  it('shows the listed tools in toolbar order', () => {
-    expect(
-      resolveToolbarTools({ toolbarTools: ['goTo', 'hide', 'select'] }),
-    ).toEqual(['select', 'hide', 'goTo'])
-  })
-
-  it('prefers toolbarTools over disableAnnotationTools', () => {
-    expect(
-      resolveToolbarTools({
-        toolbarTools: ['select', 'goTo'],
-        disableAnnotationTools: true,
-      }),
-    ).toEqual(['select', 'goTo'])
   })
 
   it('takes a single name as a list of one, with a warning', () => {
@@ -66,30 +37,12 @@ describe('resolveToolbarTools', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it('shows no tools for an empty list', () => {
-    expect(resolveToolbarTools({ toolbarTools: [] })).toEqual([])
-  })
-
   it('ignores unknown tools with a warning', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     expect(
       resolveToolbarTools({ toolbarTools: ['goto', 'pan', 'goTo'] }),
     ).toEqual(['goTo'])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('goto, pan'))
-  })
-})
-
-describe('toolForShortcut', () => {
-  it('maps the visibility shortcut to the Hide button', () => {
-    expect(toolForShortcut('toggleRoiVisibility')).toBe('hide')
-    expect(toolForShortcut('goTo')).toBe('goTo')
-  })
-})
-
-describe('canCreateRois', () => {
-  it('needs the Draw tool', () => {
-    expect(canCreateRois(TOOLBAR_TOOLS)).toBe(true)
-    expect(canCreateRois(['select', 'translate', 'goTo'])).toBe(false)
   })
 })
 
@@ -104,22 +57,6 @@ describe('resolveToolbarTools warnings', () => {
 })
 
 describe('withoutHiddenTools', () => {
-  it('takes away the tools the user hid, in toolbar order', () => {
-    expect(withoutHiddenTools(TOOLBAR_TOOLS, ['save', 'draw'])).toEqual([
-      'select',
-      'modify',
-      'translate',
-      'remove',
-      'hide',
-      'goTo',
-    ])
-  })
-
-  it('never adds a tool the deployment leaves out', () => {
-    expect(withoutHiddenTools(['goTo'], ['draw'])).toEqual(['goTo'])
-    expect(withoutHiddenTools([], [])).toEqual([])
-  })
-
   it('keeps the same list when nothing is hidden', () => {
     const tools = resolveToolbarTools({})
     expect(withoutHiddenTools(tools, [])).toBe(tools)

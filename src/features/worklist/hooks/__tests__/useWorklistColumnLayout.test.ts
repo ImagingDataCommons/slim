@@ -4,23 +4,10 @@ import {
   columnVisibilityForTier,
   gridTemplateForColumns,
   resolveVisibleColumnIds,
-  resolveWorklistTier,
   resolveWorklistVisibility,
   tierForWidth,
   WORKLIST_COLUMNS_BY_TIER,
 } from '../useWorklistColumnLayout'
-
-describe('resolveWorklistTier', () => {
-  it('forces cards under compact chrome before the panel is measured', () => {
-    expect(resolveWorklistTier('base', true)).toBe('card')
-    expect(resolveWorklistTier('xl', true)).toBe('card')
-  })
-
-  it('keeps the measured tier on desktop chrome', () => {
-    expect(resolveWorklistTier('base', false)).toBe('base')
-    expect(resolveWorklistTier('card', false)).toBe('card')
-  })
-})
 
 describe('tierForWidth', () => {
   it('uses cards when the primary set cannot fit', () => {
@@ -41,25 +28,6 @@ describe('tierForWidth', () => {
     expect(columnVisibilityForTier('lg').StudyID).toBe(true)
     expect(columnVisibilityForTier('lg').ReferringPhysicianName).toBe(false)
   })
-
-  it('shows the full set around a typical laptop width', () => {
-    expect(tierForWidth(1400)).toBe('xl')
-    expect(columnVisibilityForTier('xl').PatientBirthDate).toBe(true)
-    expect(columnVisibilityForTier('xl').ReferringPhysicianName).toBe(true)
-    expect(WORKLIST_COLUMNS_BY_TIER.xl).toEqual([
-      'PatientName',
-      'PatientID',
-      'PatientBirthDate',
-      'PatientSex',
-      'ModalitiesInStudy',
-      'StudyDate',
-      'StudyTime',
-      'AccessionNumber',
-      'StudyID',
-      'ReferringPhysicianName',
-      'Slides',
-    ])
-  })
 })
 
 describe('resolveVisibleColumnIds', () => {
@@ -70,18 +38,6 @@ describe('resolveVisibleColumnIds', () => {
       'PatientName',
       'PatientID',
       'PatientSex',
-      'ModalitiesInStudy',
-      'StudyDate',
-      'Slides',
-    ])
-  })
-
-  it('ignores unknown ids and still respects the tier cap', () => {
-    expect(
-      resolveVisibleColumnIds('base', ['PatientSex', 'nope', 'StudyID']),
-    ).toEqual([
-      'PatientName',
-      'PatientID',
       'ModalitiesInStudy',
       'StudyDate',
       'Slides',

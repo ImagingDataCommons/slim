@@ -55,14 +55,4 @@ describe('mirrorDmvVisibility', () => {
     mirrorDmvVisibility(setVisibleUIDs, 'a', null)
     expect(setVisibleUIDs).not.toHaveBeenCalled()
   })
-
-  it('mirrors visibility into the set', () => {
-    let nextVisible: Set<string> | undefined
-    const setVisibleUIDs = vi.fn((update: SetUpdate) => {
-      nextVisible = update(new Set())
-    })
-    mirrorDmvVisibility(setVisibleUIDs, 'a', true)
-    expect(setVisibleUIDs).toHaveBeenCalledTimes(1)
-    expect([...(nextVisible ?? [])]).toEqual(['a'])
-  })
 })

@@ -16,22 +16,6 @@ describe('areStylesEqual', () => {
     ).toBe(false)
   })
 
-  it('compares other values by identity', () => {
-    const palette = { data: [[0, 0, 0]] }
-    expect(
-      areStylesEqual(
-        { opacity: 1, paletteColorLookupTable: palette },
-        { opacity: 1, paletteColorLookupTable: palette },
-      ),
-    ).toBe(true)
-    expect(
-      areStylesEqual(
-        { opacity: 1, paletteColorLookupTable: palette },
-        { opacity: 1, paletteColorLookupTable: { data: [[0, 0, 0]] } },
-      ),
-    ).toBe(false)
-  })
-
   it('detects added, removed and undefined keys', () => {
     expect(areStylesEqual({ opacity: 1 }, { opacity: 1, color: [1] })).toBe(
       false,

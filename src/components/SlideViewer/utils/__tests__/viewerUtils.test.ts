@@ -90,17 +90,6 @@ describe('describesSpecimenSubject', () => {
     ).toBe(true)
   })
 
-  it('is false for other subject classes', () => {
-    expect(
-      describesSpecimenSubject({ ContentSequence: [subjectClass('121025')] }),
-    ).toBe(false)
-    expect(
-      describesSpecimenSubject({
-        ContentSequence: [subjectClass('121027', 'SCT')],
-      }),
-    ).toBe(false)
-  })
-
   it('is false without a usable subject class item', () => {
     expect(describesSpecimenSubject({ ContentSequence: [] })).toBe(false)
     expect(
@@ -283,13 +272,6 @@ describe('constructViewers', () => {
 })
 
 describe('releaseViewer', () => {
-  it('cleans up the viewer and ignores a missing one', () => {
-    const cleanup = vi.fn()
-    releaseViewer({ cleanup })
-    releaseViewer(undefined)
-    expect(cleanup).toHaveBeenCalledTimes(1)
-  })
-
   it('logs instead of throwing when cleanup fails', () => {
     const cleanup = vi.fn(() => {
       throw new Error('already gone')

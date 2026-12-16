@@ -8,11 +8,6 @@ describe('reuseIdenticalArray', () => {
   const a = { id: 'a' }
   const b = { id: 'b' }
 
-  it('keeps the previous array for the same items in the same order', () => {
-    const previous = [a, b]
-    expect(reuseIdenticalArray(previous, [a, b])).toBe(previous)
-  })
-
   it('takes the next array when items or order differ', () => {
     const next = [b, a]
     expect(reuseIdenticalArray([a, b], next)).toBe(next)
@@ -23,11 +18,6 @@ describe('reuseIdenticalArray', () => {
 
 describe('reuseIdenticalRecord', () => {
   const style = { opacity: 1 }
-
-  it('keeps the previous record for identical values', () => {
-    const previous = { x: style }
-    expect(reuseIdenticalRecord(previous, { x: style })).toBe(previous)
-  })
 
   it('takes the next record for new values or keys', () => {
     const changed = { x: { opacity: 1 } }

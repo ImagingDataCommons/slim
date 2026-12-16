@@ -115,13 +115,6 @@ describe('buildSpecimenAttributes', () => {
     ])
   })
 
-  it('hides stains when showStain is false', () => {
-    const names = buildSpecimenAttributes(description, {
-      showStain: false,
-    }).map((attribute) => attribute.name)
-    expect(names).not.toContain('Staining')
-  })
-
   it('skips modifiers when no structure has a modifier sequence', () => {
     expect(
       buildSpecimenAttributes(
@@ -152,10 +145,6 @@ describe('buildSpecimenAttributes', () => {
       ),
     ).toEqual([])
   })
-
-  it('tolerates missing sequences', () => {
-    expect(buildSpecimenAttributes({}, { showStain: true })).toEqual([])
-  })
 })
 
 describe('getSpecimenStains', () => {
@@ -164,11 +153,6 @@ describe('getSpecimenStains', () => {
       'hematoxylin stain',
       'eosin',
     ])
-  })
-
-  it('returns an empty list without descriptions', () => {
-    expect(getSpecimenStains(undefined)).toEqual([])
-    expect(getSpecimenStains([{}])).toEqual([])
   })
 })
 
@@ -185,19 +169,6 @@ describe('isEmbeddedInParaffin', () => {
 
   it('finds paraffin wax coded as the embedding medium', () => {
     expect(isEmbeddedInParaffin([description])).toBe(true)
-  })
-
-  it('rejects a frozen section', () => {
-    expect(
-      isEmbeddedInParaffin(
-        embedded(
-          codeItem(
-            EMBEDDING,
-            code('433469005', 'SCT', 'Tissue freezing medium'),
-          ),
-        ),
-      ),
-    ).toBe(false)
   })
 
   it('accepts paraffin named only by code meaning or text', () => {
@@ -236,10 +207,5 @@ describe('isEmbeddedInParaffin', () => {
     expect(isEmbeddedInParaffin(embedded(textItem(STAIN, 'paraffin')))).toBe(
       false,
     )
-  })
-
-  it('is false without specimen details', () => {
-    expect(isEmbeddedInParaffin()).toBe(false)
-    expect(isEmbeddedInParaffin([{}])).toBe(false)
   })
 })

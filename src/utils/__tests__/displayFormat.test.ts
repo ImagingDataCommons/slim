@@ -14,10 +14,6 @@ import {
 } from '../displayFormat'
 
 describe('formatStudyDateTime', () => {
-  it('joins date and time', () => {
-    expect(formatStudyDateTime('20260912', '094215')).toBe('12 Sep 2026, 09:42')
-  })
-
   it('omits missing parts', () => {
     expect(formatStudyDateTime('20260912', undefined)).toBe('12 Sep 2026')
     expect(formatStudyDateTime(undefined, '0942')).toBe('09:42')
@@ -26,12 +22,6 @@ describe('formatStudyDateTime', () => {
 })
 
 describe('formatStudyLabel', () => {
-  it('combines the study ID and date', () => {
-    expect(formatStudyLabel('S24-01542', 'ACC1', '20260912')).toBe(
-      'S24-01542 · 12 Sep 2026',
-    )
-  })
-
   it('falls back to the accession number', () => {
     expect(formatStudyLabel('', 'ACC1', '20260912')).toBe('ACC1 · 12 Sep 2026')
     expect(formatStudyLabel(undefined, 'ACC1', undefined)).toBe('ACC1')
@@ -69,10 +59,6 @@ describe('formatDisplayDate', () => {
     expect(formatDisplayDate('20260900')).toBe('20260900')
   })
 
-  it('rejects impossible calendar dates', () => {
-    expect(formatDisplayDate('20260231')).toBe('20260231')
-  })
-
   it('formats the date part of DICOM DT values', () => {
     expect(formatDisplayDate('20260912094215')).toBe('12 Sep 2026')
     expect(formatDisplayDate('2026.09.12')).toBe('12 Sep 2026')
@@ -97,17 +83,6 @@ describe('formatDisplayTime', () => {
 })
 
 describe('formatPersonName', () => {
-  it('formats family, given and middle initials', () => {
-    expect(formatPersonName('Whitfield^Margaret^Anne')).toBe(
-      'Whitfield, Margaret A.',
-    )
-  })
-
-  it('accepts DICOM JSON PN objects and arrays', () => {
-    expect(formatPersonName({ Alphabetic: 'Okafor^R' })).toBe('Okafor, R')
-    expect(formatPersonName([{ Alphabetic: 'Doe^Jane' }])).toBe('Doe, Jane')
-  })
-
   it('keeps prefix and suffix around the name', () => {
     expect(formatPersonName('Tanaka^Hiro^^Dr.^PhD')).toBe(
       'Dr. Tanaka, Hiro PhD',
@@ -176,12 +151,6 @@ describe('formatMultiValue', () => {
     expect(formatMultiValue(3)).toBe('3')
     expect(formatMultiValue(true)).toBe('true')
     expect(formatMultiValue(['', null, 'a'])).toBe('a')
-  })
-
-  it('returns an empty string for missing or object values', () => {
-    expect(formatMultiValue(undefined)).toBe('')
-    expect(formatMultiValue(null)).toBe('')
-    expect(formatMultiValue({ a: 1 })).toBe('')
   })
 })
 

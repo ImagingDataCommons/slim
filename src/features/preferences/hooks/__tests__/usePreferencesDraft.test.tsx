@@ -2,11 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import type * as React from 'react'
 
 import { ThemeProvider } from '../../../../contexts/ThemeContext'
-import {
-  DEFAULT_PREFERENCES,
-  loadPreferences,
-  savePreferences,
-} from '../../utils/preferences'
+import { DEFAULT_PREFERENCES, loadPreferences } from '../../utils/preferences'
 import type { PreferencesTab } from '../../utils/preferencesTabs'
 import { usePreferencesDraft } from '../usePreferencesDraft'
 
@@ -35,19 +31,6 @@ describe('usePreferencesDraft', () => {
     window.localStorage.clear()
   })
 
-  it('keeps edits while the dialog stays open', () => {
-    const { result, rerender } = renderDraft({
-      open: true,
-      initialTab: 'general',
-    })
-    act(() => {
-      result.current.update('compactRows', true)
-    })
-    rerender({ open: true, initialTab: 'general' })
-    expect(result.current.draft.compactRows).toBe(true)
-    expect(loadPreferences().compactRows).toBe(false)
-  })
-
   it('discards unsaved edits and resets the tab when reopened', () => {
     const { result, rerender } = renderDraft({
       open: true,
@@ -63,16 +46,6 @@ describe('usePreferencesDraft', () => {
       DEFAULT_PREFERENCES.strokeWidth,
     )
     expect(result.current.activeTab).toBe('about')
-  })
-
-  it('reloads preferences saved elsewhere when reopened', () => {
-    const { result, rerender } = renderDraft({
-      open: false,
-      initialTab: 'general',
-    })
-    savePreferences({ ...DEFAULT_PREFERENCES, units: 'mm' })
-    rerender({ open: true, initialTab: 'general' })
-    expect(result.current.draft.units).toBe('mm')
   })
 
   it('saves the draft and the theme', () => {

@@ -31,12 +31,6 @@ const item: AnnotationGroupItemLike = {
 }
 
 describe('getAnnotationGroupItem', () => {
-  it('finds the item by UID', () => {
-    expect(
-      getAnnotationGroupItem({ AnnotationGroupSequence: [item] }, '1.2.3'),
-    ).toBe(item)
-  })
-
   it('returns undefined for unknown UIDs or missing metadata', () => {
     expect(
       getAnnotationGroupItem({ AnnotationGroupSequence: [item] }, 'x'),

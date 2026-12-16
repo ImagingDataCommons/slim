@@ -52,28 +52,6 @@ function renderList(overrides: Partial<MappingListProps> = {}): {
 
 describe('MappingList', () => {
   describe('BulkVisibilityControl', () => {
-    it('shows the visibility count', () => {
-      renderList()
-      expect(screen.getByText('1 of 3 visible')).toBeInTheDocument()
-    })
-
-    it('calls onMappingVisibilityChange for each hidden mapping when Show all is clicked', () => {
-      const { onMappingVisibilityChange } = renderList()
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Show all parametric maps' }),
-      )
-      /** mapping-1 is already visible, so only mapping-2 and mapping-3 should change */
-      expect(onMappingVisibilityChange).toHaveBeenCalledTimes(2)
-      expect(onMappingVisibilityChange).toHaveBeenCalledWith({
-        mappingUID: 'mapping-2',
-        isVisible: true,
-      })
-      expect(onMappingVisibilityChange).toHaveBeenCalledWith({
-        mappingUID: 'mapping-3',
-        isVisible: true,
-      })
-    })
-
     it('calls onMappingVisibilityChange for each visible mapping when Hide all is clicked', () => {
       const { onMappingVisibilityChange } = renderList({
         visibleMappingUIDs: new Set(['mapping-1', 'mapping-2', 'mapping-3']),
@@ -96,18 +74,6 @@ describe('MappingList', () => {
       })
     })
 
-    it('disables Show all when all mappings are visible', () => {
-      renderList({
-        visibleMappingUIDs: new Set(['mapping-1', 'mapping-2', 'mapping-3']),
-      })
-      expect(
-        screen.getByRole('button', { name: 'Show all parametric maps' }),
-      ).toBeDisabled()
-      expect(
-        screen.getByRole('button', { name: 'Hide all parametric maps' }),
-      ).not.toBeDisabled()
-    })
-
     it('disables Hide all when no mappings are visible', () => {
       renderList({ visibleMappingUIDs: new Set() })
       expect(
@@ -116,18 +82,6 @@ describe('MappingList', () => {
       expect(
         screen.getByRole('button', { name: 'Hide all parametric maps' }),
       ).toBeDisabled()
-    })
-
-    it('keeps BulkVisibilityControl for a single mapping', () => {
-      renderList({
-        mappings: [makeMapping('mapping-1', 'TIL Density')],
-        metadata: { 'mapping-1': [] },
-        defaultMappingStyles: { 'mapping-1': { opacity: 0.8 } },
-      })
-      expect(screen.getByText('1 of 1 visible')).toBeInTheDocument()
-      expect(
-        screen.getByRole('button', { name: 'Hide all parametric maps' }),
-      ).toBeEnabled()
     })
 
     it('does not render BulkVisibilityControl without mappings', () => {

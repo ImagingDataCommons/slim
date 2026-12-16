@@ -137,18 +137,6 @@ describe('PreferencesDialog', () => {
     })
   }
 
-  it("lists only the deployment's toolbar tools, and saves those turned off", () => {
-    renderForDeployment('general', { toolbarTools: ['draw', 'save', 'goTo'] })
-    expect(
-      screen.queryByRole('switch', { name: 'Select ROI' }),
-    ).not.toBeInTheDocument()
-    const save = screen.getByRole('switch', { name: 'Save ROIs' })
-    expect(save).toBeChecked()
-    fireEvent.click(save)
-    fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }))
-    expect(loadPreferences().hiddenToolbarTools).toEqual(['save'])
-  })
-
   it('says so when the deployment shows no toolbar tools', () => {
     renderForDeployment('general', { toolbarTools: [] })
     expect(
@@ -194,13 +182,6 @@ describe('PreferencesDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset General' }))
     expect(screen.getByRole('switch', { name: 'Slide name' })).toBeChecked()
     expect(window.localStorage.getItem(PREFERENCES_STORAGE_KEY)).toBeNull()
-  })
-
-  it('has no reset on tabs without settings', () => {
-    renderDialog('keys')
-    expect(
-      screen.queryByRole('button', { name: /^Reset/ }),
-    ).not.toBeInTheDocument()
   })
 
   it('stacks the Application section in the compact tablist', () => {

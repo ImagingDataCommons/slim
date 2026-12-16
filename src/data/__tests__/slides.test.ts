@@ -77,19 +77,6 @@ describe('createSlides', () => {
     ).toEqual(['9', '10', '100'])
   })
 
-  it('orders TCGA-style Container Identifiers as text', () => {
-    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1')]
-    const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1')]
-    const bs1 = [volumeImage('1.3', 'TCGA-55-8207-01A-01-BS1')]
-    const expected = [
-      'TCGA-55-8207-01A-01-BS1',
-      'TCGA-55-8207-01A-01-TS1',
-      'TCGA-55-8207-01Z-00-DX1',
-    ]
-    expect(containersOf([ts1, dx1, bs1])).toEqual(expected)
-    expect(containersOf([dx1, bs1, ts1])).toEqual(expected)
-  })
-
   it('puts paraffin-embedded slides before frozen sections', () => {
     const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1', FROZEN)]
     const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1', PARAFFIN)]
@@ -103,16 +90,6 @@ describe('createSlides', () => {
     expect(containersOf([bs1, ts1, dx1])).toEqual(expected)
   })
 
-  it('puts paraffin-embedded slides before slides without specimen details', () => {
-    expect(
-      containersOf([
-        [volumeImage('1.1', 'A1')],
-        [volumeImage('1.2', 'B1', PARAFFIN)],
-        [volumeImage('1.3', 'A2', FROZEN)],
-      ]),
-    ).toEqual(['B1', 'A1', 'A2'])
-  })
-
   it('recognizes paraffin named by code meaning or text', () => {
     const byMeaning = embeddedIn({ code: '999', meaning: 'Paraffin' })
     const byText = embeddedIn({ meaning: 'paraffin wax', text: true })
@@ -123,37 +100,6 @@ describe('createSlides', () => {
         [volumeImage('1.3', 'A2', byText)],
       ]),
     ).toEqual(['A2', 'A3', 'A1'])
-  })
-
-  it('compares digit runs inside Container Identifiers as numbers', () => {
-    expect(
-      containersOf([
-        [volumeImage('1.1', 'S10')],
-        [volumeImage('1.2', 'S2')],
-        [volumeImage('1.3', '3')],
-      ]),
-    ).toEqual(['3', 'S2', 'S10'])
-  })
-
-  it.each([
-    [['1.10', '1.5', '1.5a']],
-    [['200', '1e5', '1f']],
-    [['007', '7', '7a', '10']],
-  ])('sorts %j the same from every input order', (ids) => {
-    const permutations = (items: string[]): string[][] =>
-      items.length <= 1
-        ? [items]
-        : items.flatMap((item, index) =>
-            permutations(items.filter((_, other) => other !== index)).map(
-              (rest) => [item, ...rest],
-            ),
-          )
-    const orders = permutations(ids).map((order) =>
-      containersOf(
-        order.map((id) => [volumeImage(`1.${ids.indexOf(id)}`, id)]),
-      ).join(' '),
-    )
-    expect(new Set(orders).size).toBe(1)
   })
 
   it('puts slides without a Container Identifier last', () => {

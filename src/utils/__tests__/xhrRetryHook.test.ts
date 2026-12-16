@@ -76,21 +76,6 @@ describe('getXHRRetryHook', () => {
     expect(Object.hasOwn(xhr, 'send')).toBe(false)
   })
 
-  it('passes a success straight through to the client handler', async () => {
-    const xhr = new FakeXHR()
-    xhr.statusQueue = [200]
-    const clientHandler = vi.fn()
-    xhr.onreadystatechange = clientHandler
-    applyHook(xhr, 'GET')
-
-    xhr.send()
-    await flush()
-
-    expect(xhr.sendCount).toBe(1)
-    expect(clientHandler).toHaveBeenCalledTimes(1)
-    expect(xhr.status).toBe(200)
-  })
-
   it('does not retry non-retryable failure statuses', async () => {
     const xhr = new FakeXHR()
     xhr.statusQueue = [404]

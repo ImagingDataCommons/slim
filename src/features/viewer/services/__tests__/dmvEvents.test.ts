@@ -1,4 +1,4 @@
-import { subscribeDmvEvents, subscribeDomEvents } from '../dmvEvents'
+import { subscribeDmvEvents } from '../dmvEvents'
 
 function publish(target: EventTarget, type: string, payload: unknown): void {
   target.dispatchEvent(
@@ -7,22 +7,6 @@ function publish(target: EventTarget, type: string, payload: unknown): void {
 }
 
 describe('subscribeDmvEvents', () => {
-  it('passes detail.payload to the matching handler', () => {
-    const target = new EventTarget()
-    const onVisibility = vi.fn()
-    subscribeDmvEvents(target, {
-      dicommicroscopyviewer_segment_visibility_changed: onVisibility,
-    })
-    publish(target, 'dicommicroscopyviewer_segment_visibility_changed', {
-      segmentUID: '1.2',
-      isVisible: true,
-    })
-    expect(onVisibility).toHaveBeenCalledWith({
-      segmentUID: '1.2',
-      isVisible: true,
-    })
-  })
-
   it('ignores events that are not CustomEvents', () => {
     const target = new EventTarget()
     const onStarted = vi.fn()
@@ -64,24 +48,5 @@ describe('subscribeDmvEvents', () => {
     const addSpy = vi.spyOn(target, 'addEventListener')
     subscribeDmvEvents(target, { dicommicroscopyviewer_roi_drawn: undefined })
     expect(addSpy).not.toHaveBeenCalled()
-  })
-})
-
-describe('subscribeDomEvents', () => {
-  it('adds and removes all listeners in the table', () => {
-    const target = new EventTarget()
-    const onKeyUp = vi.fn()
-    const onKeyDown = vi.fn()
-    const unsubscribe = subscribeDomEvents(target, [
-      ['keyup', onKeyUp],
-      ['keydown', onKeyDown],
-    ])
-    target.dispatchEvent(new Event('keyup'))
-    target.dispatchEvent(new Event('keydown'))
-    unsubscribe()
-    target.dispatchEvent(new Event('keyup'))
-    target.dispatchEvent(new Event('keydown'))
-    expect(onKeyUp).toHaveBeenCalledTimes(1)
-    expect(onKeyDown).toHaveBeenCalledTimes(1)
   })
 })

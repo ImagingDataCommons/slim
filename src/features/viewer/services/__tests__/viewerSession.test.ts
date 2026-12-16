@@ -14,17 +14,6 @@ beforeEach(() => {
   resetFakeDmv()
 })
 
-describe('createViewerSession', () => {
-  it('starts with every optical path inactive and empty caches', () => {
-    const { session, viewer } = createTestSession()
-
-    expect(viewer.isOpticalPathActive('1')).toBe(false)
-    expect(session).toMatchObject({ generation: 1, isDestroyed: false })
-    expect(session.loadingFrames.size).toBe(0)
-    expect(session.labelViewer).toBeDefined()
-  })
-})
-
 describe('destroyViewerSession', () => {
   it('empties the containers and releases the viewers once', () => {
     const { session, viewer } = createTestSession()

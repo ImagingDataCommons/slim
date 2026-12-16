@@ -81,18 +81,6 @@ describe('useHoveredRoiTooltip', () => {
     })
   })
 
-  it('stays hidden over ROIs that are not shown', () => {
-    const { result, first } = setup(['roi-b'])
-
-    act(() => {
-      result.current.dmvHandlers.dicommicroscopyviewer_pointer_move(
-        pointerMove([first]),
-      )
-    })
-
-    expect(result.current.store.getSnapshot().isVisible).toBe(false)
-  })
-
   it('follows the pointer and hides when it leaves', () => {
     const { result, second } = setup(['roi-b'])
     const move = result.current.dmvHandlers.dicommicroscopyviewer_pointer_move

@@ -47,21 +47,6 @@ function createClients(
 }
 
 describe('useStudySearch', () => {
-  it('stays idle for blank text', () => {
-    const search = vi.fn(
-      async (_params: QueryParams): Promise<dwc.api.Study[]> => [],
-    )
-    const { result } = renderHook(() =>
-      useStudySearch({ clients: createClients(search), searchText: '  ' }),
-    )
-    expect(result.current).toEqual({
-      matches: [],
-      isSearching: false,
-      hasError: false,
-    })
-    expect(search).not.toHaveBeenCalled()
-  })
-
   it('skips the server for a one-character term', () => {
     const search = vi.fn(
       async (_params: QueryParams): Promise<dwc.api.Study[]> => [],

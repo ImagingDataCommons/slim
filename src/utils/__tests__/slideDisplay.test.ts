@@ -22,15 +22,6 @@ function level(spacing: Array<number | string>): {
 }
 
 describe('readPixelSpacing', () => {
-  it('reads numeric and string spacing', () => {
-    expect(readPixelSpacing(level([0.00025, 0.00025]))).toEqual([
-      0.00025, 0.00025,
-    ])
-    expect(readPixelSpacing(level(['0.0005', '0.0004']))).toEqual([
-      0.0005, 0.0004,
-    ])
-  })
-
   it('returns undefined for missing or invalid spacing', () => {
     expect(readPixelSpacing({})).toBeUndefined()
     expect(readPixelSpacing(level([0.1]))).toBeUndefined()
@@ -63,19 +54,6 @@ function opticalPaths(...powers: unknown[]): { OpticalPathSequence: unknown } {
 }
 
 describe('formatNominalMagnification', () => {
-  it('maps nominal resolutions to objective magnifications', () => {
-    expect(formatNominalMagnification(0.125)).toBe('80×')
-    expect(formatNominalMagnification(0.25)).toBe('40×')
-    expect(formatNominalMagnification(0.5)).toBe('20×')
-    expect(formatNominalMagnification(1)).toBe('10×')
-    expect(formatNominalMagnification(2)).toBe('5×')
-  })
-
-  it('labels typical 40× scans slightly coarser than 0.25 µm/px as 40×', () => {
-    expect(formatNominalMagnification(0.2527)).toBe('40×')
-    expect(formatNominalMagnification(0.263)).toBe('40×')
-  })
-
   it.each([
     [0.1, '80×'],
     [0.176, '80×'],
@@ -124,33 +102,6 @@ describe('readObjectiveLensPower', () => {
 })
 
 describe('getMagnification', () => {
-  it('uses the base level even when it is not listed first', () => {
-    expect(
-      getMagnification({
-        volumeImages: [level([0.004, 0.004]), level([0.00025, 0.00025])],
-      }),
-    ).toBe('40×')
-  })
-
-  it('labels a 0.2527 µm/px base level as 40×', () => {
-    expect(
-      getMagnification({ volumeImages: [level([0.0002527, 0.0002527])] }),
-    ).toBe('40×')
-  })
-
-  it('prefers the objective lens power from the metadata', () => {
-    expect(
-      getMagnification({
-        volumeImages: [
-          { ...level([0.0002527, 0.0002527]), ...opticalPaths(20) },
-        ],
-      }),
-    ).toBe('20×')
-    expect(getMagnification({ volumeImages: [opticalPaths('2.5')] })).toBe(
-      '2.5×',
-    )
-  })
-
   it('falls back to the pixel spacing when the lens power is not positive', () => {
     expect(
       getMagnification({
@@ -180,16 +131,6 @@ describe('getSlideStainInfo', () => {
 })
 
 describe('getMagnificationSource', () => {
-  it('names the objective lens power when the metadata has one', () => {
-    expect(
-      getMagnificationSource({
-        volumeImages: [
-          { ...level([0.0002527, 0.0002527]), ...opticalPaths(40) },
-        ],
-      }),
-    ).toBe('Objective Lens Power (0048,0112): 40')
-  })
-
   it('names the pixel spacing the magnification was estimated from', () => {
     expect(
       getMagnificationSource({

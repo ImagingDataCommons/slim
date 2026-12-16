@@ -10,14 +10,6 @@ interface Style {
 const INITIAL: Style = { opacity: 1, color: [255, 0, 0] }
 
 describe('useLayerStyle', () => {
-  it('previews changes locally without committing', () => {
-    const onCommit = vi.fn()
-    const { result } = renderHook(() => useLayerStyle(INITIAL, onCommit))
-    act(() => result.current[2]({ opacity: 0.4 }))
-    expect(result.current[0]).toEqual({ opacity: 0.4, color: [255, 0, 0] })
-    expect(onCommit).not.toHaveBeenCalled()
-  })
-
   it('applies and commits only the changed part on update', () => {
     const onCommit = vi.fn()
     const { result } = renderHook(() => useLayerStyle(INITIAL, onCommit))

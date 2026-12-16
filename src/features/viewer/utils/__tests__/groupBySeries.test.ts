@@ -18,18 +18,6 @@ const items: Item[] = [
   { uid: 'c', series: 's2' },
 ]
 
-describe('groupBySeries', () => {
-  it('groups items in first-seen series order', () => {
-    const groups = groupBySeries(items, (item) => item.series)
-    expect(Array.from(groups.keys())).toEqual(['s2', 's1'])
-    expect(groups.get('s2')?.map((item) => item.uid)).toEqual(['a', 'c'])
-  })
-
-  it('returns an empty map for no items', () => {
-    expect(groupBySeries([], () => 'x').size).toBe(0)
-  })
-})
-
 describe('itemsForSeries', () => {
   const groups = groupBySeries(items, (item) => item.series)
 

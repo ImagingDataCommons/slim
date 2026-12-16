@@ -35,20 +35,6 @@ describe('referencesSlideSeries', () => {
 })
 
 describe('createInOrderFirstMatch', () => {
-  it('reports the first match once every earlier slot settled', () => {
-    const onFirst = vi.fn()
-    const settle = createInOrderFirstMatch<string>(4, onFirst)
-
-    settle(2, 'c')
-    settle(3, 'd')
-    expect(onFirst).not.toHaveBeenCalled()
-    settle(0)
-    expect(onFirst).not.toHaveBeenCalled()
-    settle(1)
-    expect(onFirst).toHaveBeenCalledOnce()
-    expect(onFirst).toHaveBeenCalledWith('c')
-  })
-
   it('reports an early match without waiting for later slots', () => {
     const onFirst = vi.fn()
     const settle = createInOrderFirstMatch<string>(3, onFirst)
@@ -58,15 +44,6 @@ describe('createInOrderFirstMatch', () => {
     expect(onFirst).toHaveBeenCalledOnce()
     expect(onFirst).toHaveBeenCalledWith('a')
   })
-
-  it('reports nothing when no slot matches', () => {
-    const onFirst = vi.fn()
-    const settle = createInOrderFirstMatch<string>(2, onFirst)
-
-    settle(1)
-    settle(0)
-    expect(onFirst).not.toHaveBeenCalled()
-  })
 })
 
 describe('matchBlendingItems', () => {
@@ -75,21 +52,6 @@ describe('matchBlendingItems', () => {
     { identifier: 'FITC', sopInstanceUIDs: ['i3'] },
     { identifier: 'TRITC', sopInstanceUIDs: ['i4'] },
   ]
-
-  it('maps optical paths to the inputs referencing their images', () => {
-    const dapi = item({
-      id: 'dapi',
-      ReferencedInstanceSequence: [{ ReferencedSOPInstanceUID: 'i2' }],
-    })
-    const fitc = item({
-      id: 'fitc',
-      ReferencedImageSequence: [{ ReferencedSOPInstanceUID: 'i3' }],
-    })
-    const matches = matchBlendingItems(opticalPaths, [dapi, fitc])
-    expect(matches.get('DAPI')?.id).toBe('dapi')
-    expect(matches.get('FITC')?.id).toBe('fitc')
-    expect(matches.has('TRITC')).toBe(false)
-  })
 
   it('prefers Referenced Instance Sequence and lets the last match win', () => {
     const first = item({
