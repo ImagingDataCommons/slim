@@ -10,6 +10,7 @@ import { TooltipProvider } from '../ui/tooltip'
 
 const viewer = vi.hoisted(() => ({
   created: 0,
+  resizeFactor: undefined as number | undefined,
   render: vi.fn(),
   resize: vi.fn(),
   cleanup: vi.fn(),
@@ -18,8 +19,9 @@ const viewer = vi.hoisted(() => ({
 vi.mock('dicom-microscopy-viewer', () => ({
   viewer: {
     OverviewImageViewer: class {
-      constructor() {
+      constructor(options: { resizeFactor?: number }) {
         viewer.created += 1
+        viewer.resizeFactor = options.resizeFactor
       }
       render = viewer.render
       cleanup = viewer.cleanup
@@ -185,6 +187,14 @@ describe('SlideItem', () => {
     expect(viewer.render).toHaveBeenCalledTimes(2)
     expect(stage.style.width).toBe('1280px')
     expect(stage.style.height).toBe('256px')
+  })
+
+  it('requests the overview at the computed size', () => {
+    vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    resizeFactor.mockReturnValueOnce(0.25)
+    renderCard({ clients: overviewClients })
+    resizeCallbacks[0]([], {} as ResizeObserver)
+    expect(viewer.resizeFactor).toBe(0.25)
   })
 
   it('keeps the overview sharp for a denser screen than the current one', () => {
