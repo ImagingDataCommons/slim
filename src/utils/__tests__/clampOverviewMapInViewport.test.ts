@@ -146,13 +146,11 @@ describe('observeOverviewMapClamp', () => {
       return frames.length
     })
     global.ResizeObserver = class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = disconnectResize
       constructor(callback: ResizeObserverCallback) {
         resizeCallback = callback
-      }
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {
-        disconnectResize()
       }
     }
   })
