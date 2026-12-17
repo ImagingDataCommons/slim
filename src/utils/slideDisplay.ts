@@ -11,8 +11,6 @@ export interface SlideImageGeometry {
   TotalPixelMatrixColumns?: number
   TotalPixelMatrixRows?: number
   SharedFunctionalGroupsSequence?: unknown
-  ImageOrientationSlide?: unknown
-  TotalPixelMatrixOriginSequence?: unknown
   OpticalPathSequence?: unknown
 }
 

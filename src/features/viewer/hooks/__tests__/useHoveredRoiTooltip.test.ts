@@ -31,6 +31,7 @@ function addRoi(
 function pointerMove(rois: dmv.roi.ROI[], x = 10, y = 20) {
   return {
     features: rois.map((feature) => ({ feature, annotationGroupUID: null })),
+    coordinates: undefined,
     event: {
       originalEvent: new MouseEvent('pointermove', { clientX: x, clientY: y }),
     },

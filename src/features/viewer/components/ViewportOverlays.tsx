@@ -10,13 +10,10 @@ import {
   formatCursorLabel,
   formatMagnificationLabel,
 } from '../utils/scaleBar'
-import type { SlideAffine } from '../utils/slideCoordinates'
 
 export interface ViewportOverlaysProps {
   /** Returns the viewer's OpenLayers map (DMV bundles its own `ol`). */
   getMap: () => OlMap | undefined
-  /** Base-level pixel → slide transform for the cursor readout (mm) */
-  slideAffine?: SlideAffine
   slideId: string
   slideDescription?: string
   showSlideLabel?: boolean
@@ -61,10 +58,9 @@ function ZoomButton({
 /** Scale bar, magnification and cursor position card. */
 function ViewportInfoCard({
   getMap,
-  slideAffine,
-}: Pick<ViewportOverlaysProps, 'getMap' | 'slideAffine'>): React.ReactElement {
+}: Pick<ViewportOverlaysProps, 'getMap'>): React.ReactElement {
   const { overlayPanels } = useLayoutMode()
-  const { micronsPerPixel, cursor } = useViewportMetrics(getMap, slideAffine)
+  const { micronsPerPixel, cursor } = useViewportMetrics(getMap)
   const scaleBar =
     micronsPerPixel !== undefined ? computeScaleBar(micronsPerPixel) : null
 
@@ -96,7 +92,6 @@ function ViewportInfoCard({
  */
 export function ViewportOverlays({
   getMap,
-  slideAffine,
   slideId,
   slideDescription,
   showSlideLabel = true,
@@ -171,9 +166,7 @@ export function ViewportOverlays({
         </div>
       )}
 
-      {showViewportInfo && (
-        <ViewportInfoCard getMap={getMap} slideAffine={slideAffine} />
-      )}
+      {showViewportInfo && <ViewportInfoCard getMap={getMap} />}
     </>
   )
 }
