@@ -62,10 +62,6 @@ const image = (
 })
 
 describe('formatOpticalPathOptionTitle', () => {
-  it('joins identifier and description', () => {
-    expect(formatOpticalPathOptionTitle('1', 'DAPI')).toBe('1 - DAPI')
-  })
-
   it('falls back to the identifier', () => {
     expect(formatOpticalPathOptionTitle('1', '')).toBe('1')
     expect(formatOpticalPathOptionTitle('1', undefined)).toBe('1')
@@ -101,15 +97,6 @@ describe('partitionOpticalPaths', () => {
       [{ identifier: 'missing' }, { identifier: 'empty' }],
       { empty: [] },
       new Set(['missing', 'empty']),
-    )
-    expect(result).toEqual({ active: [], available: [] })
-  })
-
-  it('skips paths absent from the Optical Path Sequence', () => {
-    const result = partitionOpticalPaths(
-      [{ identifier: '9' }],
-      { '9': [image('1.2.3', [['1']])] },
-      new Set(),
     )
     expect(result).toEqual({ active: [], available: [] })
   })

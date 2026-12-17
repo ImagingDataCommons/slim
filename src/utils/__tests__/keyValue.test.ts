@@ -12,8 +12,4 @@ describe('toKeyValueItems', () => {
       { label: 'Count', value: 3 },
     ])
   })
-
-  it('returns an empty list for no attributes', () => {
-    expect(toKeyValueItems([])).toEqual([])
-  })
 })

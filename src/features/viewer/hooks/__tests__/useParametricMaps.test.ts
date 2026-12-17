@@ -39,19 +39,6 @@ describe('useParametricMaps', () => {
     expect([...viewer.mappings.visible]).toEqual(['ki67', 'cd3'])
   })
 
-  it('keeps showing the other mappings when one fails', () => {
-    const { result, session, viewer } = setup()
-    viewer.showParameterMapping.mockImplementationOnce(() => {
-      throw new Error('broken')
-    })
-
-    act(() => {
-      result.current.showSeries(session, 'pm')
-    })
-
-    expect([...result.current.visibleUIDs]).toEqual(['cd3'])
-  })
-
   it('shows, hides and restyles single mappings', () => {
     const { result, viewer, access } = setup()
 

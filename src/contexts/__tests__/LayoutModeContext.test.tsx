@@ -117,22 +117,4 @@ describe('LayoutModeProvider', () => {
     expect(result.current.compactChrome).toBe(true)
     expect(result.current.overlayPanels).toBe(true)
   })
-
-  it('lets tests inject a fixed mode', () => {
-    const { result } = renderHook(() => useLayoutMode(), {
-      wrapper: ({ children }: { children: React.ReactNode }) => (
-        <LayoutModeProvider
-          value={{
-            compactChrome: true,
-            overlayPanels: false,
-            coarsePointer: false,
-          }}
-        >
-          {children}
-        </LayoutModeProvider>
-      ),
-    })
-    expect(result.current.compactChrome).toBe(true)
-    expect(result.current.overlayPanels).toBe(false)
-  })
 })

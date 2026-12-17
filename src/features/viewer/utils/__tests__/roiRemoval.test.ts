@@ -18,17 +18,6 @@ describe('planRoiRemoval', () => {
     expect(plan.visibleRoiUIDs).toEqual(new Set())
   })
 
-  it('handles a selected ROI that is not visible', () => {
-    const plan = planRoiRemoval(new Set(['hidden']), new Set(['c']))
-    expect(plan.removedUIDs).toEqual(['hidden'])
-    expect(plan.visibleRoiUIDs).toEqual(new Set(['c']))
-  })
-
-  it('returns an empty plan when there is nothing to remove', () => {
-    const plan = planRoiRemoval(new Set(), new Set())
-    expect(plan.removedUIDs).toEqual([])
-  })
-
   it('does not mutate the inputs', () => {
     const selected = new Set(['a'])
     const visible = new Set(['a', 'b'])

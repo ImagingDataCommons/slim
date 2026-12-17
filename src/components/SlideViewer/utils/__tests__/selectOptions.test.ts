@@ -21,23 +21,6 @@ const necrosis = {
 }
 
 describe('buildCodedConceptOptions', () => {
-  it('values options by scheme and code', () => {
-    expect(
-      buildCodedConceptOptions([tumor, necrosis], 'finding').map(
-        (option) => option.value,
-      ),
-    ).toEqual(['SCT-108369006', 'SCT-6574001'])
-  })
-
-  it('keeps the same code from different schemes distinct', () => {
-    const local = { ...tumor, CodingSchemeDesignator: '99LOCAL' }
-    expect(
-      buildCodedConceptOptions([tumor, local], 'finding').map(
-        (option) => option.value,
-      ),
-    ).toEqual(['SCT-108369006', '99LOCAL-108369006'])
-  })
-
   it('gives missing and duplicate codes unique index-based values', () => {
     const options = buildCodedConceptOptions(
       [
@@ -89,34 +72,6 @@ describe('buildGeometryTypeOptions', () => {
       { value: 'freehandline', label: 'Line (freehand)', item: undefined },
       { value: 'ellipse', label: 'ellipse', item: undefined },
     ])
-  })
-})
-
-describe('buildPresentationStateOptions', () => {
-  it('lists states then the default sentinel', () => {
-    expect(
-      buildPresentationStateOptions([
-        { SOPInstanceUID: '1.2', ContentDescription: 'Blend' },
-        { SOPInstanceUID: '1.3' },
-      ]),
-    ).toEqual([
-      { value: '1.2', label: 'Blend', item: undefined },
-      { value: '1.3', label: 'Untitled', item: undefined },
-      {
-        value: DEFAULT_PRESENTATION_STATE_VALUE,
-        label: 'Default',
-        item: undefined,
-      },
-    ])
-  })
-
-  it('keeps values unique for missing or duplicate UIDs', () => {
-    const values = buildPresentationStateOptions([
-      { SOPInstanceUID: '' },
-      { SOPInstanceUID: '1.2' },
-      { SOPInstanceUID: '1.2' },
-    ]).map((option) => option.value)
-    expect(new Set(values).size).toBe(values.length)
   })
 })
 

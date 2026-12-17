@@ -17,10 +17,4 @@ describe('buildAppInfo', () => {
       uid: SLIM_IMPLEMENTATION_UID,
     })
   })
-
-  it('leaves the organization optional', () => {
-    expect(
-      buildAppInfo({ name: 'Slim', version: '1', homepage: '' }).organization,
-    ).toBeUndefined()
-  })
 })

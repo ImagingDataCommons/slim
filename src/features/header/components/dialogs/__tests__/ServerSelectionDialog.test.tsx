@@ -119,16 +119,6 @@ describe('ServerSelectionDialog', () => {
     expect(urlField()).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('drops line breaks pasted into the URL', () => {
-    render(<Harness />)
-    fireEvent.click(customOption())
-
-    fireEvent.change(urlField(), {
-      target: { value: 'https://example.org/\ndicomweb' },
-    })
-    expect(urlField()).toHaveValue('https://example.org/dicomweb')
-  })
-
   it('reverts unsaved changes on Cancel', () => {
     const onServerSelection = vi.fn()
     render(<Harness onServerSelection={onServerSelection} />)

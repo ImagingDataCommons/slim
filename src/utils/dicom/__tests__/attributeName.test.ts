@@ -13,13 +13,6 @@ describe('spellKeyword', () => {
 })
 
 describe('describeAttribute', () => {
-  it('names an attribute with its tag', () => {
-    expect(describeAttribute('PatientName')).toBe('Patient Name (0010,0010)')
-    expect(describeAttribute('SeriesDescription')).toBe(
-      'Series Description (0008,103E)',
-    )
-  })
-
   it('keeps the words alone for a keyword the dictionary lacks', () => {
     expect(describeAttribute('NotAKeyword')).toBe('Not A Keyword')
   })

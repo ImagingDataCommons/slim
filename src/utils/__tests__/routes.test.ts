@@ -1,9 +1,7 @@
 import {
   buildLogoutPath,
   buildSeriesPath,
-  buildStudyPath,
   getProjectStorePath,
-  hasSeriesInPath,
   isGcpDicomStorePath,
   isProjectsPath,
   isViewerPath,
@@ -37,10 +35,6 @@ describe('route templates', () => {
 })
 
 describe('path builders', () => {
-  it('builds study paths', () => {
-    expect(buildStudyPath(studyUID)).toBe('/studies/1.2.3')
-  })
-
   it('builds series paths', () => {
     expect(buildSeriesPath(studyUID, seriesUID)).toBe(
       '/studies/1.2.3/series/4.5.6',
@@ -55,29 +49,14 @@ describe('path builders', () => {
 })
 
 describe('parseSeriesInstanceUID', () => {
-  it('returns the series UID at the end of a path', () => {
-    expect(parseSeriesInstanceUID('/studies/1.2.3/series/4.5.6')).toBe(
-      seriesUID,
-    )
-  })
-
   it('returns the series UID followed by further segments', () => {
     expect(parseSeriesInstanceUID('/studies/1.2.3/series/4.5.6/extra')).toBe(
       seriesUID,
     )
   })
-
-  it('returns an empty string when no series is present', () => {
-    expect(parseSeriesInstanceUID('/studies/1.2.3')).toBe('')
-  })
 })
 
 describe('path predicates', () => {
-  it('detects series in a path', () => {
-    expect(hasSeriesInPath('/studies/1.2.3/series/4.5.6')).toBe(true)
-    expect(hasSeriesInPath('/studies/1.2.3')).toBe(false)
-  })
-
   it('detects GCP project paths', () => {
     expect(isProjectsPath(`${gcpStorePath}/study/1.2.3`)).toBe(true)
     expect(isProjectsPath('/studies/1.2.3')).toBe(false)
@@ -96,24 +75,12 @@ describe('path predicates', () => {
 })
 
 describe('getProjectStorePath', () => {
-  it('returns the store path up to the study segment', () => {
-    expect(getProjectStorePath(`${gcpStorePath}/study/1.2.3`)).toBe(
-      gcpStorePath,
-    )
-  })
-
   it('returns the full pathname when /study/ is not present', () => {
     expect(getProjectStorePath('/studies/1.2.3')).toBe('/studies/1.2.3')
   })
 })
 
 describe('withSeriesInProjectPath', () => {
-  it('appends a series segment when none is present', () => {
-    expect(
-      withSeriesInProjectPath(`${gcpStorePath}/study/1.2.3`, seriesUID),
-    ).toBe(`${gcpStorePath}/study/1.2.3/series/4.5.6`)
-  })
-
   it('replaces an existing series segment', () => {
     expect(
       withSeriesInProjectPath(

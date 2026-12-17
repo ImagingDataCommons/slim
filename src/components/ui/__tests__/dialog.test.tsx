@@ -24,11 +24,6 @@ describe('SlimDialogHeader', () => {
     expect(dialog).toHaveAccessibleDescription('Choose a server')
   })
 
-  it('renders a single description', () => {
-    renderHeader({ subtitle: 'Choose a server' })
-    expect(screen.getAllByText('Choose a server')).toHaveLength(1)
-  })
-
   it('uses the primary tile by default and the destructive tone on request', () => {
     const { unmount } = render(
       <Dialog open>

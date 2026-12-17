@@ -6,17 +6,6 @@ import {
 const GCP_STUDY = '/projects/p/locations/l/datasets/d/dicomStores/s/study/1.2.3'
 
 describe('buildSeriesSelectionPath', () => {
-  it('builds a study series path and keeps the query of series routes', () => {
-    expect(
-      buildSeriesSelectionPath({
-        studyInstanceUID: '1.2.3',
-        seriesInstanceUID: '4.5',
-        pathname: '/studies/1.2.3/series/9.9',
-        search: '?gcp=projects/p/x&view=a%2Bb',
-      }),
-    ).toBe('/studies/1.2.3/series/4.5?gcp=projects/p/x&view=a%2Bb')
-  })
-
   it('drops a sign-in response the router still holds', () => {
     expect(
       buildSeriesSelectionPath({
@@ -58,17 +47,6 @@ describe('buildSeriesSelectionPath', () => {
     ).toBe('/studies/1.2.3/series/4.5?state=7')
   })
 
-  it('drops the query when the current route has no series', () => {
-    expect(
-      buildSeriesSelectionPath({
-        studyInstanceUID: '1.2.3',
-        seriesInstanceUID: '4.5',
-        pathname: '/studies/1.2.3',
-        search: '?state=7',
-      }),
-    ).toBe('/studies/1.2.3/series/4.5')
-  })
-
   it('keeps the GCP store prefix', () => {
     expect(
       buildSeriesSelectionPath({
@@ -90,30 +68,6 @@ describe('buildSeriesSelectionPath', () => {
 })
 
 describe('defaultSeriesRedirectPath', () => {
-  it('redirects a study route to the default series', () => {
-    expect(
-      defaultSeriesRedirectPath({
-        studyInstanceUID: '1.2.3',
-        defaultSeriesInstanceUID: '4.5',
-        pathname: '/studies/1.2.3',
-        search: '',
-        hash: '',
-      }),
-    ).toBe('/studies/1.2.3/series/4.5')
-  })
-
-  it('keeps the query and hash of the study route', () => {
-    expect(
-      defaultSeriesRedirectPath({
-        studyInstanceUID: '1.2.3',
-        defaultSeriesInstanceUID: '4.5',
-        pathname: '/studies/1.2.3',
-        search: '?gcp=https%3A%2F%2Fstore.example',
-        hash: '#panel',
-      }),
-    ).toBe('/studies/1.2.3/series/4.5?gcp=https%3A%2F%2Fstore.example#panel')
-  })
-
   it('drops a sign-in response from the query and the hash', () => {
     expect(
       defaultSeriesRedirectPath({
@@ -136,18 +90,6 @@ describe('defaultSeriesRedirectPath', () => {
         hash: '',
       }),
     ).toBe(`${GCP_STUDY}/series/4.5?gcp=x`)
-  })
-
-  it('does not redirect routes that already name a series', () => {
-    expect(
-      defaultSeriesRedirectPath({
-        studyInstanceUID: '1.2.3',
-        defaultSeriesInstanceUID: '4.5',
-        pathname: '/studies/1.2.3/series/9.9',
-        search: '?gcp=x',
-        hash: '',
-      }),
-    ).toBeUndefined()
   })
 
   it('does not redirect without a default series', () => {

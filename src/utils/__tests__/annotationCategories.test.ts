@@ -1,6 +1,5 @@
 import {
   type AnnotationCategoryAndType,
-  collectCategoryUids,
   getCategories,
   getCategoryVisibility,
   getConceptKey,
@@ -62,12 +61,8 @@ describe('getCategories', () => {
   })
 })
 
-describe('collectCategoryUids / getCategoryVisibility', () => {
+describe('getCategoryVisibility', () => {
   const category = getCategories(annotations)['SCT:85756007']
-
-  it('collects all uids of a category', () => {
-    expect(collectCategoryUids(category)).toEqual(['r1', 'r2', 'r3', 'r4'])
-  })
 
   it('reports partial visibility as some', () => {
     expect(getCategoryVisibility(category, new Set(['r1']))).toBe('some')

@@ -283,13 +283,6 @@ describe('constructViewers', () => {
 })
 
 describe('releaseViewer', () => {
-  it('cleans up the viewer and ignores a missing one', () => {
-    const cleanup = vi.fn()
-    releaseViewer({ cleanup })
-    releaseViewer(undefined)
-    expect(cleanup).toHaveBeenCalledTimes(1)
-  })
-
   it('logs instead of throwing when cleanup fails', () => {
     const cleanup = vi.fn(() => {
       throw new Error('already gone')

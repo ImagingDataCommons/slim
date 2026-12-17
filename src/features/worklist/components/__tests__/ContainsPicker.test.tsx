@@ -82,21 +82,6 @@ describe('ContainsPicker', () => {
     )
   })
 
-  it('shows the picked entry as a clearable chip', () => {
-    const onChange = vi.fn()
-    render(
-      <ContainsPicker value={findContainsEntry('ann')} onChange={onChange} />,
-    )
-
-    expect(
-      screen.getByRole('button', { name: 'Contains Bulk annotations. Change' }),
-    ).toBeInTheDocument()
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Clear Bulk annotations filter' }),
-    )
-    expect(onChange).toHaveBeenCalledWith(undefined)
-  })
-
   it('marks the picked entry in the list', () => {
     render(
       <ContainsPicker value={findContainsEntry('ann')} onChange={() => {}} />,

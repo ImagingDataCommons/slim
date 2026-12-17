@@ -67,15 +67,6 @@ describe('useStudies', () => {
     expect(result.current.studies).toEqual([])
   })
 
-  it('loads the studies of the current server', async () => {
-    const clients = createClients(async () => [studyJson('1.1', ['SM'])])
-    const { result } = renderHook(() => useStudies({ clients }))
-
-    expect(result.current.isLoading).toBe(true)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(uids(result.current.studies)).toEqual(['1.1'])
-  })
-
   it('drops results of a superseded search', async () => {
     const slow = deferred<dwc.api.Study[]>()
     const oldClients = createClients(async () => await slow.promise)

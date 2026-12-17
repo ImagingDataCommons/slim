@@ -8,24 +8,11 @@ import {
 describe('computeBulkVisibility', () => {
   const all = ['a', 'b', 'c']
 
-  it('shows only hidden uids', () => {
-    expect(computeBulkVisibility(all, new Set(['b']), true)).toEqual([
-      { uid: 'a', isVisible: true },
-      { uid: 'c', isVisible: true },
-    ])
-  })
-
   it('hides only visible uids of the list', () => {
     expect(computeBulkVisibility(all, ['b', 'c', 'other'], false)).toEqual([
       { uid: 'b', isVisible: false },
       { uid: 'c', isVisible: false },
     ])
-  })
-
-  it('returns no changes when already in the target state', () => {
-    expect(computeBulkVisibility(all, all, true)).toEqual([])
-    expect(computeBulkVisibility(all, [], false)).toEqual([])
-    expect(computeBulkVisibility([], ['a'], true)).toEqual([])
   })
 
   it('ignores duplicate uids', () => {

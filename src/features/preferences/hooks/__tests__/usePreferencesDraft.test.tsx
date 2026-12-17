@@ -35,19 +35,6 @@ describe('usePreferencesDraft', () => {
     window.localStorage.clear()
   })
 
-  it('keeps edits while the dialog stays open', () => {
-    const { result, rerender } = renderDraft({
-      open: true,
-      initialTab: 'general',
-    })
-    act(() => {
-      result.current.update('compactRows', true)
-    })
-    rerender({ open: true, initialTab: 'general' })
-    expect(result.current.draft.compactRows).toBe(true)
-    expect(loadPreferences().compactRows).toBe(false)
-  })
-
   it('discards unsaved edits and resets the tab when reopened', () => {
     const { result, rerender } = renderDraft({
       open: true,

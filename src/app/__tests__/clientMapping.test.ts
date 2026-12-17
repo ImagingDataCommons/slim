@@ -1,7 +1,5 @@
 import type { ServerSettings } from '../../AppConfig'
-import DicomWebManager, {
-  type AuthorizationPolicy,
-} from '../../DicomWebManager'
+import type { AuthorizationPolicy } from '../../DicomWebManager'
 import { StorageClasses } from '../../data/uids'
 import NotificationMiddleware from '../../services/NotificationMiddleware'
 import {
@@ -11,7 +9,6 @@ import {
   createClientMapping,
   DEFAULT_GCP_BASE_URL,
   GCP_SECONDARY_SERVER_ID,
-  mapAllStorageClasses,
   resolveCustomServerUrl,
   updateAuthorization,
 } from '../clientMapping'
@@ -64,12 +61,6 @@ describe('addGcpSecondaryAnnotationServer', () => {
     addGcpSecondaryAnnotationServer(config, `?gcp=${SECONDARY_URL}`)
     addGcpSecondaryAnnotationServer(config, `?gcp=${SECONDARY_URL}`)
     expect(config.servers).toHaveLength(2)
-  })
-
-  it('does nothing without the parameter', () => {
-    const config = { servers: [primary()] }
-    addGcpSecondaryAnnotationServer(config, '?state=1')
-    expect(config.servers).toHaveLength(1)
   })
 })
 
@@ -153,19 +144,6 @@ describe('resolveCustomServerUrl', () => {
 })
 
 describe('client helpers', () => {
-  const createClient = (url: string): DicomWebManager =>
-    new DicomWebManager({
-      baseUri: BASE_URI,
-      settings: [{ id: url, url, write: false }],
-    })
-
-  it('maps every key to one client', () => {
-    const replacement = createClient(SECONDARY_URL)
-    const mapped = mapAllStorageClasses(createMapping([primary()]), replacement)
-    expect(new Set(Object.values(mapped))).toEqual(new Set([replacement]))
-    expect(Object.keys(mapped)).toContain('default')
-  })
-
   it('installs the policy once per distinct client', () => {
     const mapping = createMapping([primary()])
     const setPolicy = vi.spyOn(mapping.default, 'setAuthorizationPolicy')

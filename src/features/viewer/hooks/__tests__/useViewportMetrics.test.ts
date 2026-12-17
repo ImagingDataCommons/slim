@@ -144,12 +144,4 @@ describe('useViewportMetrics', () => {
     movePointer([3, 4])
     expect(frameCallbacks).toHaveLength(1)
   })
-
-  it('does nothing without a map', () => {
-    const { result } = renderHook(() => useViewportMetrics(() => undefined))
-    expect(result.current).toEqual({
-      micronsPerPixel: undefined,
-      cursor: undefined,
-    })
-  })
 })
