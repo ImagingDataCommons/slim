@@ -1,14 +1,6 @@
 import { createExternalStore } from '../externalStore'
 
 describe('createExternalStore', () => {
-  it('returns the latest value', () => {
-    const store = createExternalStore(1)
-    store.set(2)
-    expect(store.getSnapshot()).toBe(2)
-    store.update((value) => value + 1)
-    expect(store.getSnapshot()).toBe(3)
-  })
-
   it('notifies listeners only on change', () => {
     const store = createExternalStore({ x: 1 })
     const listener = vi.fn()

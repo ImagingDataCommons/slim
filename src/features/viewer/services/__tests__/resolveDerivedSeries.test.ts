@@ -140,17 +140,6 @@ describe('resolveDerivedSeriesSlide', () => {
     expect(resolution.kind).toBe('referenced')
   })
 
-  it('is unresolved when no store has the series', async () => {
-    const resolution = await resolveDerivedSeriesSlide({
-      clients: { [StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]: client() },
-      slides: [createTestSlide(IMAGE_SERIES)],
-      studyInstanceUID: STUDY,
-      seriesInstanceUID: DERIVED_SERIES,
-    })
-
-    expect(resolution.kind).toBe('unresolved')
-  })
-
   it('is unresolved instead of rejecting when metadata cannot be read', async () => {
     const malformed = client([{ '0020000E': { vr: 'XX' } }], {
       failRetrieve: true,

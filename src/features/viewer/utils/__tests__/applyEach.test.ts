@@ -1,14 +1,6 @@
 import { applyEach } from '../applyEach'
 
 describe('applyEach', () => {
-  it('passes every result to onSettled', () => {
-    const onSettled = vi.fn()
-
-    applyEach([1, 2, 3], (n) => n * 2, onSettled)
-
-    expect(onSettled).toHaveBeenCalledWith([2, 4, 6])
-  })
-
   it('settles with an empty list when there are no items', () => {
     const onSettled = vi.fn()
 

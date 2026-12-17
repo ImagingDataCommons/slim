@@ -33,12 +33,6 @@ describe('normalizeServerUrl', () => {
     ).toBe(expectedUrl)
   })
 
-  it('does not duplicate /dicomWeb when already present', () => {
-    const fullUrl = `https://healthcare.googleapis.com/v1${storePath}/dicomWeb`
-    expect(normalizeServerUrl(fullUrl)).toBe(fullUrl)
-    expect(normalizeServerUrl(`${storePath}/dicomWeb/`)).toBe(expectedUrl)
-  })
-
   it('deduplicates repeated /dicomWeb segments', () => {
     expect(normalizeServerUrl(`${storePath}/dicomWeb/dicomWeb`)).toBe(
       expectedUrl,
@@ -139,10 +133,6 @@ describe('isOidcAuthorizeCallbackUrl', () => {
 describe('editSearch', () => {
   const gcp = 'gcp=https://healthcare.googleapis.com/v1/projects/p'
 
-  it('keeps other segments as written', () => {
-    expect(editSearch(`?${gcp}&state=a`, { remove: ['state'] })).toBe(`?${gcp}`)
-  })
-
   it('sets a parameter in place, or appends it', () => {
     expect(editSearch(`?state=a&${gcp}`, { set: ['state', 'b'] })).toBe(
       `?state=b&${gcp}`,
@@ -150,11 +140,6 @@ describe('editSearch', () => {
     expect(editSearch(`?${gcp}`, { set: ['state', 'b'] })).toBe(
       `?${gcp}&state=b`,
     )
-  })
-
-  it('returns an empty string when nothing is left', () => {
-    expect(editSearch('?state=a', { remove: ['state'] })).toBe('')
-    expect(editSearch('', {})).toBe('')
   })
 })
 

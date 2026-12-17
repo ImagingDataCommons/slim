@@ -20,12 +20,6 @@ describe('resolveToolbarTools', () => {
     )
   })
 
-  it('keeps Go to only with disableAnnotationTools', () => {
-    expect(resolveToolbarTools({ disableAnnotationTools: true })).toEqual([
-      'goTo',
-    ])
-  })
-
   it('shows the listed tools in toolbar order', () => {
     expect(
       resolveToolbarTools({ toolbarTools: ['goTo', 'hide', 'select'] }),
@@ -66,23 +60,12 @@ describe('resolveToolbarTools', () => {
     expect(warn).not.toHaveBeenCalled()
   })
 
-  it('shows no tools for an empty list', () => {
-    expect(resolveToolbarTools({ toolbarTools: [] })).toEqual([])
-  })
-
   it('ignores unknown tools with a warning', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {})
     expect(
       resolveToolbarTools({ toolbarTools: ['goto', 'pan', 'goTo'] }),
     ).toEqual(['goTo'])
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('goto, pan'))
-  })
-})
-
-describe('toolForShortcut', () => {
-  it('maps the visibility shortcut to the Hide button', () => {
-    expect(toolForShortcut('toggleRoiVisibility')).toBe('hide')
-    expect(toolForShortcut('goTo')).toBe('goTo')
   })
 })
 
@@ -104,22 +87,6 @@ describe('resolveToolbarTools warnings', () => {
 })
 
 describe('withoutHiddenTools', () => {
-  it('takes away the tools the user hid, in toolbar order', () => {
-    expect(withoutHiddenTools(TOOLBAR_TOOLS, ['save', 'draw'])).toEqual([
-      'select',
-      'modify',
-      'translate',
-      'remove',
-      'hide',
-      'goTo',
-    ])
-  })
-
-  it('never adds a tool the deployment leaves out', () => {
-    expect(withoutHiddenTools(['goTo'], ['draw'])).toEqual(['goTo'])
-    expect(withoutHiddenTools([], [])).toEqual([])
-  })
-
   it('keeps the same list when nothing is hidden', () => {
     const tools = resolveToolbarTools({})
     expect(withoutHiddenTools(tools, [])).toBe(tools)

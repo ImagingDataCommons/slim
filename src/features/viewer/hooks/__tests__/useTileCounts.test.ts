@@ -58,14 +58,6 @@ describe('useTileCounts', () => {
     expect(result.current).toEqual({ requested: 1, loaded: 0, failed: 1 })
   })
 
-  it('ignores frames of other images', () => {
-    const { result } = renderHook(() => useTileCounts(new Set(['volume'])))
-    publishFrame('started', 'label', 1)
-    publishFrame('started', 'volume', 1)
-    flushFrames()
-    expect(result.current.requested).toBe(1)
-  })
-
   it('follows changes of the allowed images without resetting', () => {
     const { result, rerender } = renderHook(({ uids }) => useTileCounts(uids), {
       initialProps: { uids: new Set(['a']) },

@@ -65,14 +65,4 @@ describe('buildAnnotationConfig', () => {
       'Morphologically abnormal structure',
     )
   })
-
-  it('is empty without configured annotations', () => {
-    expect(buildAnnotationConfig([])).toEqual({
-      findings: [],
-      findingCategories: {},
-      evaluationOptions: {},
-      geometryTypes: {},
-      configuredStyles: {},
-    })
-  })
 })

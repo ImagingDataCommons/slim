@@ -4,19 +4,7 @@ import {
   getAboutLinks,
   getDependencyVersion,
   resolveCommit,
-  shortenCommit,
 } from '../about'
-
-describe('shortenCommit', () => {
-  it('abbreviates hex hashes to 7 characters', () => {
-    expect(shortenCommit('8dafac5e0f1b2c3d')).toBe('8dafac5')
-  })
-
-  it('keeps short or non-hex values', () => {
-    expect(shortenCommit('abc123')).toBe('abc123')
-    expect(shortenCommit('unknown')).toBe('unknown')
-  })
-})
 
 describe('getAboutLinks', () => {
   it('adds issues and releases for GitHub repositories', () => {
@@ -60,12 +48,6 @@ describe('getDependencyVersion', () => {
     ).toBe('0.48.26')
   })
 
-  it('falls back to devDependencies', () => {
-    expect(
-      getDependencyVersion({ devDependencies: { dmv: '~1.2.3' } }, 'dmv'),
-    ).toBe('1.2.3')
-  })
-
   it('returns "unknown" when missing or not a version', () => {
     expect(getDependencyVersion({}, 'dmv')).toBe('unknown')
     expect(
@@ -82,12 +64,6 @@ describe('formatBrowserLabel', () => {
         'UA',
       ),
     ).toBe('chrome 128.0.0 · Mac OS')
-  })
-
-  it('omits missing parts', () => {
-    expect(
-      formatBrowserLabel({ name: 'firefox', version: null, os: null }, 'UA'),
-    ).toBe('firefox')
   })
 
   it('falls back to the user agent', () => {

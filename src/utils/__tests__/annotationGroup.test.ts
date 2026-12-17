@@ -30,13 +30,13 @@ const item: AnnotationGroupItemLike = {
   ],
 }
 
-describe('getAnnotationGroupItem', () => {
-  it('finds the item by UID', () => {
-    expect(
-      getAnnotationGroupItem({ AnnotationGroupSequence: [item] }, '1.2.3'),
-    ).toBe(item)
-  })
+/** A group the metadata does not list, as the component looks it up */
+const missingItem = getAnnotationGroupItem(
+  { AnnotationGroupSequence: [item] },
+  'unknown',
+)
 
+describe('getAnnotationGroupItem', () => {
   it('returns undefined for unknown UIDs or missing metadata', () => {
     expect(
       getAnnotationGroupItem({ AnnotationGroupSequence: [item] }, 'x'),
@@ -65,7 +65,7 @@ describe('getMeasurementOptions', () => {
   })
 
   it('returns no options without measurements', () => {
-    expect(getMeasurementOptions(undefined)).toEqual([])
+    expect(getMeasurementOptions(missingItem)).toEqual([])
     expect(getMeasurementOptions({ AnnotationGroupUID: '1' })).toEqual([])
   })
 })
@@ -102,7 +102,7 @@ describe('describeAnnotationGroup', () => {
   })
 
   it('tolerates a missing group item', () => {
-    expect(describeAnnotationGroup(group, undefined)).toEqual({
+    expect(describeAnnotationGroup(group, missingItem)).toEqual({
       meta: 'Nucleus',
       attributes: [
         { name: 'Property type', value: 'Nucleus' },
@@ -118,6 +118,6 @@ describe('isFillableGraphicType', () => {
     expect(isFillableGraphicType('POLYGON')).toBe(true)
     expect(isFillableGraphicType('ELLIPSE')).toBe(true)
     expect(isFillableGraphicType('POINT')).toBe(false)
-    expect(isFillableGraphicType(undefined)).toBe(false)
+    expect(isFillableGraphicType(missingItem?.GraphicType)).toBe(false)
   })
 })

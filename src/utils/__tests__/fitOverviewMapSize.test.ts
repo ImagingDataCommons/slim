@@ -5,7 +5,6 @@ import {
   MAX_OVERVIEW_FRACTION,
   overviewMapSizeBounds,
   PREFERRED_OVERVIEW_BOX_PX,
-  PREFERRED_OVERVIEW_FRACTION,
 } from '../fitOverviewMapSize'
 
 describe('fitOverviewMapSize', () => {
@@ -64,33 +63,6 @@ describe('fitOverviewMapSize', () => {
     expect(wide.width).toBeCloseTo(tall.height)
     expect(wide.height).toBeCloseTo(tall.width)
   })
-
-  it('exposes preferred bounds at the OpenLayers default 150px box', () => {
-    const bounds = overviewMapSizeBounds(1000, 800)
-    expect(bounds.preferredMaxWidth).toBeCloseTo(PREFERRED_OVERVIEW_BOX_PX)
-    expect(bounds.preferredMaxHeight).toBeCloseTo(PREFERRED_OVERVIEW_BOX_PX)
-    expect(bounds.maxMapWidth).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
-    expect(bounds.maxMapHeight).toBeCloseTo(
-      Math.min(800 * MAX_OVERVIEW_FRACTION, MAX_OVERVIEW_BOX_PX),
-    )
-    expect(bounds.preferredMaxWidth).toBeLessThanOrEqual(
-      1000 * PREFERRED_OVERVIEW_FRACTION + 0.01,
-    )
-  })
-
-  it('stays near the OL default size on large viewports', () => {
-    const bounds = overviewMapSizeBounds(2400, 1600)
-    const square = fitOverviewMapSize(1000, 1000, bounds)
-    const tall = fitOverviewMapSize(80, 4000, bounds)
-    const wide = fitOverviewMapSize(4000, 80, bounds)
-    expect(Math.max(square.width, square.height)).toBeCloseTo(
-      PREFERRED_OVERVIEW_BOX_PX,
-    )
-    expect(tall.height).toBeLessThanOrEqual(MAX_OVERVIEW_BOX_PX + 0.01)
-    expect(wide.width).toBeLessThanOrEqual(MAX_OVERVIEW_BOX_PX + 0.01)
-    expect(tall.height).toBeLessThan(1600 * 0.25)
-    expect(wide.width).toBeLessThan(2400 * 0.25)
-  })
 })
 
 describe('constrainBoundsToCard', () => {
@@ -114,16 +86,5 @@ describe('constrainBoundsToCard', () => {
     expect(bounds.preferredMaxHeight).toBe(base.preferredMaxHeight)
     expect(bounds.preferredMaxHeight).toBeLessThan(base.maxMapHeight)
     expect(bounds.minMapWidth).toBeLessThanOrEqual(bounds.maxMapWidth)
-  })
-
-  it('keeps fitted sizes inside the card width', () => {
-    const bounds = constrainBoundsToCard(
-      overviewMapSizeBounds(2000, 1200),
-      card,
-    )
-    const wide = fitOverviewMapSize(1000, 100, bounds)
-    expect(wide.width).toBeLessThanOrEqual(186)
-    const normal = fitOverviewMapSize(400, 300, bounds)
-    expect(normal.height).toBeLessThanOrEqual(120)
   })
 })

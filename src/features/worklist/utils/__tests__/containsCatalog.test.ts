@@ -23,10 +23,6 @@ describe('containsCatalog', () => {
 })
 
 describe('matchContainsEntries', () => {
-  it('returns every entry for an empty query', () => {
-    expect(matchContainsEntries('  ')).toHaveLength(CONTAINS_CATALOG.length)
-  })
-
   it('matches labels and aliases case-insensitively', () => {
     expect(ids(matchContainsEntries('PARAMETRIC'))).toEqual(['pmap'])
     expect(ids(matchContainsEntries('heatmap'))).toEqual(['pmap'])

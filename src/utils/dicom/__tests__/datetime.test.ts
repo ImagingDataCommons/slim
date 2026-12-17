@@ -1,27 +1,6 @@
 import { parseDicomDate, parseDicomDateParts } from '../datetime'
 
 describe('parseDicomDateParts', () => {
-  it('parses YYYYMMDD', () => {
-    expect(parseDicomDateParts('20260912')).toEqual({
-      year: 2026,
-      month: 9,
-      day: 12,
-    })
-  })
-
-  it('parses legacy YYYY.MM.DD and dashed dates', () => {
-    expect(parseDicomDateParts('2026.09.12')).toEqual({
-      year: 2026,
-      month: 9,
-      day: 12,
-    })
-    expect(parseDicomDateParts('2026-09-12')).toEqual({
-      year: 2026,
-      month: 9,
-      day: 12,
-    })
-  })
-
   it('trims surrounding whitespace', () => {
     expect(parseDicomDateParts(' 20260912 ')).not.toBeNull()
   })

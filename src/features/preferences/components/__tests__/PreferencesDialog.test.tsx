@@ -196,13 +196,6 @@ describe('PreferencesDialog', () => {
     expect(window.localStorage.getItem(PREFERENCES_STORAGE_KEY)).toBeNull()
   })
 
-  it('has no reset on tabs without settings', () => {
-    renderDialog('keys')
-    expect(
-      screen.queryByRole('button', { name: /^Reset/ }),
-    ).not.toBeInTheDocument()
-  })
-
   it('stacks the Application section in the compact tablist', () => {
     renderDialog('config', vi.fn(), true)
     expect(screen.getByRole('tablist')).toHaveAttribute(

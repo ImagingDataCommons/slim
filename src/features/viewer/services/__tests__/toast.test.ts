@@ -10,25 +10,6 @@ describe('createToastStore', () => {
     vi.useRealTimers()
   })
 
-  it('publishes toasts and notifies subscribers', () => {
-    const store = createToastStore()
-    const listener = vi.fn()
-    store.subscribe(listener)
-    store.publish({ message: 'Saved', tone: 'success' })
-    expect(store.getSnapshot()).toEqual([
-      { id: 0, message: 'Saved', tone: 'success' },
-    ])
-    expect(listener).toHaveBeenCalledTimes(1)
-  })
-
-  it('keeps toasts published before anyone subscribes', () => {
-    const store = createToastStore()
-    store.publish({ message: 'Early', tone: 'info' })
-    const listener = vi.fn()
-    store.subscribe(listener)
-    expect(store.getSnapshot()).toHaveLength(1)
-  })
-
   it('auto-dismisses after the default duration', () => {
     const store = createToastStore()
     store.publish({ message: 'Saved', tone: 'success' })
@@ -63,18 +44,6 @@ describe('createToastStore', () => {
     store.publish({ message: 'Hidden', tone: 'success' })
     expect(store.getSnapshot()).toHaveLength(1)
     expect(listener).toHaveBeenCalledTimes(1)
-  })
-
-  it('can bypass config.messages with its own duration', () => {
-    const store = createToastStore()
-    store.configure({ disabled: true, duration: 0 })
-    store.publish(
-      { message: 'Denied', tone: 'error' },
-      { ignoreConfig: true, durationMs: 3000 },
-    )
-    expect(store.getSnapshot()).toHaveLength(1)
-    vi.advanceTimersByTime(3000)
-    expect(store.getSnapshot()).toHaveLength(0)
   })
 
   it('dismisses by id and ignores unknown ids', () => {

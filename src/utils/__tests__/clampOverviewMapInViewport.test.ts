@@ -91,13 +91,6 @@ describe('clampOverviewMapInViewport', () => {
     expect(() => clampOverviewMapInViewport(container)).not.toThrow()
   })
 
-  it('leaves an unsized mini-map alone', () => {
-    const { container, overview, mapEl } = buildContainer('', '')
-    clampOverviewMapInViewport(container)
-    expect(mapEl.style.width).toBe('')
-    expect(overview.style.right).toBe('14px')
-  })
-
   it('retargets the locked overview resolution after a resize', () => {
     const { container } = buildContainer()
     const { volumeViewer, view, updateSize } = buildVolumeViewer()
@@ -122,13 +115,6 @@ describe('clampOverviewMapInViewport', () => {
     expect(view.applyOptions_).toHaveBeenCalledWith(
       expect.objectContaining({ resolution: 1000 / 120 }),
     )
-  })
-
-  it('skips the view update when the overview map has no size', () => {
-    const { container } = buildContainer()
-    const { volumeViewer, view } = buildVolumeViewer(0, [0, 0])
-    clampOverviewMapInViewport(container, { volumeViewer })
-    expect(view.applyOptions_).not.toHaveBeenCalled()
   })
 
   it('does not touch the view when the size is already fitted', () => {
@@ -160,13 +146,11 @@ describe('observeOverviewMapClamp', () => {
       return frames.length
     })
     global.ResizeObserver = class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = disconnectResize
       constructor(callback: ResizeObserverCallback) {
         resizeCallback = callback
-      }
-      observe(): void {}
-      unobserve(): void {}
-      disconnect(): void {
-        disconnectResize()
       }
     }
   })

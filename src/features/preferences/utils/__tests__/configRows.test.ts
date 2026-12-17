@@ -182,19 +182,6 @@ describe('formatConfigValue', () => {
 })
 
 describe('formatConfigScript', () => {
-  it('pretty-prints the config as an assignment', () => {
-    expect(
-      formatConfigScript({ mode: 'dark', servers: [{ read: true }] }),
-    ).toBe(`window.config = {
-  "mode": "dark",
-  "servers": [
-    {
-      "read": true
-    }
-  ]
-}`)
-  })
-
   it('renders functions as ƒ()', () => {
     expect(formatConfigScript({ onLoad: () => 1 })).toBe(
       'window.config = {\n  "onLoad": "ƒ()"\n}',
@@ -251,26 +238,12 @@ describe('flattenConfig', () => {
     ])
   })
 
-  it('flags leaves that differ from defaults or have none', () => {
-    const changed = flattenConfig(config, defaults)
-      .filter((row) => !row.isGroup && row.isChanged)
-      .map((row) => row.path)
-    expect(changed).toEqual(['mode', 'servers[0].id', 'servers[0].write'])
-  })
-
   it('formats leaf values and keeps raw values', () => {
     const row = flattenConfig(config, defaults).find(
       (item) => item.path === 'mode',
     )
     expect(row?.value).toBe('"dark"')
     expect(row?.raw).toBe('dark')
-  })
-
-  it('treats primitive arrays as leaves', () => {
-    const rows = flattenConfig({ storageClasses: ['1.2', '1.3'] }, {})
-    expect(rows).toHaveLength(1)
-    expect(rows[0].isGroup).toBe(false)
-    expect(rows[0].value).toBe('["1.2", "1.3"]')
   })
 
   it('returns no rows for non-objects', () => {

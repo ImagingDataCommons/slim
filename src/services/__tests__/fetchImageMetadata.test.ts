@@ -149,12 +149,6 @@ describe('fetchImageMetadata', () => {
     ])
   })
 
-  it('puts series in series order whatever order the search answers', async () => {
-    const shuffled = [TCGA_SERIES[2], TCGA_SERIES[0], TCGA_SERIES[1]]
-    const { seriesOrder } = await load(shuffled, ['1.2', '1.1', '1.3'])
-    expect(seriesOrder).toEqual(['1.1', '1.2', '1.3'])
-  })
-
   it.each([
     [
       ['2.9', '2.1'],

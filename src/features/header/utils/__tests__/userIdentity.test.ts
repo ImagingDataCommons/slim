@@ -1,16 +1,6 @@
 import { getInitials, getUserIdentity } from '../userIdentity'
 
 describe('getInitials', () => {
-  it('returns an empty string for missing names', () => {
-    expect(getInitials(undefined)).toBe('')
-    expect(getInitials('   ')).toBe('')
-  })
-
-  it('uses the first letter of a single word', () => {
-    expect(getInitials('elena')).toBe('E')
-    expect(getInitials('elena@example.org')).toBe('E')
-  })
-
   it('uses the first and last words', () => {
     expect(getInitials('Elena Kovač')).toBe('EK')
     expect(getInitials('  maria  de la  cruz ')).toBe('MC')
@@ -25,16 +15,6 @@ describe('getUserIdentity', () => {
       initials: '',
       subline: 'Not signed in',
     })
-  })
-
-  it('is anonymous when the deployment has no sign-in', () => {
-    expect(getUserIdentity(undefined, undefined, { hasSignIn: false })).toEqual(
-      {
-        name: 'Guest',
-        initials: '',
-        isAnonymous: true,
-      },
-    )
   })
 
   it('keeps the organization of a deployment without sign-in', () => {

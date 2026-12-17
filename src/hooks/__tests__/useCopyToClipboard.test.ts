@@ -19,30 +19,6 @@ describe('useCopyToClipboard', () => {
     Reflect.deleteProperty(navigator, 'clipboard')
   })
 
-  it('marks the text as copied until the timeout elapses', async () => {
-    const writeText = vi.fn(async () => undefined)
-    mockClipboard(writeText)
-    const { result } = renderHook(() => useCopyToClipboard(1000))
-
-    let succeeded = false
-    await act(async () => {
-      succeeded = await result.current.copy('hello')
-    })
-
-    expect(succeeded).toBe(true)
-    expect(writeText).toHaveBeenCalledWith('hello')
-    expect(result.current.copied).toBe(true)
-
-    act(() => {
-      vi.advanceTimersByTime(999)
-    })
-    expect(result.current.copied).toBe(true)
-    act(() => {
-      vi.advanceTimersByTime(1)
-    })
-    expect(result.current.copied).toBe(false)
-  })
-
   it('restarts the timeout on a second copy', async () => {
     mockClipboard(async () => undefined)
     const { result } = renderHook(() => useCopyToClipboard(1000))

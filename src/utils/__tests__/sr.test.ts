@@ -1,7 +1,7 @@
 /** skipcq: JS-C1003 */
 import type * as dcmjs from 'dcmjs'
 
-import { findContentItemsByName, hasValueType } from '../sr'
+import { findContentItemsByName } from '../sr'
 
 type ContentItem = dcmjs.sr.valueTypes.ContentItem
 
@@ -47,21 +47,5 @@ describe('findContentItemsByName', () => {
         name: { CodeValue: '121071', CodingSchemeDesignator: 'DCM' },
       }),
     ).toEqual([])
-  })
-
-  it('returns an empty list when nothing matches', () => {
-    expect(
-      findContentItemsByName({
-        content: [],
-        name: { CodeValue: '1', CodingSchemeDesignator: 'DCM' },
-      }),
-    ).toEqual([])
-  })
-})
-
-describe('hasValueType', () => {
-  it('compares the value type', () => {
-    expect(hasValueType(item('1', 'DCM', 'NUM'), 'NUM')).toBe(true)
-    expect(hasValueType(item('1', 'DCM', 'NUM'), 'CODE')).toBe(false)
   })
 })

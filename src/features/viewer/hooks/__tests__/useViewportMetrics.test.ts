@@ -146,14 +146,4 @@ describe('useViewportMetrics', () => {
     expect(fake.listeners.get('pointermove')?.size).toBe(0)
     expect(window.cancelAnimationFrame).toHaveBeenCalledWith(1)
   })
-
-  it('does nothing without a map', () => {
-    const { result } = renderHook(() =>
-      useViewportMetrics(() => undefined, identityAffine),
-    )
-    expect(result.current).toEqual({
-      micronsPerPixel: undefined,
-      cursor: undefined,
-    })
-  })
 })

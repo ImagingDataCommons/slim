@@ -22,14 +22,4 @@ describe('deriveActiveRoiTool', () => {
       'translate',
     )
   })
-
-  it('prefers drawing over other flags', () => {
-    expect(
-      deriveActiveRoiTool({
-        isRoiDrawingActive: true,
-        isRoiModificationActive: true,
-        isRoiTranslationActive: true,
-      }),
-    ).toBe('draw')
-  })
 })

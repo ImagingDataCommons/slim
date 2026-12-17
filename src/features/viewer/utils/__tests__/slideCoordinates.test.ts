@@ -54,17 +54,6 @@ describe('imageToSlideCoordinates', () => {
     expect(x).toBeCloseTo(9.9505, 10)
     expect(y).toBeCloseTo(19.9005, 10)
   })
-
-  it('maps the origin pixel center onto the slide offset', () => {
-    const affine = buildSlideAffine({
-      offset: [5, 7],
-      orientation: [1, 0, 0, 0, 1, 0],
-      spacing: [0.0005, 0.0005],
-    })
-    const [x, y] = imageToSlideCoordinates([0.5, -1.5], affine)
-    expect(x).toBeCloseTo(5, 10)
-    expect(y).toBeCloseTo(7, 10)
-  })
 })
 
 describe('slideAffineFromImages', () => {

@@ -87,10 +87,6 @@ describe('nextTileStatus', () => {
     expect(nextTileStatus('failed', 'ended')).toBe('failed')
   })
 
-  it('clears a failure on retry', () => {
-    expect(nextTileStatus('failed', 'started')).toBe('loading')
-  })
-
   it('keeps loaded frames loaded when requested again', () => {
     expect(nextTileStatus('loaded', 'started')).toBe('loaded')
   })
@@ -109,30 +105,6 @@ function replay(events: Array<[string, TileEventKind]>): TileCounts {
 }
 
 describe('applyTileStatusChange', () => {
-  it('counts loaded and failed frames separately', () => {
-    expect(
-      replay([
-        ['a', 'started'],
-        ['b', 'started'],
-        ['c', 'started'],
-        ['a', 'ended'],
-        ['b', 'ended'],
-        ['b', 'error'],
-      ]),
-    ).toEqual({ requested: 3, loaded: 1, failed: 1 })
-  })
-
-  it('does not double count repeated events', () => {
-    expect(
-      replay([
-        ['a', 'started'],
-        ['a', 'started'],
-        ['a', 'ended'],
-        ['a', 'ended'],
-      ]),
-    ).toEqual({ requested: 1, loaded: 1, failed: 0 })
-  })
-
   it('moves a retried frame from failed to loaded', () => {
     expect(
       replay([

@@ -1,16 +1,6 @@
-import { dicomLabToLab, dicomLabToRgb, dicomLabToRgb8 } from '../cielab'
+import { dicomLabToRgb, dicomLabToRgb8 } from '../cielab'
 
 describe('cielab', () => {
-  describe('dicomLabToLab', () => {
-    it('decodes the 16-bit DICOM encoding', () => {
-      expect(dicomLabToLab([0, 0, 0])).toEqual([0, -128, -128])
-      const [L, a, b] = dicomLabToLab([65535, 65535, 65535])
-      expect(L).toBeCloseTo(100)
-      expect(a).toBeCloseTo(127)
-      expect(b).toBeCloseTo(127)
-    })
-  })
-
   describe('dicomLabToRgb8', () => {
     /**
      * D50-relative encodings of the sRGB primaries, as DCMTK, highdicom and

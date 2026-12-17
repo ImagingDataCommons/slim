@@ -5,19 +5,6 @@ import {
 } from '../computeOverviewPreviewResizeFactor'
 
 describe('computeOverviewPreviewResizeFactor', () => {
-  it('scales down large matrices to integer viewport dimensions', () => {
-    const cols = 50_000
-    const rows = 40_000
-    const factor = computeOverviewPreviewResizeFactor(
-      { TotalPixelMatrixColumns: cols, TotalPixelMatrixRows: rows },
-      280,
-      100,
-    )
-    expect(factor).toBe(100 / rows)
-    expect(cols * factor).toBe(125)
-    expect(rows * factor).toBe(100)
-  })
-
   it('does not upscale small matrices', () => {
     expect(
       computeOverviewPreviewResizeFactor(

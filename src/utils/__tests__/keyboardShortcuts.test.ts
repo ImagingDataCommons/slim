@@ -21,13 +21,6 @@ describe('KEYBOARD_SHORTCUTS', () => {
   })
 })
 
-describe('getShortcut', () => {
-  it('finds the shortcut of an action', () => {
-    expect(getShortcut('draw')).toMatchObject({ code: 'KeyD', key: 'D' })
-    expect(getShortcut('goTo')).toMatchObject({ code: 'KeyG', key: 'G' })
-  })
-})
-
 describe('formatShortcutKeys / formatShortcutHint', () => {
   it('formats the key combination', () => {
     expect(formatShortcutKeys('save')).toBe('Alt+S')

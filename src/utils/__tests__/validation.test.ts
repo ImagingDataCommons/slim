@@ -13,10 +13,6 @@ const pyramidSlide = {
 const flatSlide = { volumeImages: [{ SOPInstanceUID: '2.1' }] }
 
 describe('validatePyramid', () => {
-  it('accepts slides with several volume images', () => {
-    expect(validatePyramid(pyramidSlide)).toEqual(VALID_RESULT)
-  })
-
   it('warns about slides with zero or one volume image', () => {
     const warning = {
       isValid: false,

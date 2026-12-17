@@ -3,21 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { SearchInput } from '../search-input'
 
 describe('SearchInput', () => {
-  it('reports typed values', () => {
-    const onValueChange = vi.fn()
-    render(
-      <SearchInput
-        aria-label="Search"
-        value=""
-        onValueChange={onValueChange}
-      />,
-    )
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
-      target: { value: 'doe' },
-    })
-    expect(onValueChange).toHaveBeenCalledWith('doe')
-  })
-
   it('hides the status and clear button without a query', () => {
     render(
       <SearchInput

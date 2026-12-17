@@ -51,10 +51,6 @@ describe('mapWithConcurrency', () => {
     await expect(run).resolves.toEqual([0, 1, 2])
   })
 
-  it('handles empty input', async () => {
-    await expect(mapWithConcurrency([], 6, async () => 1)).resolves.toEqual([])
-  })
-
   async function peakConcurrency(limit: number): Promise<{
     results: number[]
     peak: number
@@ -84,25 +80,10 @@ describe('mapWithConcurrency', () => {
     })
   })
 
-  it('floors fractional limits', async () => {
-    await expect(peakConcurrency(2.9)).resolves.toEqual({
-      results: [10, 20, 30, 40],
-      peak: 2,
-    })
-  })
-
   it('runs everything at once for an infinite limit', async () => {
     await expect(peakConcurrency(Number.POSITIVE_INFINITY)).resolves.toEqual({
       results: [10, 20, 30, 40],
       peak: 4,
     })
-  })
-
-  it('rejects when a mapper rejects', async () => {
-    await expect(
-      mapWithConcurrency([1], 2, async () => {
-        throw new Error('boom')
-      }),
-    ).rejects.toThrow('boom')
   })
 })

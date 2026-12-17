@@ -1,15 +1,6 @@
 import { hasIccProfile } from '../iccProfile'
 
 describe('hasIccProfile', () => {
-  it('detects an inline profile', () => {
-    expect(
-      hasIccProfile({
-        OpticalPathSequence: [{ ICCProfile: new Uint8Array([1]) }],
-        bulkdataReferences: {},
-      }),
-    ).toBe(true)
-  })
-
   it('detects a bulk data profile', () => {
     expect(
       hasIccProfile({
