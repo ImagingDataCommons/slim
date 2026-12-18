@@ -9,17 +9,6 @@ export type OverviewPreviewMatrixSize = {
   TotalPixelMatrixRows: number
 }
 
-function gcd(a: number, b: number): number {
-  let x = Math.abs(Math.trunc(a))
-  let y = Math.abs(Math.trunc(b))
-  while (y !== 0) {
-    const t = y
-    y = x % y
-    x = t
-  }
-  return x === 0 ? 1 : x
-}
-
 /**
  * Scale factor for {@link OverviewImageViewer}'s `resizeFactor` so the DICOMweb
  * rendered preview extent matches the slide-list tile and the server returns a
@@ -29,10 +18,8 @@ function gcd(a: number, b: number): number {
  * TotalPixelMatrix extent while the rendered image is much smaller — the preview
  * shows a tiny image in a huge canvas or fails to fit (#399).
  *
- * Google Healthcare DICOMweb rejects non-integer `viewport` values (HTTP 400).
- * DMV builds `viewport` as `cols*factor,rows*factor`, so the factor must yield
- * integer pixel sizes on both axes. When no such downscale fits the tile, return
- * `1` (omit viewport; OL fits the full rendered instance).
+ * DMV may draw the overview rotated by 90 degrees, so the factor is large
+ * enough for either orientation. DMV rounds the scaled size to whole pixels.
  */
 export function computeOverviewPreviewResizeFactor(
   metadata: OverviewPreviewMatrixSize,
@@ -60,23 +47,11 @@ export function computeOverviewPreviewResizeFactor(
     return 1
   }
 
-  const fitScale = Math.min(width / cols, height / rows, 1)
-  if (!Number.isFinite(fitScale) || fitScale <= 0) {
-    return 1
-  }
-  if (fitScale >= 1) {
-    return 1
-  }
-
-  /**
-   * `cols * h / rows` is an integer iff `h` is a multiple of `rows / gcd(cols, rows)`.
-   * Pick the largest such `h` that still fits the container.
-   */
-  const maxTargetH = Math.max(1, Math.floor(rows * fitScale))
-  const step = rows / gcd(cols, rows)
-  const targetH = Math.floor(maxTargetH / step) * step
-  if (targetH < 1) {
-    return 1
-  }
-  return targetH / rows
+  return Math.min(
+    1,
+    Math.max(
+      Math.min(width / cols, height / rows),
+      Math.min(width / rows, height / cols),
+    ),
+  )
 }

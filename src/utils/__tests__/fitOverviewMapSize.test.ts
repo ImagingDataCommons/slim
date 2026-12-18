@@ -1,10 +1,10 @@
 import {
+  constrainBoundsToCard,
   fitOverviewMapSize,
   MAX_OVERVIEW_BOX_PX,
   MAX_OVERVIEW_FRACTION,
   overviewMapSizeBounds,
   PREFERRED_OVERVIEW_BOX_PX,
-  PREFERRED_OVERVIEW_FRACTION,
 } from '../fitOverviewMapSize'
 
 describe('fitOverviewMapSize', () => {
@@ -63,31 +63,28 @@ describe('fitOverviewMapSize', () => {
     expect(wide.width).toBeCloseTo(tall.height)
     expect(wide.height).toBeCloseTo(tall.width)
   })
+})
 
-  it('exposes preferred bounds at the OpenLayers default 150px box', () => {
-    const bounds = overviewMapSizeBounds(1000, 800)
-    expect(bounds.preferredMaxWidth).toBeCloseTo(PREFERRED_OVERVIEW_BOX_PX)
-    expect(bounds.preferredMaxHeight).toBeCloseTo(PREFERRED_OVERVIEW_BOX_PX)
-    expect(bounds.maxMapWidth).toBeCloseTo(MAX_OVERVIEW_BOX_PX)
-    expect(bounds.maxMapHeight).toBeCloseTo(
-      Math.min(800 * MAX_OVERVIEW_FRACTION, MAX_OVERVIEW_BOX_PX),
+describe('constrainBoundsToCard', () => {
+  const card = { width: 186, height: 120 }
+
+  it('caps the width and preferred height to the card box', () => {
+    const bounds = constrainBoundsToCard(
+      overviewMapSizeBounds(2000, 1200),
+      card,
     )
-    expect(bounds.preferredMaxWidth).toBeLessThanOrEqual(
-      1000 * PREFERRED_OVERVIEW_FRACTION + 0.01,
-    )
+    expect(bounds.maxMapWidth).toBe(186)
+    expect(bounds.preferredMaxWidth).toBe(186)
+    expect(bounds.preferredMaxHeight).toBe(120)
+    expect(bounds.maxMapHeight).toBe(MAX_OVERVIEW_BOX_PX)
   })
 
-  it('stays near the OL default size on large viewports', () => {
-    const bounds = overviewMapSizeBounds(2400, 1600)
-    const square = fitOverviewMapSize(1000, 1000, bounds)
-    const tall = fitOverviewMapSize(80, 4000, bounds)
-    const wide = fitOverviewMapSize(4000, 80, bounds)
-    expect(Math.max(square.width, square.height)).toBeCloseTo(
-      PREFERRED_OVERVIEW_BOX_PX,
-    )
-    expect(tall.height).toBeLessThanOrEqual(MAX_OVERVIEW_BOX_PX + 0.01)
-    expect(wide.width).toBeLessThanOrEqual(MAX_OVERVIEW_BOX_PX + 0.01)
-    expect(tall.height).toBeLessThan(1600 * 0.25)
-    expect(wide.width).toBeLessThan(2400 * 0.25)
+  it('keeps tighter viewport bounds on small viewports', () => {
+    const base = overviewMapSizeBounds(300, 200)
+    const bounds = constrainBoundsToCard(base, card)
+    expect(bounds.maxMapWidth).toBe(base.maxMapWidth)
+    expect(bounds.preferredMaxHeight).toBe(base.preferredMaxHeight)
+    expect(bounds.preferredMaxHeight).toBeLessThan(base.maxMapHeight)
+    expect(bounds.minMapWidth).toBeLessThanOrEqual(bounds.maxMapWidth)
   })
 })
