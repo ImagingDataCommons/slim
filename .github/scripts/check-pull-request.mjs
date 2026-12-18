@@ -74,7 +74,7 @@ const RULES = [
   },
   {
     name: 'AI tool trailer',
-    regex: /^[ \t#>*-]*([A-Za-z][\w-]*-by|Made-with)[ \t]*:(.*)$/gim,
+    regex: /^[ \t#>*-]*([a-z][\w-]*-by|made-with)[ \t]*:(.*)$/gim,
     ignore: (match) =>
       DISCLOSURE_TRAILER.test(match[1]) ||
       (!/^made-with$/i.test(match[1]) && !AI_IDENTITY.test(match[2])),
@@ -121,7 +121,7 @@ export function findAttribution(text) {
   /** Report each line once, with the first rule it breaks */
   const lines = new Set()
   return findings
-    .sort((a, b) => a.line - b.line)
+    .toSorted((a, b) => a.line - b.line)
     .filter(({ line }) => !lines.has(line) && lines.add(line))
 }
 
@@ -129,8 +129,16 @@ export function findAttribution(text) {
 const TITLE =
   /^(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^()\n]+\))?!?: \S/
 
-/** Title GitHub gives to the pull request of its "Revert" button */
-const REVERT_TITLE = /^Revert "/
+/**
+ * Whether a title is the one GitHub gives to the pull request of its
+ * "Revert" button.
+ *
+ * @param {string} [title] - Title of the pull request
+ * @returns {boolean} Whether the pull request is a revert
+ */
+function isRevert(title) {
+  return (title ?? '').startsWith('Revert "')
+}
 
 /**
  * Remove HTML comments, which hold the instructions of the template.
@@ -150,11 +158,23 @@ function stripHtmlComments(text) {
  */
 function normalize(text) {
   return text
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]\n]{0,500})\]\([^)\s]{0,2000}\)/g, '$1')
     .replace(/[`*_]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase()
+}
+
+/**
+ * Remove the optional closing "#" characters of a Markdown heading.
+ *
+ * @param {string} text - Text of the heading
+ * @returns {string} Text without closing "#" characters
+ */
+function stripClosingHashes(text) {
+  let end = text.trimEnd().length
+  while (end > 0 && text[end - 1] === '#') end--
+  return text.slice(0, end).trimEnd()
 }
 
 /**
@@ -167,9 +187,13 @@ function sections(markdown) {
   const result = []
   let current
   for (const line of markdown.replaceAll('\r\n', '\n').split('\n')) {
-    const heading = /^(#{2,4})\s+(.+?)\s*#*\s*$/.exec(line)
+    const heading = /^(#{2,4})[ \t]+(\S.*)$/.exec(line)
     if (heading) {
-      current = { heading: heading[2], level: heading[1].length, content: '' }
+      current = {
+        heading: stripClosingHashes(heading[2]),
+        level: heading[1].length,
+        content: '',
+      }
       result.push(current)
     } else if (current) {
       current.content += `${line}\n`
@@ -201,11 +225,16 @@ function sectionContent(list, index) {
  * @returns {{text: string, checked: boolean}[]} Items
  */
 function checklist(markdown) {
-  return [
-    ...markdown.matchAll(
-      /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[([ xX])\][ \t]+(.+)$/gm,
-    ),
-  ].map((match) => ({ text: match[2].trim(), checked: match[1] !== ' ' }))
+  const items = []
+  for (const line of markdown.split('\n')) {
+    const match = /^[ \t]{0,8}(?:[-*+]|\d{1,9}[.)]) \[([ xX])\] +(\S.*)$/.exec(
+      line.trimEnd(),
+    )
+    if (match) {
+      items.push({ text: match[2], checked: match[1] !== ' ' })
+    }
+  }
+  return items
 }
 
 /**
@@ -224,52 +253,73 @@ function checklist(markdown) {
  */
 export function findDescriptionProblems({ title, body, template }) {
   const problems = []
-  if (!TITLE.test(title ?? '') && !REVERT_TITLE.test(title ?? '')) {
+  if (!TITLE.test(title ?? '') && !isRevert(title)) {
     problems.push(
       `The title "${title}" is not in semantic-release style, e.g. "fix(scope): describe the fix".`,
     )
   }
-  const templateText = stripHtmlComments(template)
   const bodyText = stripHtmlComments(body ?? '')
-  const bodySections = sections(bodyText)
-  const bodyItems = checklist(bodyText).map((item) => ({
-    ...item,
-    text: normalize(item.text),
-  }))
-  const templateSections = sections(templateText)
+  const description = {
+    sections: sections(bodyText),
+    items: checklist(bodyText).map((item) => ({
+      ...item,
+      text: normalize(item.text),
+    })),
+  }
+  const templateSections = sections(stripHtmlComments(template))
   for (const [index, section] of templateSections.entries()) {
-    if (section.level !== 3) continue
-    const optional = /\(optional\)/i.test(section.heading)
-    const found = bodySections.findIndex(
-      (s) => normalize(s.heading) === normalize(section.heading),
-    )
-    if (found === -1) {
-      if (!optional) {
-        problems.push(`The section "${section.heading}" is missing.`)
-      }
-      continue
-    }
-    const items = checklist(sectionContent(templateSections, index))
-    if (items.length > 0) {
-      for (const item of items) {
-        const text = normalize(item.text)
-        /** The last matching item wins, as when an item is repeated */
-        const match = bodyItems.findLast((bodyItem) =>
-          bodyItem.text.startsWith(text),
-        )
-        if (match === undefined) {
-          problems.push(
-            `The checklist item "${item.text}" is missing or reworded.`,
-          )
-        } else if (!match.checked) {
-          problems.push(`The checklist item "${item.text}" is not checked.`)
-        }
-      }
-    } else if (!optional && sectionContent(bodySections, found).trim() === '') {
-      problems.push(`The section "${section.heading}" is empty.`)
+    if (section.level === 3) {
+      problems.push(
+        ...sectionProblems(
+          section,
+          checklist(sectionContent(templateSections, index)),
+          description,
+        ),
+      )
     }
   }
   return problems
+}
+
+/**
+ * Find what is wrong with one section of the template in a description.
+ *
+ * @param {{heading: string}} section - Section of the template
+ * @param {{text: string}[]} items - Checklist items of the section
+ * @param {Object} body - Description
+ * @param {{heading: string, level: number, content: string}[]} body.sections
+ *   Sections of the description
+ * @param {{text: string, checked: boolean}[]} body.items - Checklist items of
+ *   the description, with normalized text
+ * @returns {string[]} Problems
+ */
+function sectionProblems(section, items, body) {
+  const optional = /\(optional\)/i.test(section.heading)
+  const found = body.sections.findIndex(
+    (s) => normalize(s.heading) === normalize(section.heading),
+  )
+  if (found === -1) {
+    return optional ? [] : [`The section "${section.heading}" is missing.`]
+  }
+  if (items.length === 0) {
+    const empty = sectionContent(body.sections, found).trim() === ''
+    return !optional && empty
+      ? [`The section "${section.heading}" is empty.`]
+      : []
+  }
+  return items.flatMap((item) => {
+    const text = normalize(item.text)
+    /** The last matching item wins, as when an item is repeated */
+    const match = body.items.findLast((bodyItem) =>
+      bodyItem.text.startsWith(text),
+    )
+    if (match === undefined) {
+      return [`The checklist item "${item.text}" is missing or reworded.`]
+    }
+    return match.checked
+      ? []
+      : [`The checklist item "${item.text}" is not checked.`]
+  })
 }
 
 /**
@@ -480,7 +530,7 @@ async function checkDescription() {
     )
     return
   }
-  if (REVERT_TITLE.test(pull.title ?? '')) {
+  if (isRevert(pull.title)) {
     console.log('Revert pull request: the description is not checked.')
     return
   }
@@ -517,8 +567,10 @@ if (
     )
     process.exit(2)
   }
-  run(args).catch((error) => {
+  try {
+    await run(args)
+  } catch (error) {
     console.error(error)
     process.exit(2)
-  })
+  }
 }
