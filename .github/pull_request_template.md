@@ -1,8 +1,31 @@
 <!--
 Thank you for contributing to Slim!
 
-Please complete the checklist before submitting.
-Mark items with [x].
+Fill in every section. The "PR description" check fails while the title is not
+in semantic-release style, a section is empty or a checklist item is unchecked.
+Open the pull request as a draft while it is not ready for review.
+-->
+
+### Context
+
+<!--
+Why is this change needed?
+- Link the issue (Fixes #123) and related dicom-microscopy-viewer pull requests
+-->
+
+### Changes
+
+<!--
+What changed, and what is the effect?
+- Before / after screenshots or recordings for visible changes
+-->
+
+### Testing
+
+<!--
+How did you verify the change, and how can reviewers?
+- Commands, configuration (REACT_APP_CONFIG=...), URLs, steps
+- Browser and OS for visible changes
 -->
 
 ### DMV pairing (optional)
@@ -22,63 +45,14 @@ Editing this field later retriggers the Firebase preview.
 
 dmv-branch:
 
-### Context
-
-<!--
-Why this change?
-- Link the issue: Fixes #123
-- Screenshots or logs if helpful
--->
-
-
-
-### Changes & Results
-
-<!--
-What changed, and what is the effect?
-- Before / after notes or screenshots when UI is involved
--->
-
-
-
-### Testing
-
-<!--
-How can reviewers verify this?
-- Commands, config (REACT_APP_CONFIG=...), URLs, clicks
--->
-
-
-
 ### Checklist
 
-#### PR
-
 <!--
-Semantic-release style titles (examples):
-- feat(Worklist): add client-side pagination
-- fix(SlideViewer): correct overview sizing
-- docs(README): clarify env setup
-- chore(deps): bump dicom-microscopy-viewer
-
-The PR title is used when commits are squashed.
+Check every item; when one does not apply, say why in the section above it.
 -->
 
-- [ ] PR title is descriptive and follows semantic-release style
-- [ ] Linked related issues / DMV PRs when applicable
-- [ ] No AI tool attribution in the commits or this description (see CONTRIBUTING)
-
-#### Code
-
-- [ ] Code follows project style (`pnpm run lint`, `pnpm run fmt`)
-- [ ] Non-obvious logic is documented (JSDoc where appropriate)
-
-#### Docs
-
-- [ ] README / CONFIGURATION / CONTRIBUTING updated when behavior changes
-
-#### Tested environment
-
-- [ ] OS:
-- [ ] Node version:
-- [ ] Browser:
+- [ ] The title is in semantic-release style (e.g. `fix(SlideViewer): correct overview sizing`), since it becomes the squash commit title
+- [ ] `pnpm run lint`, `pnpm run typecheck` and `pnpm test` pass
+- [ ] Tests cover the change, or Testing explains why not
+- [ ] Docs (README, CONFIGURATION, CONTRIBUTING, JSDoc) are updated, or nothing they describe changed
+- [ ] Commits and this description don't credit AI tools (see CONTRIBUTING)
