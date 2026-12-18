@@ -8,9 +8,12 @@ overrides:
   '@types/d3-dispatch': 3.0.6
   axios: 1.20.0
   adm-zip: 0.6.1
+  body-parser: 1.20.9
   brace-expansion@1: 1.1.21
   brace-expansion@2: 2.1.7
   compression: 1.8.2
+  cross-spawn: 7.1.2
+  http-proxy-middleware: 2.0.12
   js-yaml@3: 3.15.2
   js-yaml@4: 4.3.2
   launch-editor: 2.14.2
@@ -20,8 +23,10 @@ overrides:
   shell-quote: 1.11.0
   source-map-js: 1.2.2
   fast-uri: 3.1.8
-  follow-redirects: 1.16.1
+  follow-redirects: 1.16.3
   browserslist: 4.28.7
+  websocket-driver: 0.8.3
+  node-forge: 1.4.4
   nth-check: 2.0.1
   wrap-ansi: 7.0.0
   make-dir: 3.1.0
@@ -33,6 +38,8 @@ overrides:
   serialize-javascript: 7.0.5
   tar: 7.5.16
   underscore: 1.13.8
+  ws@7: 7.5.14
+  ws@8: 8.23.1
 
 patchedDependencies:
   dcmjs@0.52.0: 98e09c0286526501e5322eae7b8acb9878b1b4b104ff6b318e28ec5b5c2cb495
