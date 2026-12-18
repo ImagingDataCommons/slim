@@ -69,6 +69,14 @@ The types of parameters and return values are omitted in docstring comments, giv
 
 Use the repository pull request template. Include a clear summary, testing notes, and a semantic-release style title (for example `feat(Worklist): …`, `fix(SlideViewer): …`).
 
+### AI tools
+
+Using AI tools is fine, but commit messages, pull request titles and pull request descriptions must not credit them: no "Generated with" lines that name a tool, no co-author trailers for AI tools, and no links to AI tool sessions.
+
+- The `commit-msg` hook rejects such commits locally, and the "No AI attribution" check fails pull requests that contain them.
+- To fix a pull request, edit its title or description on GitHub, or reword the commits (`git rebase -i`) and push with `--force-with-lease`.
+- Claude Code reads `.claude/settings.json`, which turns its attribution off. Cursor reads `.cursor/rules/no-ai-attribution.mdc`.
+
 ### Pairing a Firebase preview with dicom-microscopy-viewer
 
 If your Slim change depends on an unreleased

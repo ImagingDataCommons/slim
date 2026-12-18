@@ -66,6 +66,7 @@ The PR title is used when commits are squashed.
 
 - [ ] PR title is descriptive and follows semantic-release style
 - [ ] Linked related issues / DMV PRs when applicable
+- [ ] No AI tool attribution in the commits or this description (see CONTRIBUTING)
 
 #### Code
 
