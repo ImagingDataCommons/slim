@@ -2,14 +2,14 @@
 /**
  * Checks of pull requests and commit messages.
  *
- * - "attribution": fails when a commit message, or the title or description
- *   of a pull request, credits an AI tool: "Generated with <tool>" lines,
- *   co-author trailers of AI tools and links to AI tool sessions. Plain
- *   mentions of a tool are allowed.
+ * - "attribution": fails when a commit, or the title or description of a pull
+ *   request, credits an AI tool: "Generated with <tool>" footers, co-author
+ *   trailers of AI tools, commits authored by AI agents and links to AI tool
+ *   sessions. Plain mentions of AI and "Assisted-by" trailers are allowed.
  * - "description": fails when a pull request is not ready for review: its
  *   title is not in semantic-release style, or its description lacks a
- *   section of .github/pull_request_template.md, leaves a required section
- *   empty or leaves a checklist item unchecked. Drafts and pull requests of
+ *   required section of .github/pull_request_template.md, leaves one empty or
+ *   leaves a checklist item unchecked. Drafts, reverts and pull requests of
  *   bots are not checked.
  *
  * Usage:
@@ -26,48 +26,73 @@ import { pathToFileURL } from 'node:url'
 const TOOL =
   String.raw`(?:Claude(?: Code| Opus| Sonnet| Haiku| Fable)?|ChatGPT|GPT-?\d[\w.]*|OpenAI|` +
   'Copilot|Gemini|Codex|Cursor|Devin|Aider|Windsurf|Codeium|Tabnine|Amazon Q|' +
-  String.raw`CodeWhisperer|Jules|an? AI\b|AI\b|an? LLM\b|LLM\b)`
+  String.raw`CodeWhisperer|Jules|Amp)\b`
 
-/** AI tool identities in commit trailers (names and e-mail addresses) */
-const TRAILER_IDENTITY = new RegExp(
+/**
+ * AI tool identities in commit trailers and commit authors (names and e-mail
+ * addresses). GitHub's own "Co-authored-by: Copilot" trailer, which it adds
+ * when a Copilot review suggestion is committed on GitHub, is not listed.
+ */
+const AI_IDENTITY = new RegExp(
   [
     String.raw`noreply@anthropic\.com`,
-    String.raw`@openai\.com`,
+    String.raw`\bclaude\[bot\]`,
+    String.raw`\bcodex@openai\.com`,
+    String.raw`\bnoreply@openai\.com`,
     String.raw`cursoragent@cursor\.com`,
-    String.raw`\bCopilot@users\.noreply\.github\.com`,
     'devin-ai-integration',
     'gemini-code-assist',
     'google-labs-jules',
     String.raw`noreply@aider\.chat`,
+    String.raw`@ampcode\.com`,
     String.raw`\bClaude (?:Code|Opus|Sonnet|Haiku|Fable)\b`,
     String.raw`\b(?:ChatGPT|OpenAI Codex|GPT-?\d[\w.]*|Cursor Agent|Devin AI|Gemini Code Assist)\b`,
+    /** A bare tool name without e-mail, e.g. "Co-Authored-By: Claude" */
+    String.raw`^\s*(?:Claude|ChatGPT|Codex|Cursor|Gemini|Devin|Aider|Amp)\s*$`,
   ].join('|'),
   'i',
 )
 
+/** Trailers for disclosing AI use, which are allowed */
+const DISCLOSURE_TRAILER = /^(?:ai-)?(?:assisted|generated)-by$/i
+
 const RULES = [
   {
-    name: '"Generated with" line',
+    /**
+     * Footers such as "🤖 Generated with [Claude Code](…)": the phrase starts
+     * the line, after emoji, Markdown or comment marks, so that sentences
+     * like "annotations created by AI algorithms" are not matched.
+     */
+    name: '"Generated with" footer',
     regex: new RegExp(
-      String.raw`\b(?:generated|created|written|authored|made|built|produced)\s+` +
+      String.raw`^[^\p{L}\p{N}\n]*(?:generated|created|written|authored|made|built|produced)\s+` +
         String.raw`(?:with|by|using|via)\s+(?:the\s+help\s+of\s+)?\[?(${TOOL})`,
-      'gi',
+      'gimu',
     ),
     /** "created with cursor" is about the mouse cursor, "Cursor" the tool */
     ignore: (match) => match[1] === 'cursor',
   },
   {
     name: 'AI tool trailer',
-    regex: /^[ \t]*([A-Za-z][\w-]*-by|Made-with)[ \t]*:.*$/gim,
+    regex: /^[ \t#>*-]*([A-Za-z][\w-]*-by|Made-with)[ \t]*:(.*)$/gim,
     ignore: (match) =>
-      !/^(?:assisted|generated|ai-assisted|ai-generated)-by$/i.test(match[1]) &&
-      !/^made-with$/i.test(match[1]) &&
-      !TRAILER_IDENTITY.test(match[0]),
+      DISCLOSURE_TRAILER.test(match[1]) ||
+      (!/^made-with$/i.test(match[1]) && !AI_IDENTITY.test(match[2])),
   },
   {
-    name: 'link to an AI tool',
+    name: 'AI tool session trailer',
+    regex: /^[ \t]*Amp-Thread(?:-ID)?[ \t]*:.*$/gim,
+    ignore: () => false,
+  },
+  {
+    name: 'AI tool checkpoint commit',
+    regex: /^\[Cursor\] Checkpoint\b.*$/gim,
+    ignore: () => false,
+  },
+  {
+    name: 'link to an AI tool session',
     regex:
-      /\b(?:claude\.(?:ai|com)\/(?:code|claude-code)|chatgpt\.com\/codex|cursor\.com\/(?:agents|background-agent)|app\.devin\.ai|jules\.google)\S*/gi,
+      /\b(?:claude\.(?:ai|com)\/(?:code|claude-code)|chatgpt\.com\/codex|cursor\.com\/(?:agents|background-agent)|app\.devin\.ai|jules\.google|ampcode\.com\/threads)\S*/gi,
     ignore: () => false,
   },
 ]
@@ -102,7 +127,10 @@ export function findAttribution(text) {
 
 /** Conventional commit types that semantic-release understands */
 const TITLE =
-  /^(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([\w ./-]+\))?!?: \S/
+  /^(?:feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\([^()\n]+\))?!?: \S/
+
+/** Title GitHub gives to the pull request of its "Revert" button */
+const REVERT_TITLE = /^Revert "/
 
 /**
  * Remove HTML comments, which hold the instructions of the template.
@@ -121,7 +149,12 @@ function stripHtmlComments(text) {
  * @returns {string} Normalized text
  */
 function normalize(text) {
-  return text.replaceAll('`', '').replace(/\s+/g, ' ').trim().toLowerCase()
+  return text
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[`*_]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
 }
 
 /**
@@ -168,17 +201,20 @@ function sectionContent(list, index) {
  * @returns {{text: string, checked: boolean}[]} Items
  */
 function checklist(markdown) {
-  return [...markdown.matchAll(/^\s*[-*] \[([ xX])\] (.+)$/gm)].map(
-    (match) => ({ text: match[2].trim(), checked: match[1] !== ' ' }),
-  )
+  return [
+    ...markdown.matchAll(
+      /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[([ xX])\][ \t]+(.+)$/gm,
+    ),
+  ].map((match) => ({ text: match[2].trim(), checked: match[1] !== ' ' }))
 }
 
 /**
  * Find what keeps a pull request from being ready for review.
  *
- * Sections are the level 3 headings of the template; a heading that
- * contains "(optional)" may be left empty. Every checklist item of the
- * template must be in the description and checked.
+ * Sections are the level 3 headings of the template; a section whose
+ * heading contains "(optional)" may be left empty or removed. Every checklist
+ * item of the template must be in the description and checked; a note may
+ * follow its text, e.g. "… (no docs to update)".
  *
  * @param {Object} options
  * @param {string} options.title - Title of the pull request
@@ -188,7 +224,7 @@ function checklist(markdown) {
  */
 export function findDescriptionProblems({ title, body, template }) {
   const problems = []
-  if (!TITLE.test(title ?? '')) {
+  if (!TITLE.test(title ?? '') && !REVERT_TITLE.test(title ?? '')) {
     problems.push(
       `The title "${title}" is not in semantic-release style, e.g. "fix(scope): describe the fix".`,
     )
@@ -196,33 +232,40 @@ export function findDescriptionProblems({ title, body, template }) {
   const templateText = stripHtmlComments(template)
   const bodyText = stripHtmlComments(body ?? '')
   const bodySections = sections(bodyText)
-  const checklistItems = new Map(
-    checklist(bodyText).map((item) => [normalize(item.text), item]),
-  )
+  const bodyItems = checklist(bodyText).map((item) => ({
+    ...item,
+    text: normalize(item.text),
+  }))
   const templateSections = sections(templateText)
   for (const [index, section] of templateSections.entries()) {
     if (section.level !== 3) continue
+    const optional = /\(optional\)/i.test(section.heading)
     const found = bodySections.findIndex(
       (s) => normalize(s.heading) === normalize(section.heading),
     )
     if (found === -1) {
-      problems.push(`The section "${section.heading}" is missing.`)
+      if (!optional) {
+        problems.push(`The section "${section.heading}" is missing.`)
+      }
       continue
     }
     const items = checklist(sectionContent(templateSections, index))
     if (items.length > 0) {
       for (const item of items) {
-        const match = checklistItems.get(normalize(item.text))
+        const text = normalize(item.text)
+        /** The last matching item wins, as when an item is repeated */
+        const match = bodyItems.findLast((bodyItem) =>
+          bodyItem.text.startsWith(text),
+        )
         if (match === undefined) {
-          problems.push(`The checklist item "${item.text}" is missing.`)
+          problems.push(
+            `The checklist item "${item.text}" is missing or reworded.`,
+          )
         } else if (!match.checked) {
           problems.push(`The checklist item "${item.text}" is not checked.`)
         }
       }
-    } else if (
-      !/\(optional\)/i.test(section.heading) &&
-      sectionContent(bodySections, found).trim() === ''
-    ) {
+    } else if (!optional && sectionContent(bodySections, found).trim() === '') {
       problems.push(`The section "${section.heading}" is empty.`)
     }
   }
@@ -230,21 +273,17 @@ export function findDescriptionProblems({ title, body, template }) {
 }
 
 /**
- * Text of a commit message file as git will store it: without comment lines
- * and without the diff that `git commit --verbose` appends.
+ * Text of a commit message file without the diff that `git commit --verbose`
+ * appends. Comment lines are kept: git keeps them with `git commit -m` and
+ * `-F`, and the hook cannot tell how the commit was made.
  *
  * @param {string} content - Content of the commit message file
  * @returns {string} Commit message
  */
-function stripCommitComments(content) {
-  const scissors = content.indexOf(
-    '# ------------------------ >8 ------------------------',
-  )
-  const message = scissors === -1 ? content : content.slice(0, scissors)
-  return message
-    .split('\n')
-    .filter((line) => !line.startsWith('#'))
-    .join('\n')
+function stripCommitDiff(content) {
+  const scissors =
+    /^\S ------------------------ >8 ------------------------$/m.exec(content)
+  return scissors === null ? content : content.slice(0, scissors.index)
 }
 
 /**
@@ -254,22 +293,31 @@ function stripCommitComments(content) {
  * @returns {Promise<Object>} Parsed JSON response
  */
 async function github(path) {
-  const response = await fetch(
-    `${process.env.GITHUB_API_URL ?? 'https://api.github.com'}${path}`,
-    {
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-        'x-github-api-version': '2022-11-28',
-      },
-    },
-  )
-  if (!response.ok) {
-    throw new Error(
-      `GitHub API ${path}: ${response.status} ${await response.text()}`,
-    )
+  const url = `${process.env.GITHUB_API_URL ?? 'https://api.github.com'}${path}`
+  /** Retry network errors and server errors, which are usually brief */
+  for (let attempt = 1; ; attempt++) {
+    let response
+    try {
+      response = await fetch(url, {
+        headers: {
+          accept: 'application/vnd.github+json',
+          authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+          'x-github-api-version': '2022-11-28',
+        },
+      })
+    } catch (error) {
+      if (attempt >= 3) throw error
+    }
+    if (response?.ok) {
+      return response.json()
+    }
+    if (response && (response.status < 500 || attempt >= 3)) {
+      throw new Error(
+        `GitHub API ${path}: ${response.status} ${await response.text()}`,
+      )
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000 * attempt))
   }
-  return response.json()
 }
 
 /**
@@ -286,22 +334,47 @@ async function currentPullRequest() {
 }
 
 /**
- * Messages of all commits of a pull request.
+ * Find commit authors and committers that are AI agents. When a pull request
+ * is squashed, GitHub credits them with "Co-authored-by" trailers.
+ *
+ * @param {{name?: string, email?: string}[]} people - Authors and committers
+ * @returns {string[]} The AI agents, as "Name <email>"
+ */
+export function findAiPeople(people) {
+  return [
+    ...new Set(
+      people
+        .filter(Boolean)
+        .map(({ name, email }) => `${name ?? ''} <${email ?? ''}>`)
+        .filter((person) => AI_IDENTITY.test(person)),
+    ),
+  ]
+}
+
+/**
+ * Messages and AI agent authors of the commits of a pull request. GitHub
+ * lists at most 250 commits.
  *
  * @param {Object} pull - Pull request
- * @returns {Promise<{where: string, text: string}[]>} Commit messages
+ * @returns {Promise<{texts: {where: string, text: string}[], people: string[]}>}
+ *   Commit messages, and problems with commit authors
  */
-async function commitMessages(pull) {
+async function commits(pull) {
   const texts = []
+  const people = []
   for (let page = 1; ; page++) {
-    const commits = await github(
+    const list = await github(
       `/repos/${process.env.GITHUB_REPOSITORY}/pulls/${pull.number}/commits?per_page=100&page=${page}`,
     )
-    for (const { sha, commit } of commits) {
-      texts.push({ where: `commit ${sha.slice(0, 7)}`, text: commit.message })
+    for (const { sha, commit } of list) {
+      const where = `commit ${sha.slice(0, 7)}`
+      texts.push({ where, text: commit.message })
+      for (const person of findAiPeople([commit.author, commit.committer])) {
+        people.push(`${where}: author or committer is an AI agent: ${person}`)
+      }
     }
-    if (commits.length < 100) {
-      return texts
+    if (list.length < 100) {
+      return { texts, people }
     }
   }
 }
@@ -333,8 +406,9 @@ function fail(title, problems, help) {
   process.exit(1)
 }
 
-const ATTRIBUTION_HELP = `Please remove the attribution to AI tools listed above. Using AI tools is fine, but
-commit messages and pull request descriptions should not credit them (see CONTRIBUTING.md).`
+const ATTRIBUTION_HELP = `Please remove the AI tool credits listed above. Using AI tools is fine, but commits
+and pull requests should not carry tool credits (see CONTRIBUTING.md). An "Assisted-by:"
+trailer is allowed.`
 
 /**
  * Check commit messages, or the title, description and commits of a pull
@@ -346,33 +420,41 @@ commit messages and pull request descriptions should not credit them (see CONTRI
 async function checkAttribution(args) {
   let texts
   let help
+  let people = []
   if (args[0] === '--file' && args[1]) {
     texts = [
       {
         where: 'commit message',
-        text: stripCommitComments(readFileSync(args[1], 'utf8')),
+        text: stripCommitDiff(readFileSync(args[1], 'utf8')),
       },
     ]
     help = `${ATTRIBUTION_HELP}
 The commit was not created. Remove those lines and commit again.`
   } else {
     const pull = await currentPullRequest()
+    const pullCommits = await commits(pull)
     texts = [
       { where: 'pull request title', text: pull.title ?? '' },
       { where: 'pull request description', text: pull.body ?? '' },
-      ...(await commitMessages(pull)),
+      ...pullCommits.texts,
     ]
+    people = pullCommits.people
     help = `${ATTRIBUTION_HELP}
 - Title or description: edit it on GitHub, and this check runs again.
 - Commit messages: reword them (e.g. "git rebase -i" with "reword", or
-  "git commit --amend" for the last commit), then push with "git push --force-with-lease".`
+  "git commit --amend" for the last commit), then push with "git push --force-with-lease".
+- Commits authored by an AI agent: take them over with "git commit --amend --reset-author"
+  (or "git rebase -i --exec 'git commit --amend --no-edit --reset-author'"), then push.`
   }
-  const problems = texts.flatMap(({ where, text }) =>
-    findAttribution(text).map(
-      ({ rule, line, text: lineText }) =>
-        `${where}, line ${line}: ${rule}: ${lineText}`,
+  const problems = [
+    ...texts.flatMap(({ where, text }) =>
+      findAttribution(text).map(
+        ({ rule, line, text: lineText }) =>
+          `${where}, line ${line}: ${rule}: ${lineText}`,
+      ),
     ),
-  )
+    ...people,
+  ]
   if (problems.length > 0) {
     fail('AI attribution', problems, help)
   }
@@ -398,6 +480,10 @@ async function checkDescription() {
     )
     return
   }
+  if (REVERT_TITLE.test(pull.title ?? '')) {
+    console.log('Revert pull request: the description is not checked.')
+    return
+  }
   const template = readFileSync('.github/pull_request_template.md', 'utf8')
   const problems = findDescriptionProblems({
     title: pull.title,
@@ -409,8 +495,9 @@ async function checkDescription() {
       'Pull request not ready for review',
       problems,
       `Please fill in the description from .github/pull_request_template.md: every section
-except the optional ones, and every checklist item checked. Edit it on GitHub, and this
-check runs again. Mark the pull request as a draft while it is not ready.`,
+except the optional ones, and every checklist item checked (a note may follow an item).
+Edit it on GitHub, and this check runs again. Mark the pull request as a draft while it is
+not ready.`,
     )
   }
   console.log('The title and description are ready for review.')
