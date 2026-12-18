@@ -90,7 +90,12 @@ The types of parameters and return values are omitted in docstring comments, giv
 
 ## Pull requests
 
-Use the repository pull request template. Include a clear summary, testing notes, and a semantic-release style title (for example `feat(Worklist): …`, `fix(SlideViewer): …`).
+Fill in the pull request template (`.github/pull_request_template.md`): Context, Changes, Testing and every checklist item. Use a semantic-release style title (for example `feat(Worklist): …`, `fix(SlideViewer): …`), since it becomes the squash commit title. Open the pull request as a draft until it is ready for review.
+
+Two checks run on every pull request:
+
+- **PR description** fails while the title is not in semantic-release style, a section is empty or a checklist item is unchecked. It skips drafts and pull requests of bots, and runs again when the description is edited.
+- **No AI attribution** fails on attribution to AI tools (see below).
 
 ### AI tools
 
@@ -98,7 +103,7 @@ Using AI tools is fine, but commit messages, pull request titles and pull reques
 
 - The `commit-msg` hook rejects such commits locally, and the "No AI attribution" check fails pull requests that contain them.
 - To fix a pull request, edit its title or description on GitHub, or reword the commits (`git rebase -i`) and push with `--force-with-lease`.
-- Claude Code reads `.claude/settings.json`, which turns its attribution off. Cursor reads `.cursor/rules/no-ai-attribution.mdc`.
+- Claude Code reads `.claude/settings.json`, which turns its attribution off. Cursor reads `.cursor/rules/pull-requests.mdc`.
 
 ### Pairing a Firebase preview with dicom-microscopy-viewer
 
