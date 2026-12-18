@@ -1,0 +1,18 @@
+---
+description: Fill in the pull request template and do not credit AI tools in commits or pull requests
+alwaysApply: true
+---
+
+# Commits and pull requests
+
+When opening a pull request, fill in `.github/pull_request_template.md`: every section except the optional ones, every checklist item checked (add a note after an item that does not apply), and a semantic-release style title. Open it as a draft until it is ready for review.
+
+In Slim, keep the `dmv-branch:` line of the template; leave it empty unless the preview should use a specific dicom-microscopy-viewer branch.
+
+Do not credit AI tools in commit messages, pull request titles or pull request descriptions. Do not add:
+
+- "Generated with …", "Made with …" or similar footers that name an AI tool
+- `Co-authored-by` or other trailers that name an AI tool (e.g. `noreply@anthropic.com`, `cursoragent@cursor.com`)
+- Links to AI tool sessions
+
+The "PR description" and "No AI attribution" pull request checks and the `commit-msg` hook enforce this.
