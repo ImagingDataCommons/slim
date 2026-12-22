@@ -16,6 +16,8 @@ export type SignInOutcome = 'completed' | 'redirected'
 export interface User {
   name: string | undefined
   email: string | undefined
+  /** Profile photo URL from the identity provider, https only */
+  picture?: string
 }
 
 export interface AuthManager {
