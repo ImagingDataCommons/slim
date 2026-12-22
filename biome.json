@@ -10,6 +10,7 @@
       "src/**/*.{ts,tsx,js,jsx}",
       ".github/scripts/**/*.mjs",
       "!src/__mocks__",
+      "website/**/*.{ts,tsx,mjs}",
       "e2e/**/*.ts",
       "!e2e/.cache",
       "playwright.config.ts",

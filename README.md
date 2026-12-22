@@ -45,7 +45,10 @@ The application is based on the [dicom-microscopy-viewer](https://github.com/Ima
 
 _Slim_ is used as the slide microscopy viewer by the [National Cancer Institute's Imaging Data Commons (IDC)](https://imaging.datacommons.cancer.gov).
 
-<img src="docs/screenshots/IDC_CPTAC_C3L-00965-26.png" alt="IDC CPTAC C3L-00965-26" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/slim-viewer-dark.webp">
+  <img src="docs/screenshots/slim-viewer-light.webp" alt="Slim showing an H&E whole slide image from the IDC CPTAC-LSCC collection" width="100%">
+</picture>
 
 Explore public IDC cancer imaging data collections in the [IDC web portal](https://portal.imaging.datacommons.cancer.gov/). Highlights of data types available in IDC that Slim can handle are shown below.
 
@@ -123,11 +126,11 @@ Clicking on a segment label in the right-hand panel zooms the viewport to that s
 
 | | DICOM IOD |
 | :-: | :-------- |
-| <img src="docs/screenshots/IDC_CPTAC_C3N-01016-22_segmentation.png" alt="IDC CPTAC Segmentation" width="350"> | Segmentation |
-| <img src="docs/screenshots/IDC_CPTAC_C3N-01016-22_parametric_map.png" alt="IDC CPTAC Parametric Map" width="350"> | Parametric Map |
-| <img src="docs/screenshots/IDC_CPTAC_C3N-01016-22_annotation.png" alt="IDC CPTAC Comprehensive 3D SR" width="350"> | Comprehensive 3D SR |
-| <img src="docs/screenshots/IDC_TCGA_TCGA-05-4244-01Z-00-DX1_segmentation.png" alt="IDC TCGA Segmentation" width="350"> | Segmentation |
-| <img src="docs/screenshots/IDC_TCGA_TCGA-05-4244-01Z-00-DX1_bulk_annotations.png" alt="IDC TCGA Microscopy Bulk Simple Annotations" width="350"> | Microscopy Bulk Simple Annotations |
+| <img src="docs/screenshots/example-seg-binary.webp" alt="AI nuclei segmentation (binary DICOM SEG), IDC TCGA-CESC" width="350"> | Segmentation (binary) |
+| <img src="docs/screenshots/example-seg-fractional.webp" alt="Tumor-infiltrating lymphocyte map (fractional DICOM SEG), IDC TCGA-CESC" width="350"> | Segmentation (fractional) |
+| <img src="docs/screenshots/example-pmap.webp" alt="Glioma aggressiveness score map (DICOM Parametric Map), IDC TCGA-GBM" width="350"> | Parametric Map |
+| <img src="docs/screenshots/example-sr.webp" alt="Expert region annotations (DICOM Comprehensive 3D SR), IDC RMS-Mutation-Prediction" width="350"> | Comprehensive 3D SR |
+| <img src="docs/screenshots/example-ann.webp" alt="AI nuclei outlines (DICOM Microscopy Bulk Simple Annotations), IDC TCGA-READ" width="350"> | Microscopy Bulk Simple Annotations |
 
 > **Note:** Selecting a derived object in the URL automatically loads the referenced slide and toggles visibility of the selected derived object.
 
@@ -356,7 +359,7 @@ To learn how to deploy Slim as a Google Firebase web app, see [this tutorial](ht
 The repository provides a [Docker Compose](https://docs.docker.com/compose/compose-file/) file to deploy a static web server and a [dcm4chee-arc-light](https://github.com/dcm4che/dcm4chee-arc-light) DICOMweb server on localhost for local app development and testing:
 
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
 
 The local deployment serves the app via an NGINX web server at `http://localhost:8008` and exposes the DICOMweb services at `http://localhost:8008/dcm4chee-arc/aets/DCM4CHEE/rs`. Once the services are up, DICOM objects can be stored in the archive using the [Store transaction of the DICOMweb Studies Service](http://dicom.nema.org/medical/dicom/current/output/chtml/part18/sect_10.5.html).
