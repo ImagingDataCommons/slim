@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Reject commit messages that credit AI tools (see CONTRIBUTING.md)
+node .github/scripts/check-pull-request.mjs attribution --file "$1"
