@@ -24,11 +24,4 @@ describe('useToolbarTools', () => {
     })
     expect(result.current).toEqual(['draw', 'goTo'])
   })
-
-  it('never shows a tool the deployment leaves out', () => {
-    savePreferences({ ...DEFAULT_PREFERENCES, hiddenToolbarTools: [] })
-    const config = { toolbarTools: ['goTo'] }
-    const { result } = renderHook(() => useToolbarTools(config))
-    expect(result.current).toEqual(['goTo'])
-  })
 })

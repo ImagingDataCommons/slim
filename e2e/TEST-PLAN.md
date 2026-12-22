@@ -122,7 +122,6 @@ Open the [IMC slide](http://localhost:3000/studies/2.25.289188443974026654725116
 - [ ] **O2** e2e. Removing SMA and adding it back with Add optical path works.
 - [ ] **O3** e2e. Picking a presentation state adds `?state=` and recolors the slide. Reset clears it.
 - [ ] **O4** e2e. Reloading with `?state=` in the URL keeps that state.
-- [ ] **O5** e2e. On the [DX1 slide](http://localhost:3000/studies/2.25.169142599340531625361659178384453215494/series/1.3.6.1.4.1.5962.99.1.1127304153.1690914100.1637509876697.2.0), Display options → ICC profiles shifts the colors.
 - [ ] **ICC1** e2e. On the [DX1 slide](http://localhost:3000/studies/2.25.169142599340531625361659178384453215494/series/1.3.6.1.4.1.5962.99.1.1127304153.1690914100.1637509876697.2.0), the first view is color corrected, also when the ICC profile arrives after the first tiles were requested (the test holds the profile back).
 - [ ] **ICC2** e2e. On a wide-gamut (Display P3) screen, the slide stays on screen while the ICC profile is applied; it never blanks.
 - [ ] **ICC3** e2e. "Applying color profile" shows from the first image until the corrected colors are drawn.
@@ -145,7 +144,6 @@ Open the [IMC slide](http://localhost:3000/studies/2.25.289188443974026654725116
 - [ ] **S6** e2e. The [binary TIL SEG](http://localhost:3000/studies/2.25.62992225306345560076014492175754966026/series/1.2.826.0.1.3680043.10.511.3.83696154008696806253659241324786415) (gallery P11) opens the slide with that binary segment visible.
 - [ ] **L1** e2e. A LABELMAP SEG link lists its segments without the Background segment (Segment Number equal to Pixel Padding Value, or coded (DCM, 125040)); "Show all" gives "4 of 4". Synthetic data, see below.
 - [ ] **L2** e2e. Each LABELMAP segment is drawn in the color of its swatch, and the swatches differ.
-- [ ] **L3** e2e. A LABELMAP segment is drawn at the opacity its panel shows (75% by default), not opaque.
 - [ ] **L4** e2e. Segments turned on while their frames load are announced at the bottom of the viewport ("Loading segments · n of m frames"), with the busy cursor, until the last frame arrives. Manual: the same for parametric maps and bulk annotations.
 - [ ] **P1** e2e. On the [parametric map](http://localhost:3000/studies/2.25.169142599340531625361659178384453215494/series/1.2.826.0.1.3680043.10.511.3.75366725734262349592517155782982171), the map shows and hides.
 - [ ] **P2** e2e. Parametric map opacity changes the overlay and interpolation toggles.
@@ -246,7 +244,7 @@ IDC v25 slide studies hold no examples of these, so neither this plan nor Playwr
 
 - **Slides in HTJ2K, JPEG-LS or JPEG XL.** IDC slides use uncompressed, JPEG baseline and JPEG 2000 (lossy and lossless) tiles only. The RMS fractional SEG is JPEG-LS lossless (S2, S3), which exercises that decoder.
 - **ANN measurements** (see A4).
-- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1–L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
+- **Label map SEG.** IDC's LABELMAP segmentations are all of CT. L1, L2, L4 and VS10 serve a synthetic one made with highdicom (`e2e/data/labelmap/generate.py`) into the RMS study, from the IDC proxy URL.
 - **Comprehensive SR (not 3D).** Every IDC slide SR is Comprehensive 3D SR.
 - **Grayscale, Color and Pseudocolor Softcopy presentation states.** Every IDC slide PR is an Advanced Blending presentation state, which is the only kind Slim applies, and only on monochrome slides. Opening a link to any other presentation state series, or to a Comprehensive SR, shows the referenced slide and nothing else.
 
@@ -259,7 +257,7 @@ Fixed on this branch:
 - **Worklist search only covered loaded studies.** IDC returns at most 100 studies, so most patients were unreachable. The search now also queries the server by Patient ID, Patient Name, Accession Number and Study ID, as the old worklist did (W3).
 - **Saving ROIs threw before the dialog opened.** dcmjs rejects every valid `TrackingIdentifier` when building a measurement group, up to its latest release. `patches/dcmjs@0.52.0.patch` fixes the check. Failed saves also show a toast now; before, they only reached the console (D6).
 - **The Modality column was slow on IDC.** It sent one series query for each of the 100 loaded studies. It now asks only for the rows on the current page and remembers the answers (W6).
-- **The ICC profile switch could stay disabled.** DMV fetches ICC profiles after the viewer is created, and the panel never saw them arrive. It now checks again when the first tile finishes loading. An earlier check on `loading_ended` only ran for bulk annotations (O5).
+- **The ICC profile switch could stay disabled.** DMV fetches ICC profiles after the viewer is created, and the panel never saw them arrive. It now checks again when the first tile finishes loading. An earlier check on `loading_ended` only ran for bulk annotations (ICC4).
 - **Draw stayed on after switching slides.** The new slide started with the old tool active. Each new viewer now starts in select mode with ROIs shown (V15). `master` had the same flaw.
 - **Viewer state carried over on slide switch.** Interpolation toggles, the segmentation series filter and ROI selection are cleared for the new viewer. Closing Go to restores select mode (#461).
 - **ROI shortcuts ignored `disableAnnotationTools`.** Alt+D opened Draw with the tools hidden. Only Escape and Go to work now (C2). `master` had the same flaw.

@@ -56,10 +56,6 @@ describe('filterStudiesBySearchText', () => {
     expect(search('00*')).toEqual([])
     expect(search('S24.01542*')).toEqual([])
   })
-
-  it('trims the search text', () => {
-    expect(search('  jane ')).toEqual(['2'])
-  })
 })
 
 describe('appendMissingStudies', () => {

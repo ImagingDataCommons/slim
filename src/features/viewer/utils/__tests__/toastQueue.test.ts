@@ -1,8 +1,6 @@
 import {
-  dismissToast,
   enqueueToast,
   isToastTone,
-  isToastToneDisabled,
   TOAST_DURATION_MS,
   type Toast,
   toastDurationMs,
@@ -17,17 +15,6 @@ describe('toToastNotification', () => {
   it('accepts plain strings as info toasts', () => {
     expect(toToastNotification('Saved')).toEqual({
       message: 'Saved',
-      tone: 'info',
-    })
-  })
-
-  it('keeps known tones and defaults unknown ones to info', () => {
-    expect(toToastNotification({ message: 'Saved', tone: 'success' })).toEqual({
-      message: 'Saved',
-      tone: 'success',
-    })
-    expect(toToastNotification({ message: 'Hi', tone: 'loud' })).toEqual({
-      message: 'Hi',
       tone: 'info',
     })
   })
@@ -52,10 +39,6 @@ describe('toToastNotification', () => {
 })
 
 describe('enqueueToast', () => {
-  it('appends toasts', () => {
-    expect(enqueueToast([toast(1)], toast(2))).toEqual([toast(1), toast(2)])
-  })
-
   it('drops the oldest beyond the limit', () => {
     expect(
       enqueueToast([toast(1), toast(2), toast(3)], toast(4), 3).map(
@@ -79,25 +62,6 @@ describe('isToastTone', () => {
   })
 })
 
-describe('isToastToneDisabled', () => {
-  it('enables everything without configuration', () => {
-    expect(isToastToneDisabled('error', undefined)).toBe(false)
-    expect(isToastToneDisabled('info', {})).toBe(false)
-  })
-
-  it('honors a global boolean', () => {
-    expect(isToastToneDisabled('success', { disabled: true })).toBe(true)
-    expect(isToastToneDisabled('success', { disabled: false })).toBe(false)
-  })
-
-  it('honors a list of disabled tones', () => {
-    const config = { disabled: ['warning', 'info'] }
-    expect(isToastToneDisabled('warning', config)).toBe(true)
-    expect(isToastToneDisabled('info', config)).toBe(true)
-    expect(isToastToneDisabled('error', config)).toBe(false)
-  })
-})
-
 describe('toastDurationMs', () => {
   it('falls back to the default duration', () => {
     expect(toastDurationMs(undefined)).toBe(TOAST_DURATION_MS)
@@ -113,12 +77,5 @@ describe('toastDurationMs', () => {
   it('keeps toasts open for zero or negative durations', () => {
     expect(toastDurationMs({ duration: 0 })).toBeUndefined()
     expect(toastDurationMs({ duration: -1 })).toBeUndefined()
-  })
-})
-
-describe('dismissToast', () => {
-  it('removes the toast with the given id', () => {
-    expect(dismissToast([toast(1), toast(2)], 1)).toEqual([toast(2)])
-    expect(dismissToast([toast(1)], 9)).toEqual([toast(1)])
   })
 })

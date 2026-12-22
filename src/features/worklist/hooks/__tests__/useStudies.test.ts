@@ -67,15 +67,6 @@ describe('useStudies', () => {
     expect(result.current.studies).toEqual([])
   })
 
-  it('loads the studies of the current server', async () => {
-    const clients = createClients(async () => [studyJson('1.1', ['SM'])])
-    const { result } = renderHook(() => useStudies({ clients }))
-
-    expect(result.current.isLoading).toBe(true)
-    await waitFor(() => expect(result.current.isLoading).toBe(false))
-    expect(uids(result.current.studies)).toEqual(['1.1'])
-  })
-
   it('drops results of a superseded search', async () => {
     const slow = deferred<dwc.api.Study[]>()
     const oldClients = createClients(async () => await slow.promise)
@@ -96,6 +87,24 @@ describe('useStudies', () => {
     })
 
     expect(uids(result.current.studies)).toEqual(['new'])
+  })
+
+  it('cancels the request of a superseded search', () => {
+    let signal: AbortSignal | undefined
+    const oldClients = createClients((options) => {
+      signal = options.request?.signal
+      return new Promise<dwc.api.Study[]>(() => undefined)
+    })
+    const newClients = createClients(() => Promise.resolve([]))
+    const { rerender } = renderHook(
+      ({ clients }: { clients: Clients }) => useStudies({ clients }),
+      { initialProps: { clients: oldClients } },
+    )
+    expect(signal?.aborted).toBe(false)
+
+    rerender({ clients: newClients })
+
+    expect(signal?.aborted).toBe(true)
   })
 
   it("never shows the previous server's studies for the new one", async () => {

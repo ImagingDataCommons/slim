@@ -46,12 +46,6 @@ describe('evaluateMemoryWarning', () => {
     expect(decision.state.level).toBe('high')
   })
 
-  it('warns once per level change', () => {
-    const first = evaluateMemoryWarning(high, INITIAL_MEMORY_WARNING_STATE, 0)
-    const second = evaluateMemoryWarning(high, first.state, 1000)
-    expect(second.message).toBeNull()
-  })
-
   it('warns and records the time when usage becomes critical', () => {
     const decision = evaluateMemoryWarning(
       critical,

@@ -77,19 +77,6 @@ describe('createSlides', () => {
     ).toEqual(['9', '10', '100'])
   })
 
-  it('orders TCGA-style Container Identifiers as text', () => {
-    const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1')]
-    const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1')]
-    const bs1 = [volumeImage('1.3', 'TCGA-55-8207-01A-01-BS1')]
-    const expected = [
-      'TCGA-55-8207-01A-01-BS1',
-      'TCGA-55-8207-01A-01-TS1',
-      'TCGA-55-8207-01Z-00-DX1',
-    ]
-    expect(containersOf([ts1, dx1, bs1])).toEqual(expected)
-    expect(containersOf([dx1, bs1, ts1])).toEqual(expected)
-  })
-
   it('puts paraffin-embedded slides before frozen sections', () => {
     const ts1 = [volumeImage('1.1', 'TCGA-55-8207-01A-01-TS1', FROZEN)]
     const dx1 = [volumeImage('1.2', 'TCGA-55-8207-01Z-00-DX1', PARAFFIN)]

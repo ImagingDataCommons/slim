@@ -40,7 +40,6 @@ import {
 import { isShortcutEnabled } from '../utils/keyboardShortcuts'
 import type { OverlayKind } from '../utils/overlayLoading'
 import { canonicalSeriesPathname } from '../utils/routeSlide'
-import { slideAffineFromImages } from '../utils/slideCoordinates'
 import { canCreateRois } from '../utils/toolbarTools'
 import {
   INITIAL_VIEWER_INTERACTION,
@@ -511,10 +510,6 @@ export function useSlideViewerModel({
     })
   }
   const metadata = slide.volumeImages[0]
-  const slideAffine = useMemo(
-    () => slideAffineFromImages(slide.volumeImages),
-    [slide],
-  )
   const volumeSopInstanceUIDs = useMemo(
     () => new Set(slide.volumeImages.map((image) => image.SOPInstanceUID)),
     [slide],
@@ -570,7 +565,6 @@ export function useSlideViewerModel({
     overlays: {
       viewerKey,
       getMap: snapshot.getMap,
-      slideAffine,
       slideId: getSlideDisplayId(slide),
       slideDescription: getSlideStainInfo(slide),
       showSlideLabel: preferences.showSlideLabel,

@@ -1,17 +1,16 @@
 import { act, renderHook } from '@testing-library/react'
 import type OlMap from 'ol/Map'
 
-import type { SlideAffine } from '../../utils/slideCoordinates'
 import { useViewportMetrics } from '../useViewportMetrics'
 
-type Listener = (event: { coordinate: number[] }) => void
+type Listener = () => void
 
 interface FakeMap {
   map: OlMap
   listeners: Map<string, Set<Listener>>
   viewport: HTMLDivElement
   setResolution: (resolution: number | undefined) => void
-  emit: (type: string, coordinate?: number[]) => void
+  emit: (type: string) => void
 }
 
 function createFakeMap(): FakeMap {
@@ -45,18 +44,20 @@ function createFakeMap(): FakeMap {
     setResolution: (value) => {
       resolution = value
     },
-    emit: (type, coordinate = [0, 0]) => {
-      for (const listener of listeners.get(type) ?? []) {
-        listener({ coordinate })
-      }
+    emit: (type) => {
+      for (const listener of listeners.get(type) ?? []) listener()
     },
   }
 }
 
-const identityAffine: SlideAffine = [
-  [1, 0, 0],
-  [0, 1, 0],
-]
+/** DMV's pointer event, which bubbles up from the viewer to the body */
+function movePointer(coordinates?: [number, number]): void {
+  document.body.dispatchEvent(
+    new CustomEvent('dicommicroscopyviewer_pointer_move', {
+      detail: { payload: { features: [], coordinates } },
+    }),
+  )
+}
 
 let frameCallbacks: FrameRequestCallback[] = []
 
@@ -85,7 +86,7 @@ describe('useViewportMetrics', () => {
   it('reads the resolution on mount and after each move', () => {
     const fake = createFakeMap()
     const getMap = (): OlMap => fake.map
-    const { result } = renderHook(() => useViewportMetrics(getMap, undefined))
+    const { result } = renderHook(() => useViewportMetrics(getMap))
     expect(result.current.micronsPerPixel).toBeCloseTo(1000)
     fake.setResolution(0.0005)
     act(() => fake.emit('moveend'))
@@ -95,12 +96,10 @@ describe('useViewportMetrics', () => {
   it('coalesces pointer moves into one cursor update per frame', () => {
     const fake = createFakeMap()
     const getMap = (): OlMap => fake.map
-    const { result } = renderHook(() =>
-      useViewportMetrics(getMap, identityAffine),
-    )
+    const { result } = renderHook(() => useViewportMetrics(getMap))
     act(() => {
-      fake.emit('pointermove', [1, -2])
-      fake.emit('pointermove', [3, -5])
+      movePointer([1, 2])
+      movePointer([3, 4])
     })
     expect(frameCallbacks).toHaveLength(1)
     expect(result.current.cursor).toBeUndefined()
@@ -108,11 +107,13 @@ describe('useViewportMetrics', () => {
     expect(result.current.cursor).toEqual([3, 4])
   })
 
-  it('has no cursor without a slide affine', () => {
+  it('has no cursor when DMV reports no position', () => {
     const fake = createFakeMap()
     const getMap = (): OlMap => fake.map
-    const { result } = renderHook(() => useViewportMetrics(getMap, undefined))
-    act(() => fake.emit('pointermove', [1, -2]))
+    const { result } = renderHook(() => useViewportMetrics(getMap))
+    act(() => movePointer([1, 2]))
+    flushFrames()
+    act(() => movePointer())
     flushFrames()
     expect(result.current.cursor).toBeUndefined()
   })
@@ -120,14 +121,12 @@ describe('useViewportMetrics', () => {
   it('clears the cursor and drops pending updates on pointer leave', () => {
     const fake = createFakeMap()
     const getMap = (): OlMap => fake.map
-    const { result } = renderHook(() =>
-      useViewportMetrics(getMap, identityAffine),
-    )
-    act(() => fake.emit('pointermove', [1, -2]))
+    const { result } = renderHook(() => useViewportMetrics(getMap))
+    act(() => movePointer([1, 2]))
     flushFrames()
-    expect(result.current.cursor).toEqual([1, 1])
+    expect(result.current.cursor).toEqual([1, 2])
     act(() => {
-      fake.emit('pointermove', [5, -6])
+      movePointer([5, 6])
       fake.viewport.dispatchEvent(new Event('pointerleave'))
     })
     expect(window.cancelAnimationFrame).toHaveBeenCalled()
@@ -137,23 +136,12 @@ describe('useViewportMetrics', () => {
   it('unsubscribes on unmount', () => {
     const fake = createFakeMap()
     const getMap = (): OlMap => fake.map
-    const { unmount } = renderHook(() =>
-      useViewportMetrics(getMap, identityAffine),
-    )
-    act(() => fake.emit('pointermove', [1, -2]))
+    const { unmount } = renderHook(() => useViewportMetrics(getMap))
+    act(() => movePointer([1, 2]))
     unmount()
     expect(fake.listeners.get('moveend')?.size).toBe(0)
-    expect(fake.listeners.get('pointermove')?.size).toBe(0)
     expect(window.cancelAnimationFrame).toHaveBeenCalledWith(1)
-  })
-
-  it('does nothing without a map', () => {
-    const { result } = renderHook(() =>
-      useViewportMetrics(() => undefined, identityAffine),
-    )
-    expect(result.current).toEqual({
-      micronsPerPixel: undefined,
-      cursor: undefined,
-    })
+    movePointer([3, 4])
+    expect(frameCallbacks).toHaveLength(1)
   })
 })

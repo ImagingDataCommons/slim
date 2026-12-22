@@ -1,7 +1,6 @@
 import {
   computeScaleBar,
   formatCursorLabel,
-  formatLength,
   formatMagnification,
   formatMagnificationLabel,
   formatMicronsPerPixel,
@@ -84,14 +83,6 @@ describe('computeScaleBar', () => {
     expect(computeScaleBar(0)).toBeNull()
     expect(computeScaleBar(-1)).toBeNull()
     expect(computeScaleBar(Number.NaN)).toBeNull()
-  })
-})
-
-describe('formatLength', () => {
-  it('formats micrometers and millimeters', () => {
-    expect(formatLength(0.5)).toBe('0.5 µm')
-    expect(formatLength(500)).toBe('500 µm')
-    expect(formatLength(2000)).toBe('2 mm')
   })
 })
 

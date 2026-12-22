@@ -27,7 +27,7 @@ describe('annotationDraftReducer', () => {
     const kept = annotationDraftReducer(draft, {
       type: 'selectFinding',
       finding: tumor,
-      allowedGeometryTypes: ['polygon', 'point'],
+      allowedGeometryTypes: ['point', 'polygon'],
     })
     expect(kept).toEqual({
       finding: tumor,

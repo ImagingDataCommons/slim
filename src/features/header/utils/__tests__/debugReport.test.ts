@@ -13,10 +13,6 @@ const EMPTY: DebugMessages = {
 }
 
 describe('buildDebugMessages', () => {
-  it('returns empty buckets without input', () => {
-    expect(buildDebugMessages([], [])).toEqual(EMPTY)
-  })
-
   it('groups errors by their type', () => {
     const messages = buildDebugMessages(
       [

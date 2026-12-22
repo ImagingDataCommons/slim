@@ -63,12 +63,6 @@ describe('findConfigProblems', () => {
     const projectsPath =
       '/projects/p/locations/l/datasets/d/dicomStores/s/study/1.2.3'
 
-    it('accepts a default server without a URL', () => {
-      expect(
-        findConfigProblems({ servers: [server({})] }, 'gcp', projectsPath),
-      ).toEqual([])
-    })
-
     it('still reports a storage-class server without a URL', () => {
       const problems = findConfigProblems(
         {

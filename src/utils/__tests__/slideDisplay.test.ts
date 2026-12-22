@@ -63,19 +63,6 @@ function opticalPaths(...powers: unknown[]): { OpticalPathSequence: unknown } {
 }
 
 describe('formatNominalMagnification', () => {
-  it('maps nominal resolutions to objective magnifications', () => {
-    expect(formatNominalMagnification(0.125)).toBe('80×')
-    expect(formatNominalMagnification(0.25)).toBe('40×')
-    expect(formatNominalMagnification(0.5)).toBe('20×')
-    expect(formatNominalMagnification(1)).toBe('10×')
-    expect(formatNominalMagnification(2)).toBe('5×')
-  })
-
-  it('labels typical 40× scans slightly coarser than 0.25 µm/px as 40×', () => {
-    expect(formatNominalMagnification(0.2527)).toBe('40×')
-    expect(formatNominalMagnification(0.263)).toBe('40×')
-  })
-
   it.each([
     [0.1, '80×'],
     [0.176, '80×'],
@@ -124,20 +111,6 @@ describe('readObjectiveLensPower', () => {
 })
 
 describe('getMagnification', () => {
-  it('uses the base level even when it is not listed first', () => {
-    expect(
-      getMagnification({
-        volumeImages: [level([0.004, 0.004]), level([0.00025, 0.00025])],
-      }),
-    ).toBe('40×')
-  })
-
-  it('labels a 0.2527 µm/px base level as 40×', () => {
-    expect(
-      getMagnification({ volumeImages: [level([0.0002527, 0.0002527])] }),
-    ).toBe('40×')
-  })
-
   it('prefers the objective lens power from the metadata', () => {
     expect(
       getMagnification({

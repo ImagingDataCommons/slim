@@ -16,11 +16,17 @@ overrides:
   axios: 1.20.0
   # Dependabot high: adm-zip unbounded memory on crafted ZIP
   adm-zip: 0.6.1
+  # Dependabot high (dev only, auto-dismissed): body-parser DoS (GHSA-27r3-jxmh-p828)
+  body-parser: 1.20.9
   # Dependabot high: brace-expansion DoS (v1 and v2 lines)
   brace-expansion@1: 1.1.21
   brace-expansion@2: 2.1.7
   # Dependabot high: compression DoS via infinite loop
   compression: 1.8.2
+  # Dependabot high: cross-spawn command and argument injection on Windows (GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f)
+  cross-spawn: 7.1.2
+  # Dependabot high (dev only, auto-dismissed): http-proxy-middleware crash on Upgrade requests (GHSA-hvp5-3mrg-q5hg)
+  http-proxy-middleware: 2.0.12
   # Dependabot high: js-yaml quadratic merge-key chains (v3 and v4 lines)
   js-yaml@3: 3.15.2
   js-yaml@4: 4.3.2
@@ -38,10 +44,14 @@ overrides:
   source-map-js: 1.2.2
   # Dependabot high: fast-uri authority injection & host confusion (CVE-2026-84292, CVE-2026-84394)
   fast-uri: 3.1.8
-  # Dependabot high: follow-redirects leaks credential headers on cross-origin redirects (GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c)
-  follow-redirects: 1.16.1
+  # Dependabot high: follow-redirects leaks credential headers on cross-origin redirects (GHSA-q3jh-wrc6-jgq8, GHSA-8r9p-f939-6h3c, GHSA-mrwp-f3q8-3g9p)
+  follow-redirects: 1.16.3
   # Dependabot high: browserslist RegExp ReDoS
   browserslist: 4.28.7
+  # Dependabot critical: websocket-driver message corruption and DoS from a crafted message (GHSA-v36f-rjg3-3v46; dev server only)
+  websocket-driver: 0.8.3
+  # Dependabot high: node-forge signature forgery, PKCS#12 MAC forgery and TLS DoS (GHSA-2g46-22mc-6gwp and four others; only sonarqube-scanner pulls it)
+  node-forge: 1.4.4
   nth-check: 2.0.1
   wrap-ansi: 7.0.0
   make-dir: 3.1.0
@@ -53,9 +63,12 @@ overrides:
   serialize-javascript: 7.0.5
   tar: 7.5.16
   underscore: 1.13.8
+  # Dependabot high (dev only, auto-dismissed): ws DoS (GHSA-37g9-w4hg-h9qr; v7 and v8 lines)
+  ws@7: 7.5.14
+  ws@8: 8.23.1
 
 minimumReleaseAgeExclude:
-  - dicom-microscopy-viewer@0.48.23 || 0.48.24 || 0.48.25 || 0.48.26 || 0.48.27 || 0.49.0 || 0.49.1 || 0.49.2 || 0.49.3 || 0.49.4 || 0.49.5 || 0.50.0 || 0.51.0 || 0.51.1 || 0.51.2 || 0.51.3 || 0.52.0 || 0.52.1
+  - dicom-microscopy-viewer@0.48.23 || 0.48.24 || 0.48.25 || 0.48.26 || 0.48.27 || 0.49.0 || 0.49.1 || 0.49.2 || 0.49.3 || 0.49.4 || 0.49.5 || 0.50.0 || 0.51.0 || 0.51.1 || 0.51.2 || 0.51.3 || 0.52.0 || 0.52.1 || 0.53.0
   - dicomweb-client@0.11.3 || 0.12.0
 
 patchedDependencies:

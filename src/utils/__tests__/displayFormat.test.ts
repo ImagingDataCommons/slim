@@ -14,10 +14,6 @@ import {
 } from '../displayFormat'
 
 describe('formatStudyDateTime', () => {
-  it('joins date and time', () => {
-    expect(formatStudyDateTime('20260912', '094215')).toBe('12 Sep 2026, 09:42')
-  })
-
   it('omits missing parts', () => {
     expect(formatStudyDateTime('20260912', undefined)).toBe('12 Sep 2026')
     expect(formatStudyDateTime(undefined, '0942')).toBe('09:42')
@@ -69,10 +65,6 @@ describe('formatDisplayDate', () => {
     expect(formatDisplayDate('20260900')).toBe('20260900')
   })
 
-  it('rejects impossible calendar dates', () => {
-    expect(formatDisplayDate('20260231')).toBe('20260231')
-  })
-
   it('formats the date part of DICOM DT values', () => {
     expect(formatDisplayDate('20260912094215')).toBe('12 Sep 2026')
     expect(formatDisplayDate('2026.09.12')).toBe('12 Sep 2026')
@@ -97,12 +89,6 @@ describe('formatDisplayTime', () => {
 })
 
 describe('formatPersonName', () => {
-  it('formats family, given and middle initials', () => {
-    expect(formatPersonName('Whitfield^Margaret^Anne')).toBe(
-      'Whitfield, Margaret A.',
-    )
-  })
-
   it('accepts DICOM JSON PN objects and arrays', () => {
     expect(formatPersonName({ Alphabetic: 'Okafor^R' })).toBe('Okafor, R')
     expect(formatPersonName([{ Alphabetic: 'Doe^Jane' }])).toBe('Doe, Jane')

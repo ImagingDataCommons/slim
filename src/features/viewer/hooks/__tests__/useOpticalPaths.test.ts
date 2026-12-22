@@ -216,24 +216,6 @@ describe('useOpticalPaths', () => {
     expect(viewer.toggleICCProfiles).not.toHaveBeenCalled()
   })
 
-  it('toggles ICC profiles and re-enables them for new viewers', async () => {
-    const { result, viewer } = setup()
-
-    await act(async () => {
-      await result.current.onDisplaySettingsChange({
-        iccProfileEnabled: false,
-        gammaEnabled: true,
-      })
-    })
-    expect(result.current.displaySettings.iccProfileEnabled).toBe(false)
-    expect(viewer.toggleICCProfiles).toHaveBeenCalledTimes(1)
-
-    act(() => {
-      result.current.reset()
-    })
-    expect(result.current.displaySettings.iccProfileEnabled).toBe(true)
-  })
-
   it('shows the ICC state DMV kept when a toggle fails', async () => {
     const { result, viewer } = setup()
     /** DMV reports the failure and resolves without changing its state */

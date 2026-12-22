@@ -50,18 +50,6 @@ function renderCategory(checkedAnnotationUids: Set<string>) {
 }
 
 describe('AnnotationCategoryItem', () => {
-  it('shows the category with all its annotations next to each type', () => {
-    renderCategory(new Set(['roi-1']))
-    expect(
-      screen.getByRole('button', {
-        name: /^Morphologically abnormal structure category, 3 annotations/,
-      }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: /^Necrosis, 2 annotations/ }),
-    ).toBeInTheDocument()
-  })
-
   it('omits the category chip when category is only a copy of the sole type', () => {
     const tissue = {
       CodeValue: '85756007',

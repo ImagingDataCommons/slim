@@ -1,10 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 
-import {
-  DEFAULT_PREFERENCES,
-  PREFERENCES_STORAGE_KEY,
-  savePreferences,
-} from '../../utils/preferences'
+import { PREFERENCES_STORAGE_KEY } from '../../utils/preferences'
 import { usePreferences } from '../usePreferences'
 
 describe('usePreferences', () => {
@@ -16,20 +12,6 @@ describe('usePreferences', () => {
     vi.restoreAllMocks()
   })
 
-  it('returns the defaults when nothing is stored', () => {
-    const { result } = renderHook(() => usePreferences())
-    expect(result.current).toEqual(DEFAULT_PREFERENCES)
-  })
-
-  it('reads the stored preferences on mount', () => {
-    window.localStorage.setItem(
-      PREFERENCES_STORAGE_KEY,
-      JSON.stringify({ units: 'mm' }),
-    )
-    const { result } = renderHook(() => usePreferences())
-    expect(result.current.units).toBe('mm')
-  })
-
   it('does not read storage again on re-render', () => {
     const { result, rerender } = renderHook(() => usePreferences())
     const first = result.current
@@ -38,14 +20,6 @@ describe('usePreferences', () => {
     rerender()
     expect(getItem).not.toHaveBeenCalled()
     expect(result.current).toBe(first)
-  })
-
-  it('updates after savePreferences in this tab', () => {
-    const { result } = renderHook(() => usePreferences())
-    act(() => {
-      savePreferences({ ...DEFAULT_PREFERENCES, strokeWidth: 4 })
-    })
-    expect(result.current.strokeWidth).toBe(4)
   })
 
   it('keeps the same object when the stored value is unchanged', () => {

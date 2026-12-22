@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 
+import { runValidations } from '../../../../contexts/ValidationContext'
 import { resetFakeDmv } from '../../testing/fakeDmv'
 import { createTestSession, type TestSession } from '../../testing/fixtures'
 import { useAnnotationGroups } from '../useAnnotationGroups'
@@ -11,6 +12,9 @@ vi.mock('dicom-microscopy-viewer', async () => {
   return actual.fakeDmvModule
 })
 vi.mock('../../../../utils/logger')
+vi.mock('../../../../contexts/ValidationContext', () => ({
+  runValidations: vi.fn(),
+}))
 
 function setup(): TestSession & {
   result: { current: ReturnType<typeof useAnnotationGroups> }
@@ -36,6 +40,7 @@ function setup(): TestSession & {
 
 beforeEach(() => {
   resetFakeDmv()
+  vi.mocked(runValidations).mockClear()
 })
 
 describe('useAnnotationGroups', () => {
@@ -70,27 +75,43 @@ describe('useAnnotationGroups', () => {
     expect([...viewer.annotationGroups.visible]).toEqual(['cells'])
   })
 
-  it('keeps the groups shown before a failing one', () => {
+  it('keeps showing the groups after a failing one', () => {
     const { result, viewer } = setup()
     viewer.showAnnotationGroup.mockImplementation((uid: string) => {
       if (uid === 'cells') throw new Error('broken')
       viewer.annotationGroups.show(uid)
     })
 
-    let error: unknown
     act(() => {
-      try {
-        result.current.onVisibilityChanges([
-          { uid: 'nuclei', isVisible: true },
-          { uid: 'cells', isVisible: true },
-        ])
-      } catch (thrown) {
-        error = thrown
-      }
+      result.current.onVisibilityChanges([
+        { uid: 'nuclei', isVisible: true },
+        { uid: 'cells', isVisible: true },
+        { uid: 'other', isVisible: true },
+      ])
     })
 
-    expect(error).toEqual(new Error('broken'))
-    expect([...result.current.visibleUIDs]).toEqual(['nuclei'])
+    expect([...result.current.visibleUIDs]).toEqual(['nuclei', 'other'])
+    expect([...viewer.annotationGroups.visible]).toEqual(['nuclei', 'other'])
+  })
+
+  it('validates groups only when showing them', () => {
+    const { result } = setup()
+
+    act(() => {
+      result.current.onVisibilityChanges([
+        { uid: 'nuclei', isVisible: true },
+        { uid: 'cells', isVisible: true },
+      ])
+    })
+    expect(runValidations).toHaveBeenCalledTimes(2)
+
+    act(() => {
+      result.current.onVisibilityChanges([
+        { uid: 'nuclei', isVisible: false },
+        { uid: 'cells', isVisible: false },
+      ])
+    })
+    expect(runValidations).toHaveBeenCalledTimes(2)
   })
 
   it('switching series hides the shown groups', () => {

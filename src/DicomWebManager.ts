@@ -13,6 +13,7 @@ import DicomMetadataStore, {
 import NotificationMiddleware, {
   NotificationMiddlewareContext,
 } from './services/NotificationMiddleware'
+import { isAbortError } from './utils/abort'
 import { getOrigin } from './utils/authPolicy'
 import { CustomError, errorTypes } from './utils/CustomError'
 import { createSingleFlight } from './utils/singleFlight'
@@ -323,6 +324,9 @@ const serverAnswers = async (
   return await answers
 }
 
+/** A query the server cannot run, rather than a server that is broken */
+const REJECTED_QUERY: ReadonlySet<number> = new Set([400])
+
 /**
  * Tell the user that a store failed a search the other stores answered, once
  * per configured server and kind of failure. Searches only fail on a wrong
@@ -341,9 +345,15 @@ const reportFailedSearch = async (
   store: Store,
   error: unknown,
   probe?: SearchProbe,
+  ignoredStatuses?: ReadonlySet<number>,
 ): Promise<void> => {
+  /** A search the caller cancelled did not fail */
+  if (isAbortError(error)) return
   const status = (error as { status?: unknown } | null)?.status
   if (status === 401 || status === 403) return
+  if (typeof status === 'number' && ignoredStatuses?.has(status) === true) {
+    return
+  }
   /** The app's DICOMweb error handler already gives a notice for a 500 */
   if (status === 500) return
   if (
@@ -396,11 +406,14 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
   {
     onStoreRows,
     probe,
+    ignoredStatuses,
   }: {
     /** Called with each store's rows, in configured store order */
     onStoreRows?: (store: Store, rows: T[]) => void
     /** For searches scoped to a study: checks a store whose search got 404 */
     probe?: SearchProbe
+    /** HTTP statuses the caller handles, so a store failing with one is not reported */
+    ignoredStatuses?: ReadonlySet<number>
   } = {},
 ): Promise<T[]> => {
   const readable = readableStores(stores)
@@ -430,9 +443,11 @@ const searchAcrossStores = async <T extends DicomJsonObject>(
     throw [...failures.values()].at(-1)
   }
   for (const [store, error] of failures) {
-    reportFailedSearch(store, error, probe).catch((reportError: unknown) => {
-      console.error('failed to report a failed search:', reportError)
-    })
+    reportFailedSearch(store, error, probe, ignoredStatuses).catch(
+      (reportError: unknown) => {
+        console.error('failed to report a failed search:', reportError)
+      },
+    )
   }
 
   const merged: T[] = []
@@ -914,8 +929,14 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
     )
   }
 
+  /**
+   * Search every readable store for studies. With `ignoreRejectedQuery`, a
+   * store answering HTTP 400 (it cannot search one of the attributes, as
+   * Google Healthcare does for `StudyID`) is not reported as a broken server.
+   */
   searchForStudies = async (
     options: dwc.api.SearchForStudiesOptions,
+    { ignoreRejectedQuery = false }: { ignoreRejectedQuery?: boolean } = {},
   ): Promise<dwc.api.Study[]> => {
     const merged = await searchAcrossStores(
       this.stores,
@@ -928,6 +949,7 @@ export default class DicomWebManager implements dwc.api.DICOMwebClient {
               options,
             )) as unknown as DicomJsonObject[],
         ),
+      { ignoredStatuses: ignoreRejectedQuery ? REJECTED_QUERY : undefined },
     )
     return merged as unknown as dwc.api.Study[]
   }

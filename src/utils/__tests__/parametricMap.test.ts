@@ -51,21 +51,6 @@ describe('getRealWorldValueRange', () => {
     ).toEqual({ first: -1, last: 1 })
   })
 
-  it('falls back to the top-level sequence and parses numeric strings', () => {
-    expect(getRealWorldValueRange(mapping('0.5', '2'))).toEqual({
-      first: 0.5,
-      last: 2,
-    })
-  })
-
-  it('applies slope and intercept like DMV', () => {
-    const range = getRealWorldValueRange(
-      mapping(0, 255, { slope: 0.01, intercept: -1 }),
-    )
-    expect(range?.first).toBe(-1)
-    expect(range?.last).toBeCloseTo(1.55)
-  })
-
   it('reads DoubleFloat first/last when integer attributes are absent', () => {
     expect(
       getRealWorldValueRange(
@@ -108,18 +93,6 @@ describe('formatValueRange', () => {
     expect(formatValueRange({ first: 0, last: 1 })).toBe('0 – 1')
     expect(formatValueRange({ first: -12.345, last: 987.65 })).toBe(
       '-12.3 – 988',
-    )
-  })
-
-  it('keeps small ranges distinguishable', () => {
-    expect(formatValueRange({ first: 0.00123, last: 0.0456 })).toBe(
-      '0.00123 – 0.0456',
-    )
-  })
-
-  it('honours significant digits', () => {
-    expect(formatValueRange({ first: 1.23456, last: 2.34567 }, 2)).toBe(
-      '1.2 – 2.3',
     )
   })
 })

@@ -8,6 +8,7 @@
   "files": {
     "includes": [
       "src/**/*.{ts,tsx,js,jsx}",
+      ".github/scripts/**/*.mjs",
       "!src/__mocks__",
       "website/**/*.{ts,tsx,mjs}",
       "e2e/**/*.ts",

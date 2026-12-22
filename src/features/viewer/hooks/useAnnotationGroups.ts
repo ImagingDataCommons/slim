@@ -115,35 +115,52 @@ export function useAnnotationGroups(
     clusteringThreshold: clustering.thresholdInput,
   }
 
+  /**
+   * Show or hide groups in order. A group that fails to show is skipped, so
+   * "Show all" still shows the groups after it; one notification covers all
+   * failures. Validation dialogs only run for groups being shown.
+   */
   const onVisibilityChanges = (changes: VisibilityChange[]): void => {
     const viewer = sessionRef.current?.volumeViewer
     if (viewer === undefined) return
     const allAnnotationGroups = viewer.getAllAnnotationGroups()
+    let failedCount = 0
     applyEach(
       changes,
-      ({ uid, isVisible }): VisibilityChange => {
+      ({ uid, isVisible }): VisibilityChange | undefined => {
+        logger.log(`change visibility of annotation group ${uid}`)
+        if (!isVisible) {
+          logger.log(`hide annotation group ${uid}`)
+          viewer.hideAnnotationGroup(uid)
+          return { uid, isVisible }
+        }
         const annotationGroup = allAnnotationGroups.find(
           (group) => group.uid === uid,
         )
         if (annotationGroup !== undefined) {
           runValidations({ dialog: true, context: { annotationGroup, slide } })
         }
-        logger.log(`change visibility of annotation group ${uid}`)
-        if (isVisible) {
-          logger.log(`show annotation group ${uid}`)
-          try {
-            viewer.showAnnotationGroup(uid)
-          } catch (error) {
-            notifyVisualizationError('Failed to show annotation group.')
-            throw error
-          }
-        } else {
-          logger.log(`hide annotation group ${uid}`)
-          viewer.hideAnnotationGroup(uid)
+        logger.log(`show annotation group ${uid}`)
+        try {
+          viewer.showAnnotationGroup(uid)
+        } catch (error) {
+          logger.error(`failed to show annotation group ${uid}:`, error)
+          failedCount += 1
+          return undefined
         }
         return { uid, isVisible }
       },
-      (applied) => {
+      (results) => {
+        if (failedCount > 0) {
+          notifyVisualizationError(
+            failedCount === 1
+              ? 'Failed to show annotation group.'
+              : `Failed to show ${failedCount} annotation groups.`,
+          )
+        }
+        const applied = results.filter(
+          (change): change is VisibilityChange => change !== undefined,
+        )
         if (applied.length > 0) {
           startTransition(() => {
             setVisibleUIDs((current) =>

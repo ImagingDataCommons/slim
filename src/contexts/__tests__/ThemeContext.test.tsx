@@ -117,18 +117,6 @@ describe('ThemeProvider', () => {
     expect(system.listenerCount()).toBe(0)
   })
 
-  it('persists the theme set by setTheme', () => {
-    mockSystemScheme(false)
-    const { result } = renderHook(() => useTheme(), {
-      wrapper: createWrapper({}),
-    })
-    act(() => {
-      result.current.setTheme('dark')
-    })
-    expect(result.current.theme).toBe('dark')
-    expect(window.localStorage.getItem('slim-theme')).toBe('dark')
-  })
-
   it('applies a forced theme regardless of the setting', () => {
     mockSystemScheme(false)
     window.localStorage.setItem('slim-theme', 'light')

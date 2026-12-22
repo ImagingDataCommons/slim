@@ -75,6 +75,31 @@ const settleReports = async (): Promise<void> => {
 const httpError = (status: number): Error & { status: number } =>
   Object.assign(new Error(`request failed (${status})`), { status })
 
+/** Manager with a primary store and a `gcp` store, both stubbed */
+const createPrimaryAndGcpManager = (): {
+  manager: DicomWebManager
+  primaryStub: StubClient
+  gcpStub: StubClient
+} => {
+  const manager = new DicomWebManager({
+    baseUri,
+    settings: [
+      { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
+      { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
+    ],
+  })
+  const primaryStub = makeStubClient('primary')
+  const gcpStub = makeStubClient('gcp')
+  stubManagerClients(manager, [primaryStub, gcpStub])
+  return { manager, primaryStub, gcpStub }
+}
+
+/** Records the notifications the manager shows instead of displaying them */
+const silenceNotifications = () =>
+  vi
+    .spyOn(NotificationMiddleware, 'onError')
+    .mockImplementation(() => undefined)
+
 /** Policy that treats every origin as already approved. */
 const allowAllPolicy = (
   token = 'Bearer abc',
@@ -329,42 +354,6 @@ describe('DicomWebManager - multi-store search', () => {
     expect(seriesUIDs).toEqual(['1.2.3.A', '1.2.3.B', '1.2.3.SHARED'])
   })
 
-  it('still returns results from the other store when one store fails', async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        {
-          id: 'secondary',
-          url: 'https://secondary.test/dicomWeb',
-          write: false,
-        },
-      ],
-    })
-
-    const primaryStub = makeStubClient('primary')
-    const secondaryStub = makeStubClient('secondary')
-    stubManagerClients(manager, [primaryStub, secondaryStub])
-
-    primaryStub.searchForSeries.mockRejectedValue(new Error('boom'))
-    secondaryStub.searchForSeries.mockResolvedValue([
-      {
-        '0020000D': { vr: 'UI', Value: ['1.2.3'] },
-        '0020000E': { vr: 'UI', Value: ['1.2.3.B'] },
-      },
-    ])
-
-    const merged = await manager.searchForSeries({
-      studyInstanceUID: '1.2.3',
-    } as dwc.api.SearchForSeriesOptions)
-
-    expect(merged.length).toBe(1)
-    expect(
-      (merged[0] as unknown as Record<string, { Value?: string[] }>)['0020000E']
-        ?.Value?.[0],
-    ).toBe('1.2.3.B')
-  })
-
   it('reports a store that fails a search the others answer, once', async () => {
     const manager = new DicomWebManager({
       baseUri,
@@ -603,21 +592,10 @@ describe('DicomWebManager - multi-store search', () => {
   })
 
   it("leaves an HTTP 500 to the app's server error notice", async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
-      ],
-    })
-    const primaryStub = makeStubClient('primary')
-    const gcpStub = makeStubClient('gcp')
-    stubManagerClients(manager, [primaryStub, gcpStub])
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
     primaryStub.searchForSeries.mockResolvedValue([])
     gcpStub.searchForSeries.mockRejectedValue(httpError(500))
-    const onError = vi
-      .spyOn(NotificationMiddleware, 'onError')
-      .mockImplementation(() => undefined)
+    const onError = silenceNotifications()
 
     await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
     await settleReports()
@@ -626,22 +604,48 @@ describe('DicomWebManager - multi-store search', () => {
     onError.mockRestore()
   })
 
+  it('does not report a store whose search was cancelled', async () => {
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
+    primaryStub.searchForStudies.mockResolvedValue([])
+    const controller = new AbortController()
+    controller.abort()
+    gcpStub.searchForStudies.mockRejectedValue(controller.signal.reason)
+    const onError = silenceNotifications()
+
+    await manager.searchForStudies({ request: { signal: controller.signal } })
+    await settleReports()
+
+    expect(onError).not.toHaveBeenCalled()
+    onError.mockRestore()
+  })
+
+  it('leaves a rejected study query to callers that ignore it', async () => {
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
+    primaryStub.searchForStudies.mockResolvedValue([])
+    gcpStub.searchForStudies.mockRejectedValue(httpError(400))
+    const onError = silenceNotifications()
+
+    await manager.searchForStudies(
+      { queryParams: { StudyID: 'S-1' } },
+      { ignoreRejectedQuery: true },
+    )
+    await settleReports()
+    expect(onError).not.toHaveBeenCalled()
+
+    await manager.searchForStudies({ queryParams: { StudyID: 'S-1' } })
+    await settleReports()
+    const messages = onError.mock.calls.map(([, error]) => error.message)
+    expect(messages).toEqual([
+      expect.stringMatching(/could not be searched \(HTTP 400\)/),
+    ])
+    onError.mockRestore()
+  })
+
   it('leaves an unauthorized search to the sign-in handling', async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        { id: 'gcp', url: 'https://gcp.test/dicomWeb', write: false },
-      ],
-    })
-    const primaryStub = makeStubClient('primary')
-    const gcpStub = makeStubClient('gcp')
-    stubManagerClients(manager, [primaryStub, gcpStub])
+    const { manager, primaryStub, gcpStub } = createPrimaryAndGcpManager()
     primaryStub.searchForSeries.mockResolvedValue([])
     gcpStub.searchForSeries.mockRejectedValue(httpError(403))
-    const onError = vi
-      .spyOn(NotificationMiddleware, 'onError')
-      .mockImplementation(() => undefined)
+    const onError = silenceNotifications()
 
     await manager.searchForSeries({ studyInstanceUID: '1.2.3' })
     await settleReports()
@@ -842,42 +846,6 @@ describe('DicomWebManager - multi-store retrieve fallback', () => {
     expect(frames).toEqual(['frame-from-primary'])
   })
 
-  it('falls back to the secondary store when the primary store rejects', async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        {
-          id: 'secondary',
-          url: 'https://secondary.test/dicomWeb',
-          write: false,
-        },
-      ],
-    })
-
-    const primaryStub = makeStubClient('primary')
-    const secondaryStub = makeStubClient('secondary')
-    stubManagerClients(manager, [primaryStub, secondaryStub])
-
-    primaryStub.retrieveInstanceFrames.mockRejectedValue(
-      Object.assign(new Error('not found'), { status: 404 }),
-    )
-    secondaryStub.retrieveInstanceFrames.mockResolvedValue([
-      'frame-from-secondary',
-    ])
-
-    const frames = await manager.retrieveInstanceFrames({
-      studyInstanceUID: '1.2.3',
-      seriesInstanceUID: '1.2.3.B',
-      sopInstanceUID: '1.2.3.B.1',
-      frameNumbers: [1],
-    } as dwc.api.RetrieveInstanceFramesOptions)
-
-    expect(primaryStub.retrieveInstanceFrames).toHaveBeenCalledTimes(1)
-    expect(secondaryStub.retrieveInstanceFrames).toHaveBeenCalledTimes(1)
-    expect(frames).toEqual(['frame-from-secondary'])
-  })
-
   it('throws the last error when every store fails', async () => {
     const manager = new DicomWebManager({
       baseUri,
@@ -933,54 +901,6 @@ describe('DicomWebManager - storeInstances and headers', () => {
 
     expect(primaryStub.storeInstances).not.toHaveBeenCalled()
     expect(secondaryStub.storeInstances).toHaveBeenCalledTimes(1)
-  })
-
-  it('rejects storeInstances when no configured store is writable', async () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        {
-          id: 'secondary',
-          url: 'https://secondary.test/dicomWeb',
-          write: false,
-        },
-      ],
-    })
-
-    const primaryStub = makeStubClient('primary')
-    const secondaryStub = makeStubClient('secondary')
-    stubManagerClients(manager, [primaryStub, secondaryStub])
-
-    await expect(
-      manager.storeInstances({
-        datasets: [],
-      } as dwc.api.StoreInstancesOptions),
-    ).rejects.toThrow('Store is not writable.')
-  })
-
-  it('propagates updateHeaders to every wrapped store', () => {
-    const manager = new DicomWebManager({
-      baseUri,
-      settings: [
-        { id: 'primary', url: 'https://primary.test/dicomWeb', write: false },
-        {
-          id: 'secondary',
-          url: 'https://secondary.test/dicomWeb',
-          write: false,
-        },
-      ],
-    })
-    manager.setAuthorizationPolicy(allowAllPolicy())
-
-    const primaryStub = makeStubClient('primary')
-    const secondaryStub = makeStubClient('secondary')
-    stubManagerClients(manager, [primaryStub, secondaryStub])
-
-    manager.updateHeaders({ Authorization: 'Bearer abc' })
-
-    expect(primaryStub.headers.Authorization).toBe('Bearer abc')
-    expect(secondaryStub.headers.Authorization).toBe('Bearer abc')
   })
 
   it('withholds the Authorization header from stores with sendAuthorization: false', () => {

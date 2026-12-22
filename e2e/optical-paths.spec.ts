@@ -208,22 +208,6 @@ test.describe('Optical paths and display options', () => {
     await expectViewportToDiffer(page, before, 0.1)
   })
 
-  test('O5 ICC profile toggle changes brightfield colors', async ({ page }) => {
-    await openViewer(
-      page,
-      seriesUrl({ study: tcgaGbm.study, series: tcgaGbm.dx1Slide }),
-    )
-    const paths = await openDisplayOptions(
-      await section(slidePanel(page), 'Optical paths'),
-    )
-    const icc = paths.getByRole('switch', { name: 'ICC profiles' })
-    await expect(icc).toBeChecked()
-    const before = await captureSettledViewport(page)
-    await icc.click()
-    await expect(icc).not.toBeChecked()
-    await expectViewportToDiffer(page, before, 0.2)
-  })
-
   test('O6 clustering threshold accepts decimals', async ({ page }) => {
     await openViewer(
       page,

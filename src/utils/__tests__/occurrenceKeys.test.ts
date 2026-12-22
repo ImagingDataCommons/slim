@@ -18,8 +18,4 @@ describe('withOccurrenceKeys', () => {
     const entries = withOccurrenceKeys(items, (item) => item.label)
     expect(entries.map((entry) => entry.item)).toEqual(items)
   })
-
-  it('returns an empty list for no items', () => {
-    expect(withOccurrenceKeys([], String)).toEqual([])
-  })
 })

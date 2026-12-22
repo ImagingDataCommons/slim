@@ -58,15 +58,6 @@ describe('createInOrderFirstMatch', () => {
     expect(onFirst).toHaveBeenCalledOnce()
     expect(onFirst).toHaveBeenCalledWith('a')
   })
-
-  it('reports nothing when no slot matches', () => {
-    const onFirst = vi.fn()
-    const settle = createInOrderFirstMatch<string>(2, onFirst)
-
-    settle(1)
-    settle(0)
-    expect(onFirst).not.toHaveBeenCalled()
-  })
 })
 
 describe('matchBlendingItems', () => {

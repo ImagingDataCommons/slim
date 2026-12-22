@@ -1,0 +1,56 @@
+name: slim/pull-request
+
+on:
+  pull_request:
+    types:
+      [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# To block merging, make "No AI attribution" and "PR description" required
+# checks in branch protection.
+jobs:
+  attribution:
+    name: No AI attribution
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Test the check script
+        run: node --test .github/scripts/check-pull-request-tests.mjs
+
+      - name: Check title, description and commits
+        run: node .github/scripts/check-pull-request.mjs attribution
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  description:
+    name: PR description
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Check title and description against the template
+        run: node .github/scripts/check-pull-request.mjs description
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

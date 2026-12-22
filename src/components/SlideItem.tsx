@@ -47,9 +47,12 @@ function runOrRecover(
   }
 }
 
-/** Device pixels per CSS pixel, at least 1 */
+/**
+ * Device pixels per CSS pixel, at least 2: the preview is fetched once, so it
+ * has to stay sharp when the window moves to a denser screen
+ */
 function pixelRatio(): number {
-  return Math.max(1, window.devicePixelRatio || 1)
+  return Math.max(2, window.devicePixelRatio || 1)
 }
 
 /**

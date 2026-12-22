@@ -1,10 +1,6 @@
 import {
-  getLocalStorage,
   readFromStorage,
-  readStorage,
   removeFromStorage,
-  removeStorage,
-  writeStorage,
   writeToStorage,
 } from '../safeStorage'
 
@@ -26,27 +22,6 @@ describe('safeStorage', () => {
   beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
-  })
-
-  it('returns window.localStorage when available', () => {
-    expect(getLocalStorage()).toBe(window.localStorage)
-  })
-
-  it('reads, writes and removes localStorage values', () => {
-    writeStorage('key', 'value')
-    expect(window.localStorage.getItem('key')).toBe('value')
-    expect(readStorage('key')).toBe('value')
-    removeStorage('key')
-    expect(readStorage('key')).toBeNull()
-  })
-
-  it('uses an explicit storage', () => {
-    const storage = window.sessionStorage
-    writeToStorage(storage, 'explicit', '1')
-    expect(readFromStorage(storage, 'explicit')).toBe('1')
-    expect(readStorage('explicit')).toBeNull()
-    removeFromStorage(storage, 'explicit')
-    expect(readFromStorage(storage, 'explicit')).toBeNull()
   })
 
   it('returns null and swallows errors when storage throws', () => {

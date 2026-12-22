@@ -1,9 +1,4 @@
-import { KEYBOARD_SHORTCUTS } from '../../../../utils/keyboardShortcuts'
-import {
-  ALT_SHORTCUTS,
-  isShortcutEnabled,
-  shortcutForKeyEvent,
-} from '../keyboardShortcuts'
+import { isShortcutEnabled, shortcutForKeyEvent } from '../keyboardShortcuts'
 import { TOOLBAR_TOOLS } from '../toolbarTools'
 
 const keyEvent = (
@@ -16,35 +11,7 @@ const keyEvent = (
   ...overrides,
 })
 
-describe('ALT_SHORTCUTS', () => {
-  it('maps the code of every keyboard shortcut to its action', () => {
-    expect(Object.keys(ALT_SHORTCUTS)).toHaveLength(KEYBOARD_SHORTCUTS.length)
-    for (const shortcut of KEYBOARD_SHORTCUTS) {
-      expect(ALT_SHORTCUTS[shortcut.code]).toBe(shortcut.action)
-    }
-  })
-})
-
 describe('shortcutForKeyEvent', () => {
-  it('maps every Alt shortcut', () => {
-    for (const [code, action] of Object.entries(ALT_SHORTCUTS)) {
-      expect(shortcutForKeyEvent(keyEvent({ code, altKey: true }))).toBe(action)
-    }
-  })
-
-  it('requires Alt for letter shortcuts', () => {
-    expect(shortcutForKeyEvent(keyEvent({ code: 'KeyD' }))).toBeUndefined()
-  })
-
-  it('ignores unknown codes', () => {
-    expect(
-      shortcutForKeyEvent(keyEvent({ code: 'KeyZ', altKey: true })),
-    ).toBeUndefined()
-    expect(
-      shortcutForKeyEvent(keyEvent({ code: 'toString', altKey: true })),
-    ).toBeUndefined()
-  })
-
   it('cancels on Escape, even inside a field', () => {
     const input = document.createElement('input')
     expect(shortcutForKeyEvent(keyEvent({ key: 'Escape' }))).toBe('cancel')

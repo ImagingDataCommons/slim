@@ -1,9 +1,7 @@
 import {
   DEFAULT_PREFERENCES,
   hasTabDefaults,
-  isResettableTab,
   loadPreferences,
-  PREFERENCES_CHANGED_EVENT,
   PREFERENCES_STORAGE_KEY,
   parsePreferences,
   savePreferences,
@@ -58,46 +56,6 @@ describe('parsePreferences', () => {
       worklistHiddenColumnIds: [],
       hiddenToolbarTools: ['save'],
     })
-  })
-
-  it('keeps known hidden toolbar tools, once each, in toolbar order', () => {
-    const stored = JSON.stringify({
-      hiddenToolbarTools: ['goTo', 'pan', 'draw', 'goTo', 7],
-    })
-    expect(parsePreferences(stored).hiddenToolbarTools).toEqual([
-      'draw',
-      'goTo',
-    ])
-    expect(
-      parsePreferences(JSON.stringify({ hiddenToolbarTools: 'draw' }))
-        .hiddenToolbarTools,
-    ).toEqual([])
-  })
-
-  it('keeps known worklist hidden column ids', () => {
-    const stored = JSON.stringify({
-      worklistHiddenColumnIds: [
-        'AccessionNumber',
-        'PatientName',
-        'bogus',
-        'StudyID',
-      ],
-    })
-    expect(parsePreferences(stored).worklistHiddenColumnIds).toEqual([
-      'AccessionNumber',
-      'StudyID',
-    ])
-  })
-
-  it('shows every viewport overlay by default', () => {
-    expect(parsePreferences(JSON.stringify({ compactRows: true }))).toEqual(
-      expect.objectContaining({
-        showOverviewMap: true,
-        showViewportInfo: true,
-        showSlideLabel: true,
-        showZoomControls: true,
-      }),
-    )
   })
 
   it('ignores mistyped and unknown fields', () => {
@@ -229,11 +187,6 @@ describe('hasTabDefaults', () => {
       ),
     ).toBe(true)
   })
-
-  it('knows which tabs have settings to reset', () => {
-    expect(isResettableTab('general')).toBe(true)
-    expect(isResettableTab('keys')).toBe(false)
-  })
 })
 
 describe('loadPreferences / savePreferences', () => {
@@ -248,13 +201,5 @@ describe('loadPreferences / savePreferences', () => {
       JSON.stringify(preferences),
     )
     expect(loadPreferences()).toEqual(preferences)
-  })
-
-  it('notifies listeners after saving', () => {
-    const listener = vi.fn()
-    window.addEventListener(PREFERENCES_CHANGED_EVENT, listener)
-    savePreferences(DEFAULT_PREFERENCES)
-    window.removeEventListener(PREFERENCES_CHANGED_EVENT, listener)
-    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

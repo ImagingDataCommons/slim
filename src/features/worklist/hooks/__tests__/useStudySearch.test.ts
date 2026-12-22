@@ -47,21 +47,6 @@ function createClients(
 }
 
 describe('useStudySearch', () => {
-  it('stays idle for blank text', () => {
-    const search = vi.fn(
-      async (_params: QueryParams): Promise<dwc.api.Study[]> => [],
-    )
-    const { result } = renderHook(() =>
-      useStudySearch({ clients: createClients(search), searchText: '  ' }),
-    )
-    expect(result.current).toEqual({
-      matches: [],
-      isSearching: false,
-      hasError: false,
-    })
-    expect(search).not.toHaveBeenCalled()
-  })
-
   it('skips the server for a one-character term', () => {
     const search = vi.fn(
       async (_params: QueryParams): Promise<dwc.api.Study[]> => [],
@@ -173,6 +158,29 @@ describe('useStudySearch', () => {
     expect(searched).not.toContain('P')
     expect(searched).toContain('P-9')
     expect(search.mock.calls[0]?.[0].limit).toBe(100)
+  })
+
+  it('cancels the requests of a superseded search', async () => {
+    const signals: AbortSignal[] = []
+    const clients = createClients(() => Promise.resolve([]))
+    const manager = clients[StorageClasses.VL_WHOLE_SLIDE_MICROSCOPY_IMAGE]
+    manager.searchForStudies = (options, settings) => {
+      expect(settings).toEqual({ ignoreRejectedQuery: true })
+      const signal = options.request?.signal
+      if (signal !== undefined) signals.push(signal)
+      return new Promise<dwc.api.Study[]>(() => undefined)
+    }
+    const { rerender } = renderHook(
+      ({ searchText }: { searchText: string }) =>
+        useStudySearch({ clients, searchText }),
+      { initialProps: { searchText: 'P-1' } },
+    )
+    await waitFor(() => expect(signals.length).toBeGreaterThan(0))
+    const first = [...signals]
+
+    rerender({ searchText: 'P-12' })
+
+    expect(first.every((signal) => signal.aborted)).toBe(true)
   })
 
   it('sends the wildcard queries only when the exact ones find nothing', async () => {

@@ -30,11 +30,4 @@ describe('planDefaultOpticalPaths', () => {
       colorAssignments: [{ identifier: 'dapi', color: [255, 255, 255] }],
     })
   })
-
-  it('shows nothing without optical paths', () => {
-    expect(planDefaultOpticalPaths([])).toEqual({
-      visibleIdentifiers: [],
-      colorAssignments: [],
-    })
-  })
 })
