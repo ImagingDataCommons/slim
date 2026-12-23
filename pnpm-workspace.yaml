@@ -9,8 +9,9 @@ allowBuilds:
 
 overrides:
   '@types/d3-dispatch': 3.0.6
-  # Dependabot high: axios inherited-proxy after interceptor cloning
-  axios: 1.20.0
+  # Dependabot high: axios inherited-proxy after interceptor cloning, and uncaught exception in fetch signal
+  # cleanup (GHSA-6746-99mh-37fc; only sonarqube-scanner pulls it)
+  axios: 1.22.0
   # Dependabot high: adm-zip unbounded memory on crafted ZIP
   adm-zip: 0.6.1
   # Dependabot high (dev only, auto-dismissed): body-parser DoS (GHSA-27r3-jxmh-p828)
